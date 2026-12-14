@@ -23,6 +23,13 @@ For long runs, [record the heads inside the prefix tree](replay.md). A transacti
 
 The [Qwen4 profile](qwen4.md) verifies every numbered part of a split model. The same file-set identity is used for model-backed resume, vocabulary-only snapshots and persistent head reuse.
 
+Two optional state policies are restricted to `mode="fast"`. They cannot be combined with each other, device-side candidate selection or parallel-sequence inference.
+
+- Set `snapshot_mib` on a single-path attention model to store a bounded list of serialized KV states in host RAM. The minimum savings for restoration is controlled by `snapshot_min_tokens` (default 32). `snapshot_verify` defaults to true and compares the entire serialized state after loading. The entries are private to a prompt and are dropped on the next preparation.
+- Set `branch_slots` on a hybrid or recurrent model to reserve one to eight extra sequence slots. A branch point with at least two active children triggers a whole-sequence copy before either child advances. A later branch can restore only a saved history that matches its entire initial segment. A miss reconstructs the state from the prompt. Changing slot geometry or copying a recurrent state can change the values returned by the model. The CPU Qwen3.5 control reproduced all token labels but changed 33 of 71 ordered heads. Treat this option as a numerical experiment.
+
+The [verification plan](head-audit.md) revisits all recorded strict prefixes. It deliberately rejects fast checkpoints and replay caches as independent reference providers.
+
 The default strict build uses depth first, and the default verdict search uses bounded DFS. Select `strategy="nearest"` for global distance priority. The experimental fast build uses the deepest active level by default. A strict map may resume with `resume_order="prefix_order"` to keep adjacent histories together. Every resumed attempt must still pass the original identity check.
 
 Prefix grading is opt-in. Set `prefix_pruning=True` in the builder or `prefix_pruning = true` under `[generation]` in TOML. Only discard a node when its definite grade equals the anchor's. The answer remains unknown, even when a verdict is proven. A backend must supply an immutable text prefix. See [checker exclusions](../research/proofs.md#5-checker-specific-exclusions).

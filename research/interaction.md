@@ -69,6 +69,8 @@ We ran the [separate-checker protocol](state-protocol.md) twice. Neither run loa
 
 Both searches stopped at exactly $7547/16777216$. They produced identical token histories, stop labels, grades and boxes at 127,667,660,908,802,450 settings. The independently graded wide run agreed on this entire subset. The first eight programs passed. The ninth failed. The geometry of the answer boxes alone certified the bound after the search.
 
+Matching the complete parent path at each node, both live searches had zero ordered-head differences against the separate depth-first window build. Each shared all 29,060 of its prefixes with the larger tree. [Exhaustive shared-path comparison](data/thinking/live-compare.json)
+
 The initial exchange rejected an updated grader whose source digest differed from the inference host's pinned recipe. Restarting with the matching source took most of the first grade's 70.80 s wait. No label was accepted from the mismatched worker. The second run used the pinned pair from the start. Report both times. Query totals include program checks, transport and checkpointing. They exclude loading the model and the process-level function scans. The exchange receipts include time inside the local checking process, which is already included in the query totals.
 
 The 29,060 distinct heads agree with the retrospective count for the eight closer histories and one nearest witness. This is less work than the earlier partial exploration of 51,021 prefixes, whose objective and stopping criterion differed. We have no measurement of the time needed to finish this whole wide map. The experiment demonstrates exact certification under the specified test suite. It cannot establish a typical advantage on other programming tasks.

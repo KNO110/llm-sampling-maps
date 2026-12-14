@@ -64,6 +64,15 @@ def verify_reconstruction(wide):
 
 def verify_live(wide, name="live"):
     data = measurement(name + ".json")
+    head_counts = measurement("live-compare.json")[name]
+    require(
+        head_counts["prefixes"] == data["summary"]["stats"]["nodes"]
+        and all(
+            head_counts[k] == 0
+            for k in ("trial_only", "different_heads", "different_candidate_lists")
+        ),
+        "live head or history mismatch",
+    )
     expected = wide["earliest"]["verdict"]
     for k in ("geometric_verdict", "verdict"):
         require(
@@ -219,6 +228,44 @@ def verify_portability():
     }
 
 
+def hybrid(name, alias, cpu):
+    rows = table(name + ".jsonl")
+    plan = ["reference", "geometry", "copy", "copy", "geometry", "reference"]
+    require(
+        3 <= len(rows) <= len(plan) and [r["profile"] for r in rows] == plan[: len(rows)],
+        "incomplete comparison or different trial order",
+    )
+    result = {}
+    for mode in ("reference", "geometry", "copy"):
+        trials = [r for r in rows if r["profile"] == mode]
+        for r in trials:
+            require(
+                r["alias"] == alias
+                and r["cpu"] == cpu
+                and r["mode"] == ("strict" if mode == "reference" else "fast"),
+                "mislabeled profile",
+            )
+            require(
+                int(r["labels"]["same"]) + int(r["labels"]["different"]) == int(r["points"]),
+                "incomplete label comparison",
+            )
+            if mode == "reference":
+                require(
+                    r["heads"]["different_heads"] == 0 and r["labels"]["same"] == r["points"],
+                    "strict inconsistency",
+                )
+        result[mode] = {
+            "runs": len(trials),
+            "median_s": statistics.median(r["seconds"] for r in trials),
+            "matched_prefixes": [r["heads"]["prefixes"] for r in trials],
+            "head_mismatches": [r["heads"]["different_heads"] for r in trials],
+            "labels_equal": all(r["labels"]["same"] == r["points"] for r in trials),
+            "replayed": [r["backend"].get("replayed_tokens", 0) for r in trials],
+            "hits": [r["backend"].get("branch_hits", 0) for r in trials],
+        }
+    return result
+
+
 def report():
     wide = table("wide-verified.jsonl")[0]
     out = {"wide": {k: wide[k] for k in ("nodes", "covered", "points", "elapsed_s", "answers")}}
@@ -232,6 +279,12 @@ def report():
             require(out["live"][key] == out["live_repeat"][key], "different live workload")
     if (ROOT / "snapshots.jsonl").exists():
         out["snapshots"] = verify_kv(wide["windows"]["numeric"], out["reconstruction"]["heads"])
+    out["cpu_hybrid"] = {
+        "qwen4": hybrid("branch4", "qwen4_35b", True),
+        "qwen35": hybrid("branch35", "qwen35hybrid", True),
+    }
+    if (ROOT / "branch-gpu.jsonl").exists():
+        out["gpu_hybrid"] = hybrid("branch-gpu", "qwen4_35b", False)
     return out
 
 

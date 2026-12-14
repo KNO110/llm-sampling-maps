@@ -97,6 +97,8 @@ class Model {
     bool recurrent = false;
     Tokens prompt;
     std::vector<Tokens> slots;
+    std::vector<uint64_t> branch_age;
+    uint64_t generation = 0;
     std::vector<llama_token_data> candidates;
     std::map<std::string, double> counters;
     llama_backend::SequenceCache snapshots;
@@ -173,6 +175,8 @@ class Model {
         llama_memory_clear(llama_get_memory(ctx.get()), false);
         for (auto& h : slots)
             h.clear();
+        std::fill(branch_age.begin(), branch_age.end(), 0);
+        generation = 0;
         int n = int(prompt.size());
         for (int pos = 0; pos < n; pos += 64) {
             llama_batch_ext_clear(batch.get());
@@ -212,10 +216,44 @@ class Model {
     static size_t common(const Tokens& a, const Tokens& b) {
         return size_t(std::mismatch(a.begin(), a.end(), b.begin(), b.end()).first - a.begin());
     }
+    // Recurrent state is defined only for the entire stored history. A partial
+    // copy would make the recurrent layers disagree with the attention cache.
+    void transfer_whole(int src, int dst) {
+        auto t = Clock::now();
+        auto mem = llama_get_memory(ctx.get());
+        check(src != dst && llama_memory_seq_rm(mem, dst, -1, -1), "branch slot eviction failed");
+        llama_memory_seq_cp(mem, src, dst, 0, -1);
+        check(llama_memory_seq_pos_max(mem, dst) == int(prompt.size() + slots[src].size()) - 1,
+              "incomplete branch state");
+        slots[dst] = slots[src];
+        counters["branch_transfer_s"] += elapsed(t);
+    }
+
+    void recover_branch(const Tokens& ids) {
+        int src = 0;
+        size_t best = 0;
+        for (size_t j = 1; j < branch_age.size(); ++j) {
+            if (!branch_age[j] || slots[j].size() >= ids.size())
+                continue;
+            if ((!src || slots[j].size() > best) && common(ids, slots[j]) == slots[j].size()) {
+                best = slots[j].size();
+                src = int(j);
+            }
+        }
+        if (src) {
+            transfer_whole(src, 0);
+            branch_age[src] = ++generation;
+            counters["branch_hits"]++;
+            counters["branch_restored_tokens"] += double(best);
+        } else {
+            counters["branch_misses"]++;
+            prefill();
+        }
+    }
 
   public:
     Model(const std::string& file, int layers, int context, int threads, int parallel,
-          const std::string& kv, const std::string& libdir, bool device)
+          const std::string& kv, const std::string& libdir, bool device, int branches = 0)
         : capacity(parallel), window(context) {
         NumericEnvironment::validate();
         check(window >= 64 && window <= 1048576 && threads >= 1 && threads <= 256 &&
@@ -236,9 +274,14 @@ class Model {
         recurrent = llama_model_is_recurrent(model.get()) || llama_model_is_hybrid(model.get());
         check(!recurrent || capacity == 1,
               "recurrent and hybrid models require single-sequence mode");
+        check(branches >= 0 && branches <= 8 &&
+                  (!branches || (capacity == 1 && recurrent && !device)),
+              "extra branch slots require singleton hybrid or recurrent execution");
         auto cp = llama_context_default_params();
-        int sequences = capacity == 1 ? 1 : capacity + 1;
+        int sequences = capacity == 1 ? 1 + branches : capacity + 1;
         slots.resize(sequences);
+        if (branches)
+            branch_age.resize(sequences);
         cp.n_ctx = U(window) * sequences;
         cp.n_seq_max = sequences;
         // The extra sequence holds the common prompt. b13171 reserves one
@@ -252,7 +295,7 @@ class Model {
         cp.n_threads = cp.n_threads_batch = threads;
         cp.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED;
         cp.type_k = cp.type_v = type;
-        if (capacity > 1)
+        if (capacity > 1 || branches)
             cp.kv_unified = true;
         if (llama_model_n_swa(model.get()) > 0)
             cp.swa_full = true;
@@ -267,6 +310,17 @@ class Model {
         check(capacity == 1 && !recurrent && !chain && prompt.empty(),
               "snapshots require a fresh single-sequence attention context and host sampler");
         snapshots.configure(mib, verify, min_tokens);
+    }
+    void retain_branch(const Tokens& prefix) {
+        check(!branch_age.empty() && !prompt.empty() && slots[0] == prefix,
+              "branch retention requires the exact active path");
+        auto candidate = std::min_element(branch_age.begin() + 1, branch_age.end());
+        if (*candidate)
+            counters["branch_evictions"]++;
+        const int dst = int(candidate - branch_age.begin());
+        transfer_whole(0, dst);
+        *candidate = ++generation;
+        counters["branch_saves"]++;
     }
     Tokens prepare(const std::string& text, int width, int limit, bool add_special) {
         check(width >= 1 && width <= int(max_k) && width <= vocab_size, "invalid top-k");
@@ -331,8 +385,12 @@ class Model {
             } else {
                 auto len = std::min(common(slots[0], ids), ids.size() - 1);
                 len = snapshots.switch_path(ctx.get(), prompt.size(), slots[0], ids, len, counters);
-                if (len < slots[0].size())
-                    rollback(0, len);
+                if (len < slots[0].size()) {
+                    if (!branch_age.empty())
+                        recover_branch(ids);
+                    else
+                        rollback(0, len);
+                }
             }
             used[slot] = true;
             assigned.push_back(slot);
@@ -434,6 +492,9 @@ PYBIND11_MODULE(_llama, m) {
     py::class_<Model>(m, "Model")
         .def(py::init<const std::string&, int, int, int, int, const std::string&,
                       const std::string&, bool>())
+        .def(py::init<const std::string&, int, int, int, int, const std::string&,
+                      const std::string&, bool, int>())
+        .def("retain_branch", &Model::retain_branch)
         .def("prepare", &Model::prepare)
         .def("configure_snapshots", &Model::configure_snapshots)
         .def("chat_template", &Model::chat_template)

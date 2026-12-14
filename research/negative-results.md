@@ -26,6 +26,12 @@ On 80 development maps the initial global priority search visited 15,280 prefixe
 
 The checker-specific optimization in the follow-up requires a proof that a prefix cannot change its grade. It will save little work if the grade depends on the final token or if almost every prefix remains valid. It cannot safely skip arbitrary program execution or semantic grading.
 
+## Identical outputs can conceal changes after a branch copy
+
+On a 45-point Qwen3.5-2B CPU grid the ordinary one-path provider and the same provider with two unused sequence slots agreed on all 71 head payloads. Activating whole-sequence copies changed 33 payloads, including the ordered candidate IDs. The largest observed difference among common logits was about 0.94. All 45 terminal labels still agreed. This excludes the variant from strict operation. The test isolates an effect associated with use of the copy path, without identifying its internal cause.
+
+The analogous Qwen4-35B-A3B test matched all 42 payloads and 45 settings, avoiding 16 replayed tokens. The prompts and length limits were chosen for a short functional check. These two observations cannot establish correctness or speed on other workloads. [Qwen3.5 CPU](data/thinking/branch35.jsonl) · [Qwen4 CPU](data/thinking/branch4.jsonl) · [Procedure](state-protocol.md)
+
 ## Algebraically equivalent softmax formulas can change the map
 
 On a measured programming case the native selected rank changed 53 times across 256 adjacent temperatures at one shared score head. Reordering subtraction and division, or switching the diagnostic computation to binary64, produced just one transition on that head. The [full case and controls](interaction.md) show why moving temperature scaling after maximum subtraction is incompatible with the strict profile.

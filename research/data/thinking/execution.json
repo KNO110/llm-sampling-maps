@@ -44,5 +44,113 @@
     "evaluation_s": 17.94742309403955,
     "containers_s": 4.696993499994278,
     "distance": "7547/16777216"
+  },
+  "cpu_hybrid": {
+    "qwen4": {
+      "reference": {
+        "runs": 1,
+        "median_s": 15.533096588012995,
+        "matched_prefixes": [
+          42
+        ],
+        "head_mismatches": [
+          0
+        ],
+        "labels_equal": true,
+        "replayed": [
+          16.0
+        ],
+        "hits": [
+          0
+        ]
+      },
+      "geometry": {
+        "runs": 1,
+        "median_s": 15.566667300998233,
+        "matched_prefixes": [
+          42
+        ],
+        "head_mismatches": [
+          0
+        ],
+        "labels_equal": true,
+        "replayed": [
+          16.0
+        ],
+        "hits": [
+          0
+        ]
+      },
+      "copy": {
+        "runs": 1,
+        "median_s": 9.15336618400761,
+        "matched_prefixes": [
+          42
+        ],
+        "head_mismatches": [
+          0
+        ],
+        "labels_equal": true,
+        "replayed": [
+          0
+        ],
+        "hits": [
+          2.0
+        ]
+      }
+    },
+    "qwen35": {
+      "reference": {
+        "runs": 1,
+        "median_s": 12.030340641009388,
+        "matched_prefixes": [
+          71
+        ],
+        "head_mismatches": [
+          0
+        ],
+        "labels_equal": true,
+        "replayed": [
+          75.0
+        ],
+        "hits": [
+          0
+        ]
+      },
+      "geometry": {
+        "runs": 1,
+        "median_s": 11.82080744401901,
+        "matched_prefixes": [
+          71
+        ],
+        "head_mismatches": [
+          0
+        ],
+        "labels_equal": true,
+        "replayed": [
+          75.0
+        ],
+        "hits": [
+          0
+        ]
+      },
+      "copy": {
+        "runs": 1,
+        "median_s": 5.6971495269972365,
+        "matched_prefixes": [
+          71
+        ],
+        "head_mismatches": [
+          33
+        ],
+        "labels_equal": true,
+        "replayed": [
+          7.0
+        ],
+        "hits": [
+          4.0
+        ]
+      }
+    }
   }
 }

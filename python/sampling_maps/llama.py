@@ -141,7 +141,12 @@ class LlamaCpp(ModelBackend):
         snapshot_mib=0,
         snapshot_verify=True,
         snapshot_min_tokens=32,
+        branch_slots=0,
     ):
+        if type(branch_slots) is not int or not 0 <= branch_slots <= 8:
+            raise ValueError("branch_slots must be an integer from zero through eight")
+        if branch_slots and (parallel != 1 or snapshot_mib or device_top_k):
+            raise ValueError("branch slots need one sequence and host sampling without snapshots")
         if type(snapshot_mib) is not int or not 0 <= snapshot_mib <= 32768:
             raise ValueError("snapshot_mib must be an integer from 0 to 32768")
         if snapshot_mib and (parallel != 1 or device_top_k):
@@ -165,7 +170,7 @@ class LlamaCpp(ModelBackend):
         if REVISIONS.get(profile) != _llama.revision:
             raise ValueError(f"Adapter built for {_llama.revision}, incompatible profile {profile}")
         self.model_path = str(path)
-        self.experimental = bool(device_top_k or snapshot_mib)
+        self.experimental = bool(device_top_k or snapshot_mib or branch_slots)
         self.add_special = add_special
         begin = time.perf_counter()
         self.id = {
@@ -193,7 +198,15 @@ class LlamaCpp(ModelBackend):
         while True:
             try:
                 self.engine = _llama.Model(
-                    str(path), gpu_layers, context, threads, parallel, kv, libdir, device_top_k
+                    str(path),
+                    gpu_layers,
+                    context,
+                    threads,
+                    parallel,
+                    kv,
+                    libdir,
+                    device_top_k,
+                    *((branch_slots,) if branch_slots else ()),
                 )
                 after = memory(allow_cli=True) if before else None
                 if after:
@@ -211,6 +224,9 @@ class LlamaCpp(ModelBackend):
                     raise
                 parallel = max(1, parallel // 2)
         self.batch_capacity = parallel
+        if branch_slots:
+            self.retain_branch = self.engine.retain_branch
+            self.id["branch_slots"] = branch_slots
         if snapshot_mib:
             self.engine.configure_snapshots(snapshot_mib, snapshot_verify, snapshot_min_tokens)
             self.id.update(

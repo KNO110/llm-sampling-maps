@@ -366,6 +366,7 @@ class MapBuilder:
         nearest = {}
         previous_node = None
         advance = getattr(self.model, "advance", None) if self.model.batch_capacity == 1 else None
+        retain = getattr(self.model, "retain_branch", None) if self.mode == "fast" else None
         matched_prefixes = set()
 
         def register(n):
@@ -522,6 +523,8 @@ class MapBuilder:
                                 "stop": "eog" if eog else "limit",
                             }
                         children.append(child)
+                    if retain and sum(child.answer is None for child in children) > 1:
+                        retain(n.prefix)
                     # A prefix is committed as one unit. No partial split is observable.
                     scheduler.pending.pop(n.id)
                     if store:

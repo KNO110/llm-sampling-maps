@@ -41,3 +41,15 @@ Take four earlier 1,024-token prefixes from HumanEval 129, HumanEval 115, schedu
 ## Prior work
 
 The scheduling and cache mechanisms are related to [RadixAttention](https://arxiv.org/abs/2312.07104), [prefix reuse under latency constraints](https://arxiv.org/abs/2502.04677), [queue-informed eviction](https://arxiv.org/abs/2607.02525) and [persistent context structures](https://arxiv.org/abs/2610.16144). The runtime already offers [sequence state serialization](https://github.com/ggml-org/llama.cpp/blob/88405c1afe4557e6e90e078650d94d61a3a568aa/include/llama.h). The experimental question here is whether exact parameter-region scheduling with a single active context benefits from saving and restoring serialized states. We make no general cache-management priority claim.
+
+## 5. Whole-sequence copies on hybrid networks
+
+This follow-up was set after inspecting the strict Qwen4 map and the two CPU feasibility checks. The strict deployment reconstructs the recurrent state after branching. On the observed Qwen4 case it repeated 2,208 tokens. We test whether a small number of extra sequence slots can keep the state of a complete prefix alive until a sibling needs it. See [PrefixChain](https://arxiv.org/abs/2611.40264), [recurrent slot management](https://arxiv.org/abs/2612.07603) and [llama.cpp's whole-sequence restriction](https://github.com/ggml-org/llama.cpp/blob/88405c1afe4557e6e90e078650d94d61a3a568aa/src/llama-memory-hybrid-idx.cpp).
+
+Use the already measured local Qwen4-35B-A3B HumanEval 129 domain and 16,384-token limit. Test the reference, the same engine with two extra slots but no prefix retention, and retention in that larger context. The first is strict. Both changed configurations are experimental. Use forward order and then reverse order, a fresh context and a short warm-up per run. Compare all candidate head bytes by complete history and compare all geometric labels. Stop after the first triplet if any result differs. Exclude loading and warm-up from construction time. The unchanged larger geometry serves as a control for the effect of copying. The CPU feasibility tests have already shown non-invariance on another hybrid network. Successful GPU observations do not promote this option to strict.
+
+~~~sh
+python experiments/hybrid_state.py runs/branch35 --cpu --alias qwen35hybrid --until "$STOP"
+python experiments/hybrid_state.py runs/branch4 --cpu --until "$STOP"
+python experiments/hybrid_state.py runs/branch_gpu --source runs/arch-repeat/qwen4_35b --until "$STOP"
+~~~
