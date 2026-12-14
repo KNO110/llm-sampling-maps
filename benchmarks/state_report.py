@@ -1,0 +1,186 @@
+"""Verify the workload shared by construction, offline projection, and KV controls."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import statistics
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1] / "research" / "data" / "thinking"
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def table(name):
+    return [json.loads(s) for s in (ROOT / name).read_text().splitlines() if s]
+
+
+def measurement(name):
+    return json.loads((ROOT / name).read_text())
+
+
+def verify_reconstruction(wide):
+    data = measurement("reconstruction.json")
+    window = wide["windows"]["numeric"]
+    rebuilt = data["output"]
+    require(data["raw"] == wide["raw_digest"], "wrong parent map")
+    require(
+        rebuilt["mode"] == "strict"
+        and rebuilt["complete"]
+        and rebuilt["points"] == window["points"] == data["fixed"]["same"],
+        "window comparison",
+    )
+    require(data["target"] == window["area"], "domain changed")
+    require(
+        rebuilt["answers"] == window["answers"] == wide["answers"], "different terminal dictionary"
+    )
+    calls = rebuilt["stats"]["nodes"]
+    for k, target in (("self_replay", window["points"]), ("global_replay", wide["covered"])):
+        r = data[k]
+        require(
+            r["stats"]["model_calls"] == 0 and r["stats"]["recorded_heads"] == calls,
+            "unexpected model request or missing heads",
+        )
+        require(r["covered"] == target, "did not recover the complete preimage")
+        require(r["answers"] == rebuilt["answers"], "lost terminal label")
+    require(data["global_replay"]["unknown"] == wide["unknown"], "unknown complement changed")
+    require(data["reuse"]["checked"] == 27 and data["reuse"]["misses"] == 0, "live lookup missed")
+    return {
+        "heads": calls,
+        "seconds": data["elapsed"],
+        "same": data["fixed"]["same"],
+        "storage_bytes": data["file_size"],
+        "full_replay_s": data["global_replay"]["elapsed"],
+        "recovered_settings": data["global_replay"]["covered"],
+        "off_domain_known": str(int(wide["covered"]) - int(window["points"])),
+        "cache_hits": data["reuse"]["hits"],
+    }
+
+
+def verify_live(wide):
+    data = measurement("live.json")
+    expected = wide["earliest"]["verdict"]
+    for k in ("geometric_verdict", "verdict"):
+        require(
+            data[k]["status"] == "exact" and data[k]["upper_exact"] == expected["upper"],
+            "different grade bound",
+        )
+    require(
+        data["token"]["upper_exact"] == wide["earliest"]["token"]["upper"], "different token bound"
+    )
+    require(data["summary"]["mode"] == "strict", "wrong live profile")
+    calls = data["calls"]
+    require(len(calls) == data["summary"]["answers"], "missing grade")
+    verified = {v["id"]: v for v in table("live-receipts.jsonl")}
+    grades = {
+        v["program_sha256"]: v["official"] for v in measurement("witness.json")["groups"]["wide"]
+    }
+    for c in calls:
+        answer = verified[c["id"]]
+        require(
+            grades[answer["program_sha256"]] == c["verdict"] == answer["verdict"],
+            "different graded final program",
+        )
+    perf = data["summary"]["stats"]["last_backend"]
+    return {
+        "settings_known": data["summary"]["covered"],
+        "elapsed": data["elapsed"],
+        "heads": data["summary"]["stats"]["nodes"],
+        "grades": len(calls),
+        "replayed": perf.get("replayed_tokens", 0),
+        "evaluation_s": sum(r["elapsed"] for r in calls),
+        "containers_s": sum(r["elapsed"] for r in verified.values()),
+        "distance": expected["upper"],
+    }
+
+
+def verify_kv(window, heads):
+    rows = table("snapshots.jsonl")
+    probes = [r for r in rows if r["kind"] == "probe"]
+    full = [r for r in rows if r["kind"] == "build"]
+    jumps = []
+    for depth in sorted({r["length"] for r in probes}):
+        pair = [r for r in probes if r["length"] == depth]
+        require(
+            all(r["match"] for r in pair) and len({r["head_sha256"] for r in pair}) == 1,
+            "jump changed the ordered head",
+        )
+        if len(pair) == 2:
+            a, b = pair
+            require(
+                a["mib"] == 0
+                and b["stats"]["snapshot_avoided_tokens"] == depth - 17
+                and b["stats"]["snapshot_checks"] == 1,
+                "restore was not used",
+            )
+            jumps.append({"depth": depth, "replay_s": a["seconds"], "restore_s": b["seconds"]})
+    matches = 0
+    by_policy = {}
+    for i, r in enumerate(full):
+        require(
+            r["policy"] == ("strict", "fast", "fast", "strict")[i]
+            and r["points"] == window["points"],
+            "changed execution order or workload",
+        )
+        h = r["heads"]
+        require(h["prefixes"] + h["reference_only"] == heads, "wrong reference count")
+        match = (
+            r["comparison"]["same"] == r["points"]
+            and h["prefixes"] == heads
+            and h["trial_only"] == 0
+            and h["different_heads"] == 0
+        )
+        if r["policy"] == "strict":
+            require(match, "strict profile mismatch")
+        if r["mib"]:
+            require(
+                r["stats"].get("snapshot_hits", 0) == r["stats"].get("snapshot_checks", 0),
+                "unverified snapshot",
+            )
+            require(
+                r["stats"].get("snapshot_peak_bytes", 0) <= r["mib"] * (1 << 20),
+                "host budget exceeded",
+            )
+        matches += int(match)
+    for policy in ("strict", "fast"):
+        cases = [r for r in full if r["policy"] == policy]
+        if cases:
+            by_policy[policy] = {
+                "n": len(cases),
+                "median_s": statistics.median(r["seconds"] for r in cases),
+                "median_replay": statistics.median(
+                    r["stats"].get("replayed_tokens", 0) for r in cases
+                ),
+                "max_rss": max(r["peak_rss"] for r in cases),
+                "max_device": max(r["stats"]["peak_device_bytes"] for r in cases),
+            }
+    return {"matching_trials": matches, "jumps": jumps, "by_policy": by_policy}
+
+
+def report():
+    wide = table("wide-verified.jsonl")[0]
+    out = {"wide": {k: wide[k] for k in ("nodes", "covered", "points", "elapsed_s", "answers")}}
+    out["reconstruction"] = verify_reconstruction(wide)
+    if (ROOT / "live.json").exists():
+        out["live"] = verify_live(wide)
+    if (ROOT / "snapshots.jsonl").exists():
+        out["snapshots"] = verify_kv(wide["windows"]["numeric"], out["reconstruction"]["heads"])
+    return out
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser()
+    p.add_argument("--check", action="store_true")
+    args = p.parse_args()
+    result = report()
+    if args.check:
+        require(result == measurement("execution.json"), "execution report changed")
+        print("Verified", list(result))
+    else:
+        summary = json.dumps(result, indent=2, allow_nan=False)
+        (ROOT / "execution.json").write_text(summary + "\n")
+        print(summary)

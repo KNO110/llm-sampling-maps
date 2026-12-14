@@ -33,3 +33,13 @@ The number of stored score bytes for $V$ successfully expanded prefixes of width
 The operation studied here takes a partial trie of ordered scores and computes the inverse image of its terminal labels under a fixed seeded sampler on another parameter domain. Prefix tries, memoization and reuse of a shared trajectory are established techniques. The set identity follows from the one-step partition. The contribution to evaluate is its implementation and measured use in extending exact maps. No historical priority is asserted.
 
 [Commands and storage contract](../docs/replay.md) · [Reader](../python/sampling_maps/replay.py) · [Independent target runs](../tests/test_replay.py)
+
+## Measured reconstruction
+
+We rebuilt the largest known numeric rectangle from the [HumanEval 129 case](interaction.md) in a new strict depth-first run. The rectangle was selected after observing the parent. It has 149,123,909,877,591,718 settings, 47,792 distinct nonterminal histories and 14 terminal sequences. A full intersection comparison with the extracted rectangle found no changed token or stop label. The rebuild took 356.89 seconds. Its SQLite file, including the recorded top-20 heads, occupied 14,069,760 bytes.
+
+We then projected the recorded heads onto the original full binary32 domain without calling the model. The replay took 1.97 seconds in an already calibrated process. It recovered 195,531,794,978,878,281 settings, including **46,407,885,101,286,563 outside the original rectangle**. The increase was 31.12% by number of triples and 67.07% by numeric measure in parent coordinates. An intersection check against the original partial run found identical known sets, answers, stopping reasons and unknown complements. The known set still occupied only about 0.00010126% of numeric volume. No new answer was discovered.
+
+For comparison, we supplied the same scores to a live provider on a 27-point grid inside the rectangle. All 28,833 logical requests hit the recorded tree. Model preparation still performed prompt prefill. The grid used the first, middle and last **ordinal** of each axis, so its middle min-p value is very close to zero. This grid checks reuse and differs from the original finite study.
+
+The timing of the offline pass is the incremental cost after acquiring the recording. The experiment is retrospective. The recorded window was chosen by maximizing resolved numeric volume and happened to contain all 14 known labels. It does not show that an arbitrary small initial domain would recover as much extra coverage. [Reconstruction records](data/thinking/reconstruction.json) · [Verification](../benchmarks/state_report.py)

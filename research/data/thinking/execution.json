@@ -1,0 +1,19 @@
+{
+  "wide": {
+    "nodes": 51021,
+    "covered": "195531794978878281",
+    "points": "21888188677861623013050",
+    "elapsed_s": 480.04634693899425,
+    "answers": 14
+  },
+  "reconstruction": {
+    "heads": 47792,
+    "seconds": 356.8851061659807,
+    "same": "149123909877591718",
+    "storage_bytes": 14069760,
+    "full_replay_s": 1.9715681950037833,
+    "recovered_settings": "195531794978878281",
+    "off_domain_known": "46407885101286563",
+    "cache_hits": 28833
+  }
+}
