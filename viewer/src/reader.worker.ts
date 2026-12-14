@@ -35,17 +35,23 @@ function inflate(bytes: Uint8Array, n: number) {
   check(total === n, "Invalid frame size");
   return decompress(bytes, new Uint8Array(n));
 }
-async function read(buffer: ArrayBuffer): Promise<Parsed> {
-  const data = new Uint8Array(buffer);
+function directorySize(data: Uint8Array) {
   check(
     data.length >= 44 && utf8.decode(data.subarray(0, 8)) === "LSMAP001",
     "Expected a version 1 .lsmap file",
   );
-  const size = new DataView(buffer).getUint32(8, true);
+  const size = new DataView(
+    data.buffer,
+    data.byteOffset,
+    data.byteLength,
+  ).getUint32(8, true);
   check(
     size > 0 && size <= 8388608 && 44 + size <= data.length,
     "Invalid directory length",
   );
+  return size;
+}
+async function blocksOf(data: Uint8Array, size: number) {
   const directory = data.subarray(44, 44 + size);
   check(
     (await sha(directory)) === hex(data.subarray(12, 44)),
@@ -53,6 +59,78 @@ async function read(buffer: ArrayBuffer): Promise<Parsed> {
   );
   const blocks = JSON.parse(utf8.decode(directory));
   check(Array.isArray(blocks) && blocks.length > 0, "Missing block directory");
+  return blocks;
+}
+
+async function describe(file: File) {
+  const head = await file.slice(0, 44).arrayBuffer();
+  check(head.byteLength === 44, "Invalid map header");
+  const length = new DataView(head).getUint32(8, true);
+  check(
+    length <= 8388608 && length + 44 <= file.size,
+    "Invalid directory size",
+  );
+  const data = new Uint8Array(await file.slice(0, 44 + length).arrayBuffer());
+  const entries = await blocksOf(data, directorySize(data));
+  const info = entries[0];
+  const offset = 44 + length;
+  check(
+    info.kind === "manifest" &&
+      info.offset === 0 &&
+      ["raw", "zstd"].includes(info.codec) &&
+      Number.isSafeInteger(info.raw) &&
+      info.raw > 0 &&
+      info.raw <= 16777216 &&
+      Number.isSafeInteger(info.size) &&
+      info.size > 0 &&
+      info.size <= 18874368 &&
+      offset + info.size <= file.size,
+    "Manifest too large for preview",
+  );
+  let bytes: Uint8Array = new Uint8Array(
+    await file.slice(offset, offset + info.size).arrayBuffer(),
+  );
+  if (info.codec === "zstd") bytes = inflate(bytes, info.raw);
+  check(
+    bytes.byteLength === info.raw && (await sha(bytes)) === info.sha256,
+    "Invalid manifest block",
+  );
+  const m = JSON.parse(utf8.decode(bytes));
+  const meta = m.metadata;
+  const summary = m.summary;
+  check(
+    m.format === 1 &&
+      ["strict", "fast"].includes(meta?.mode) &&
+      [summary.answers, summary.regions].every(Number.isSafeInteger) &&
+      typeof summary.complete === "boolean" &&
+      typeof summary.points === "string" &&
+      /^[0-9]{1,39}$/.test(summary.points),
+    "Missing summary",
+  );
+  const axes = await sha(
+    new TextEncoder().encode(JSON.stringify(fields.map((k) => m.domain[k]))),
+  );
+  const text = (s: unknown) => (typeof s === "string" ? s.slice(0, 160) : "");
+  const integer = (n: unknown) => (Number.isSafeInteger(n) ? n : undefined);
+  return {
+    model: text(meta.example?.alias) || text(meta.profile?.backend),
+    task: text(meta.example?.task),
+    mode: meta.mode,
+    seed: integer(meta.seed),
+    limit: integer(meta.max_tokens),
+    thinking: typeof meta.thinking === "boolean" ? meta.thinking : null,
+    answers: summary.answers,
+    regions: summary.regions,
+    complete: summary.complete,
+    points: summary.points,
+    axes,
+  };
+}
+
+async function read(buffer: ArrayBuffer): Promise<Parsed> {
+  const data = new Uint8Array(buffer);
+  const size = directorySize(data);
+  const blocks = await blocksOf(data, size);
   const answers: Answer[] = [];
   let totalBytes = 0,
     base = 44 + size,
@@ -243,6 +321,17 @@ async function read(buffer: ArrayBuffer): Promise<Parsed> {
 }
 self.onmessage = async (e) => {
   try {
+    if (Array.isArray(e.data?.catalog)) {
+      const files: File[] = e.data.catalog;
+      for (let i = 0; i < files.length; i += 8) {
+        const batch = await Promise.all(
+          files.slice(i, i + 8).map((f) => describe(f).catch(() => null)),
+        );
+        self.postMessage({ offset: i, batch });
+      }
+      self.postMessage({ complete: true });
+      return;
+    }
     const result = await read(e.data);
     self.postMessage({ result }, { transfer: [result.buffer] });
   } catch (err) {

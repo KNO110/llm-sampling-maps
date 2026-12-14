@@ -21,10 +21,61 @@ test("offline map collections switch files and compare compatible axes", async (
   await expect(page.locator(".versus")).toHaveCount(0);
   await page.getByTitle("Previous map").click();
   await expect(page.getByLabel("Active map")).toHaveValue("0");
+  await page.getByLabel("Browse maps").click();
+  const library = page.getByRole("dialog", { name: "Map library" });
+  await expect(library).toBeVisible();
+  await library.getByLabel("Map filter").selectOption("Same axes");
+  await expect(library.locator(".library-row")).toHaveCount(2);
+  await library.getByLabel("Find a map").fill("42");
+  await expect(library.locator(".library-row")).toHaveCount(1);
+  await library.getByLabel("Compare ratio-42.lsmap").click();
+  await expect(page.locator(".versus")).toContainText("ratio-42.lsmap");
+  await expect(page.getByLabel("Compare by")).toHaveValue("Token IDs");
+  await page.getByLabel("Compare by").selectOption("Final text");
+  await expect(page.locator(".legend")).toContainText("Same final text");
+  await page.getByRole("button", { name: "2D", exact: true }).click();
+  await page.getByLabel("Compare by").selectOption("Verdict");
+  await expect(page.locator(".legend")).toContainText("Same verdict");
+  await page.getByRole("button", { name: "1D", exact: true }).click();
+  await expect(page.locator(".interval-scroll button").first()).toBeVisible();
   await page.setViewportSize({ width: 320, height: 680 });
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(320);
+});
+test("private research library supports study, coverage and length filters offline", async ({
+  page,
+}) => {
+  const file = resolve("../out/collections/00-research.html");
+  test.skip(!existsSync(file), "Optional local research data");
+  await page.context().setOffline(true);
+  await page.goto(pathToFileURL(file).href);
+  await expect(page.locator(".filename span")).toContainText("Joint change");
+  await expect(
+    page.getByRole("region", { name: "Boundary inspection" }),
+  ).toBeVisible();
+  await page.getByLabel("Browse maps").click();
+  const modal = page.getByRole("dialog", { name: "Map library" });
+  await expect(modal.locator(".library-foot")).toContainText("Select a row", {
+    timeout: 30000,
+  });
+  await page.screenshot({ path: resolve(shots, "library.png") });
+  await modal.getByLabel("Study").selectOption("Arithmetic");
+  await modal.getByLabel("Map filter").selectOption("Complete");
+  await modal.getByLabel("Sort maps").selectOption("Most answers");
+  await expect(modal.locator("h3")).toContainText("192 /");
+  await modal.getByLabel("Find a map").fill("nanbeige 104729");
+  await expect(modal.locator(".library-row")).toHaveCount(24);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: resolve(shots, "library-mobile.png") });
+  expect(
+    await modal.evaluate((e) => e.scrollWidth - e.clientWidth),
+  ).toBeLessThanOrEqual(1);
+  await modal.locator("button.library-grid").first().click();
+  await expect(modal).toHaveCount(0);
+  await expect(
+    page.getByLabel("Active map").locator("option:checked"),
+  ).toContainText("104729");
 });
 test("large synthetic partition uses the full index in 3D and slice modes", async ({
   page,

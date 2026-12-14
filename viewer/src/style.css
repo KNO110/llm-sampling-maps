@@ -1173,7 +1173,281 @@ footer .incomplete {
   color: #51627a;
   white-space: nowrap;
 }
+.library-trigger {
+  color: #225cac;
+  margin-right: 6px;
+  border: 1px solid #d5e0ee;
+  border-radius: 6px;
+  height: 29px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.library-trigger:hover {
+  background: #f0f5fc;
+}
+.library {
+  padding: 0;
+  max-width: min(95vw, 930px);
+  width: 930px;
+  margin: auto;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  color: var(--text);
+  box-shadow: 0 22px 65px #12294931;
+}
+.library::backdrop {
+  background: #0b223d67;
+}
+.library > section {
+  height: min(82dvh, 725px);
+  display: flex;
+  flex-direction: column;
+}
+.library-head {
+  padding: 20px 24px 12px;
+}
+.library-head h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 18px;
+  letter-spacing: -0.45px;
+  font-weight: 780;
+}
+.library-head h3 svg {
+  color: var(--blue);
+}
+.library-head h3 span {
+  font: 500 12px var(--mono);
+  color: var(--muted);
+}
+.library-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 24px 15px;
+}
+.library-filters > .search {
+  flex: 1;
+  min-width: 105px;
+  height: 35px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+}
+.library-filters select {
+  min-width: 0;
+  max-width: 200px;
+  font-size: 12px;
+  height: 35px;
+}
+.library-sort {
+  position: relative;
+}
+.library-sort svg {
+  position: absolute;
+  left: 9px;
+  top: 11px;
+}
+.library-sort select {
+  padding-left: 28px;
+}
+.library-body {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+.library-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 85px 85px 80px 105px 38px;
+  align-items: center;
+  padding: 10px 24px;
+  gap: 13px;
+  text-align: right;
+  color: #324860;
+  font: 400 12px var(--mono);
+}
+.library-grid.table-header {
+  background: #f4f7fb;
+  border-block: 1px solid var(--line);
+  font:
+    740 10px "Manrope Variable",
+    sans-serif;
+  color: #5f7289;
+  padding-right: 40px;
+  text-transform: uppercase;
+}
+.library-grid span:first-child {
+  text-align: left;
+}
+.library-grid span:nth-child(5) {
+  text-align: left;
+  padding-left: 13px;
+}
+.library-row {
+  position: relative;
+  border-bottom: 1px solid #ecf0f5;
+}
+.library-row.current {
+  background: #eef5ff;
+}
+.library-row:hover {
+  background: #f6f9fd;
+}
+.library-row .overlay-map {
+  position: absolute;
+  right: 22px;
+  top: calc(50% - 15px);
+  width: 30px;
+  height: 30px;
+  color: #376493;
+}
+.library-row .overlay-map:disabled {
+  opacity: 0.22;
+}
+.library-title strong,
+.library-title small {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  font:
+    690 13px "Manrope Variable",
+    sans-serif;
+  color: var(--text);
+}
+.library-title small {
+  font-size: 11px;
+  color: #60748d;
+  margin-top: 3px;
+  font-weight: 530;
+}
+.library-title strong svg {
+  display: inline;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+.current .library-title strong,
+.library-row:hover .library-title strong {
+  color: var(--blue);
+}
+.library-state {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font:
+    620 12px "Manrope Variable",
+    sans-serif;
+}
+.library-state i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #c0781b;
+}
+.library-state i.ok {
+  background: #148970;
+}
+.library-foot,
+.library-body p,
+.library-body .show-more {
+  padding: 12px 24px;
+  color: var(--muted);
+  font-size: 12px;
+  border-top: 1px solid var(--line);
+}
+.library-body .show-more {
+  width: 100%;
+  color: var(--blue);
+  font-weight: 680;
+}
+@media (max-width: 790px) {
+  .library-filters {
+    flex-wrap: wrap;
+    padding: 6px 12px 12px;
+    gap: 6px;
+  }
+  .library-filters > .search {
+    flex-basis: 100%;
+  }
+  .library-filters > select,
+  .library-sort {
+    flex: 1;
+    max-width: none;
+    min-width: 0;
+  }
+  .library-sort select {
+    max-width: 100%;
+    width: 100%;
+  }
+  .library-grid {
+    grid-template-columns: minmax(0, 1fr) 69px 62px 96px 31px;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  .library-grid.table-header {
+    padding-right: 16px;
+  }
+  .library-grid span:nth-child(4) {
+    display: none;
+  }
+  .library-row .overlay-map {
+    right: 10px;
+  }
+  .library-head {
+    padding: 14px 14px 8px;
+  }
+}
+@media (max-width: 540px) {
+  .library-sort {
+    flex: 1.15;
+  }
+  .library-sort svg {
+    display: none;
+  }
+  .library-sort select {
+    padding-left: 7px;
+  }
+  .library-grid {
+    grid-template-columns: minmax(0, 1fr) 54px 84px 30px;
+    gap: 6px;
+  }
+  .library-grid span:nth-child(3) {
+    display: none;
+  }
+  .library-grid span:nth-child(5) {
+    padding-left: 5px;
+  }
+  .library-title strong {
+    font-size: 12px;
+  }
+  .library-grid.table-header {
+    font-size: 9px;
+  }
+  .library-state {
+    font-size: 11px;
+  }
+  .library-filters select {
+    font-size: 11px;
+  }
+  .library-foot {
+    padding: 9px 14px;
+  }
+}
 @media (max-width: 620px) {
+  .library-trigger {
+    padding: 0;
+    margin: 0;
+    flex-shrink: 0;
+    border: 0;
+  }
+  .library-trigger span {
+    display: none;
+  }
   .collection {
     padding: 3px 6px;
     gap: 3px;

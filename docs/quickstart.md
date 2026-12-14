@@ -32,6 +32,12 @@ The viewer build creates `viewer/dist/index.html` and stages a copy for Python p
 
 To pack several saved maps into one standalone local file, run `lsm export examples/ratio-71.lsmap --include examples/ratio-42.lsmap --output out/collection.html`. The viewer also accepts a multiple-file selection or drag and drop. Use the arrow keys in a numeric field to step through adjacent recorded values. Embedded files include the full map contents. Review them before sharing.
 
+Choose **Library** when several maps are open. Search by model, task, filename or seed. Filter by coverage, arithmetic mode or thinking mode. **Same axes** selects maps with the active coordinate sets. The comparison icon opens an overlay on those coordinates. Check model, prompt, seed and arithmetic metadata before interpreting differences.
+
+The library reads just the header, directory and manifest of each file in a worker. It verifies checksums of the directory and manifest. Opening a map also verifies the answer blocks, regions and geometric coverage. A preview is not a full integrity check. Individual files and grouped HTML exports remain self-contained.
+
+For comparison overlays, use **Display → Compare by** to choose token IDs, final text or verdict. Token comparison in the browser requires a matching model hash or two built-in synthetic providers. Verdict overlays require matching checker metadata. Unknown and ungraded values stay separate from a known change. In the CLI use `lsm compare first.lsmap second.lsmap --field final_text --cross-profile`. The available fields are `token`, `final_text` and `verdict`. Omit `--cross-profile` when you expect otherwise identical run conditions. Use `--numeric` for geometric fractions.
+
 The synthetic demonstration has 270 points. A small explicit temperature grid avoids the wide-domain exponential scan. Use a single Python process for repeated expensive runs. Each process that needs certified intervals performs its own numerical calibration.
 
 For a Windows checkout with a project virtual environment, `./scripts/lsm.ps1` invokes that environment's CLI. It accepts a preconfigured `LSM_LLAMA_LIB` or the local trusted DLL directory `.local/runtime`. The [small GPU example](../examples/local.toml) offloads 12 layers and uses a 512-token context.

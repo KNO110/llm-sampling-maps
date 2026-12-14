@@ -39,6 +39,7 @@ import {
   CheckCircle2,
   AlertCircle,
   ScanSearch,
+  LibraryBig,
 } from "lucide-react";
 import "@fontsource-variable/manrope/index.css";
 import "@fontsource/ibm-plex-mono/latin-400.css";
@@ -70,6 +71,9 @@ import {
 } from "./data";
 import {
   type Mode,
+  type ComparisonField,
+  sameGrader,
+  sameVocabulary,
   modes,
   type Plot,
   geometry,
@@ -85,6 +89,7 @@ import {
 } from "./plot";
 import { Volume } from "./Volume";
 import { Slice } from "./Slice";
+import { Library, displayName } from "./Library";
 import {
   type Boundary,
   BoundaryBar,
@@ -307,7 +312,9 @@ function Detail({
     : pinned
       ? map.answers[labelOf(map, pinned) - 1]
       : undefined;
-  const diff = answer && alt ? firstDifference(answer, alt) : -1;
+  const canCompareIds = !other || sameVocabulary(map, other);
+  const diff =
+    answer && alt && canCompareIds ? firstDifference(answer, alt) : -1;
   const text = showTokens
     ? answer?.ids.join(" ")
     : answer
@@ -389,6 +396,7 @@ function Detail({
           {other ? (
             <strong>
               {other.name} · {other.metadata.mode}
+              {alt?.verdict && <> · {alt.verdict}</>}
             </strong>
           ) : (
             pinned && (
@@ -412,9 +420,11 @@ function Detail({
           </div>
           {alt && answer && (
             <div className="tiny">
-              {diff < 0
-                ? "Identical token sequence"
-                : "First difference at token " + diff + " (zero-based)"}
+              {!canCompareIds
+                ? "Token vocabularies not verified"
+                : diff < 0
+                  ? "Identical token sequence"
+                  : "First difference at token " + diff + " (zero-based)"}
             </div>
           )}
         </div>
@@ -471,6 +481,7 @@ function Detail({
 
 function App() {
   const [collection, setCollection] = useState<File[]>([]);
+  const [library, openLibrary] = useState(false);
   const [active, setActive] = useState(0);
   const [compared, setCompared] = useState(-1);
   const ticket = useRef(0);
@@ -482,6 +493,7 @@ function App() {
   const [q, setQ] = useState<Point>([0, 0, 0]);
   const [boundary, setBoundary] = useState<Boundary>();
   const [mode, setMode] = useState<Mode>("Answers");
+  const [field, setField] = useState<ComparisonField>("Token IDs");
   const [view, setView] = useState<"3D" | "2D" | "1D">("3D");
   const [axis, setAxis] = useState(2);
   const [ordinal, setOrdinal] = useState(false);
@@ -519,11 +531,24 @@ function App() {
             q,
             selected,
             ordinal,
+            comparison: field,
             clip: view === "3D" ? clip : [false, false, false],
             isolated,
           }
         : undefined,
-    [map, mode, q, other, colors, selected, ordinal, clip, view, isolated],
+    [
+      map,
+      mode,
+      q,
+      other,
+      colors,
+      selected,
+      ordinal,
+      clip,
+      view,
+      isolated,
+      field,
+    ],
   );
   const cutKey =
     view === "3D" ? clip.map((flag, i) => (flag ? q[i] : -1)).join(",") : "";
@@ -555,6 +580,7 @@ function App() {
     ordinal,
     view,
     cutKey,
+    field,
     view === "2D" ? axis : -1,
     view === "2D" ? q[axis] : -1,
     opacity === 1,
@@ -576,9 +602,15 @@ function App() {
   const changes = useMemo(
     () =>
       map && view === "1D"
-        ? segments(map, axis, q, mode === "Comparison" ? other : undefined)
+        ? segments(
+            map,
+            axis,
+            q,
+            mode === "Comparison" ? other : undefined,
+            field,
+          )
         : [],
-    [map, view, axis, q, other, mode],
+    [map, view, axis, q, other, mode, field],
   );
   const visible = useMemo(
     () =>
@@ -643,6 +675,13 @@ function App() {
         if (!compatible(map, data))
           throw Error("Comparison requires identical axes.");
         compare(data);
+        setField(
+          sameVocabulary(map, data)
+            ? "Token IDs"
+            : sameGrader(map, data)
+              ? "Verdict"
+              : "Final text",
+        );
         setMode("Comparison");
       } else {
         setMap(data);
@@ -741,14 +780,12 @@ function App() {
   const answer = map?.answers[selected - 1];
   const meta = map?.metadata;
   const example = meta?.example;
-  const label = example?.alias?.startsWith("nanbeige")
-    ? "Nanbeige4.3-3B"
-    : example?.alias === "qwen17"
-      ? "Qwen3-1.7B"
-      : example?.alias ||
-        meta?.profile?.source?.id ||
-        meta?.profile?.backend ||
-        "Response map";
+  const label = displayName(
+    example?.alias ||
+      meta?.profile?.source?.id ||
+      meta?.profile?.backend ||
+      "Response map",
+  );
   const save = () => {
     if (!map) return;
     download("selection.json", {
@@ -763,6 +800,12 @@ function App() {
       ),
       token: stable[0],
       verdict: stable[1],
+      comparison: other && {
+        name: other.name,
+        mode: other.metadata.mode,
+        field,
+        answer: other.answers[labelOf(other, q) - 1] ?? null,
+      },
       finalText: stable[2],
       boundary: boundary && {
         kind: kinds[boundary.kind],
@@ -864,6 +907,16 @@ function App() {
       {collection.length > 1 && (
         <div className="collection">
           <button
+            className="library-trigger"
+            title="Browse maps"
+            aria-label="Browse maps"
+            disabled={loading}
+            onClick={() => openLibrary(true)}
+          >
+            <LibraryBig size={15} />
+            <span>Library</span>
+          </button>
+          <button
             className="icon"
             title="Previous map"
             disabled={loading || active === 0}
@@ -908,6 +961,17 @@ function App() {
             ))}
           </select>
         </div>
+      )}
+      {library && (
+        <Library
+          files={collection}
+          active={active}
+          close={() => openLibrary(false)}
+          select={(index, comparison) => {
+            openLibrary(false);
+            switchMap(index, comparison);
+          }}
+        />
       )}
       {loading && (
         <div className="loading" role="status">
@@ -1015,6 +1079,26 @@ function App() {
               </div>
               <div className="section options">
                 <h2>Display</h2>
+                {mode === "Comparison" && other && (
+                  <label className="between">
+                    Compare by
+                    <select
+                      aria-label="Compare by"
+                      value={field}
+                      onChange={(e) =>
+                        setField(e.target.value as ComparisonField)
+                      }
+                    >
+                      <option disabled={!sameVocabulary(map, other)}>
+                        Token IDs
+                      </option>
+                      <option>Final text</option>
+                      <option disabled={!sameGrader(map, other)}>
+                        Verdict
+                      </option>
+                    </select>
+                  </label>
+                )}
                 <label className="between">
                   Axis scale
                   <select
@@ -1558,7 +1642,14 @@ function Legend({ plot, ordered }: { plot: Plot; ordered: number[] }) {
       ["Different", "#e1e6ee"],
     ],
     Comparison: [
-      ["Same tokens", valid],
+      [
+        plot.comparison === "Token IDs"
+          ? "Same tokens"
+          : plot.comparison === "Verdict"
+            ? "Same verdict"
+            : "Same final text",
+        valid,
+      ],
       ["Different", bad],
       ["Unknown", grey],
     ],

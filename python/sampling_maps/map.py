@@ -229,11 +229,12 @@ class SamplingMap:
                 report[kind + "_source"] = "recorded_certificate"
         return report
 
-    def compare(self, other, *, allow_different_profiles=False, numeric=False):
+    def compare(self, other, *, allow_different_profiles=False, numeric=False, field="token"):
+        require(field in ("token", "final_text", "verdict"), "invalid comparison field")
         if self.domain.spec() != other.domain.spec():
             raise ValueError("comparison requires identical domains")
         if not allow_different_profiles:
-            for field in (
+            for name in (
                 "mode",
                 "profile",
                 "seed",
@@ -245,8 +246,23 @@ class SamplingMap:
                 "draws_sha256",
                 "checker",
             ):
-                if canonical(self.metadata.get(field)) != canonical(other.metadata.get(field)):
-                    raise ValueError(f"{field} differs, explicit cross-profile comparison required")
+                if canonical(self.metadata.get(name)) != canonical(other.metadata.get(name)):
+                    raise ValueError(f"{name} differs, explicit cross-profile comparison required")
+        if field == "verdict" and canonical(self.metadata.get("checker")) != canonical(
+            other.metadata.get("checker")
+        ):
+            raise ValueError("verdict comparison requires matching checkers")
+
+        def observable(m, i):
+            item = m.answers[i - 1]
+            if field == "token":
+                return (tuple(item["ids"]), item["stop"])
+            if field == "final_text":
+                return m.completion(i).final or None
+            return item.get("verdict") if item.get("verdict") in ("pass", "fail") else None
+
+        left = [None] + [observable(self, j + 1) for j in range(len(self.answers))]
+        right = [None] + [observable(other, j + 1) for j in range(len(other.answers))]
         totals = Counter()
         for r in self.regions:
             for i in other.index.intersect(r[:6]):
@@ -260,8 +276,11 @@ class SamplingMap:
                     continue
                 a = self.answers[r[-1] - 1]
                 c = other.answers[b[-1] - 1]
-                same = tuple(a["ids"]) == tuple(c["ids"]) and a["stop"] == c["stop"]
-                totals["same" if same else "different"] += overlap
+                x, y = left[r[-1]], right[b[-1]]
+                if x is None or y is None:
+                    totals["unknown"] += overlap
+                else:
+                    totals["same" if x == y else "different"] += overlap
                 if a.get("verdict") in ("pass", "fail") and c.get("verdict") in ("pass", "fail"):
                     totals["graded"] += overlap
                     if a["verdict"] != c["verdict"]:

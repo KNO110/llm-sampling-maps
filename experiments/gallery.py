@@ -12,7 +12,7 @@ from pathlib import Path
 from sampling_maps.cli import html as export
 
 
-def collection(out, name, paths):
+def collection(out, name, paths, groups=None):
     paths = list(paths)
     if not paths:
         return
@@ -21,6 +21,8 @@ def collection(out, name, paths):
         raise ValueError(f"duplicate filenames in {name}")
     target = out / (name + ".html")
     export(paths[0], target, paths[1:])
+    if groups is not None:
+        groups[name] = paths
     print(name, len(paths), target.stat().st_size, flush=True)
 
 
@@ -39,9 +41,10 @@ def main():
     parser.add_argument("--runs", type=Path, default=Path("runs"))
     args = parser.parse_args()
     args.out.mkdir(exist_ok=True, parents=True)
+    groups = {}
     root = args.runs / "verified" / "runs"
     pairs = [Path("examples/ratio-71.lsmap"), Path("examples/ratio-42.lsmap")]
-    collection(args.out, "01-examples", pairs)
+    collection(args.out, "01-examples", pairs, groups)
     for folder, label in [
         ("dev", "02-models"),
         ("quantdev", "03-weights"),
@@ -51,7 +54,7 @@ def main():
         for path in sorted((root / folder).glob("*.lsmap")):
             replacement = root / "recovercheck" / path.name
             sources.append(replacement if replacement.exists() else path)
-        collection(args.out, label, sources)
+        collection(args.out, label, sources, groups)
     paths = []
     for f in sorted((root / "ext").glob("*.lsmap")):
         graded_path = args.runs / "grades" / f.name
@@ -62,7 +65,7 @@ def main():
         else:
             paths.append(f)
     paths.extend(sorted((root / "extra").glob("math-*.lsmap")))
-    collection(args.out, "05-external", paths)
+    collection(args.out, "05-external", paths, groups)
     for folder, label in [
         ("thermal", "06-thinking-local"),
         ("longgrid", "07-thinking-grid"),
@@ -70,15 +73,20 @@ def main():
         ("wide", "09-progressive"),
         ("maxlength", "10-extended"),
         ("arch", "11-architectures"),
+        ("holdout", "12-code-holdout"),
+        ("live", "13-live-search"),
+        ("temperatures", "14-temperatures"),
+        ("replayplain", "15-projected"),
     ]:
         if (
             folder == "wide"
             and (args.runs / "graded" / "wide-certified" / "nanbeige-he129.lsmap").is_file()
         ):
             folder = "wide-certified"
-        collection(args.out, label, graded(args.runs / "graded" / folder))
+        collection(args.out, label, graded(args.runs / "graded" / folder), groups)
     windows = sorted((args.runs / "graded" / "wide").glob("*-numeric.lsmap"))
-    collection(args.out, "09-complete-windows", windows)
+    collection(args.out, "09-complete-windows", windows, groups)
+    library(args.out, groups)
     history = [
         p
         for d in ("thermal", "longgrid")
@@ -89,6 +97,41 @@ def main():
     archive.mkdir(exist_ok=True)
     for folder in ("thermal", "longgrid"):
         collection(archive, folder, (p for p in history if p.parent.name == folder))
+
+
+def library(out, groups):
+    studies = {
+        "09-progressive": "Joint change",
+        "09-complete-windows": "Complete window",
+        "13-live-search": "Verdict search",
+        "12-code-holdout": "Programming study",
+        "07-thinking-grid": "Thinking grids",
+        "08-plain-grid": "Standard grids",
+        "10-extended": "Extended context",
+        "11-architectures": "Architectures",
+        "06-thinking-local": "Local domains",
+        "14-temperatures": "Temperature extension",
+        "15-projected": "Offline expansion",
+        "01-examples": "Examples",
+        "02-models": "Model comparison",
+        "03-weights": "Weight formats",
+        "04-arithmetic": "Arithmetic",
+        "05-external": "External tasks",
+    }
+    files = []
+    names = []
+    for k, title in studies.items():
+        for path in groups.get(k, []):
+            files.append(path)
+            names.append(title + " · " + path.name)
+    if not files:
+        return
+    require_unique = len(set(names)) == len(files)
+    if not require_unique:
+        raise ValueError("ambiguous study labels")
+    target = out / "00-research.html"
+    export(files[0], target, files[1:], display_names=names)
+    print("Combined research library", len(files), target.stat().st_size, flush=True)
 
 
 if __name__ == "__main__":

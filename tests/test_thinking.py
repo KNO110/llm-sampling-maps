@@ -48,3 +48,36 @@ def test_final_distance_and_incomplete_answer():
     assert m.lookup()["final_text"] == "A"
     m.answers[1]["stop"] = "limit"
     assert m.stability()["final_text"]["status"] == "bounded"
+
+
+def test_compare_tokens_finals_and_verdicts_separately():
+    d = Domain([0, 0.5, 1.0], 1.0, 0.0)
+    regions = [(i, i + 1, 0, 1, 0, 1, i + 1) for i in range(3)]
+
+    def example(base, outputs, grades):
+        return SamplingMap(
+            d,
+            [
+                {
+                    "ids": [base + i],
+                    "text": text,
+                    "verdict": grade,
+                    "stop": "limit" if i == 2 else "eog",
+                }
+                for i, (text, grade) in enumerate(zip(outputs, grades))
+            ],
+            regions,
+            {"mode": "strict", "thinking": True, "checker": {"kind": "exact", "expected": "ok"}},
+        )
+
+    left = example(8, ["x</think> ok", "x</think> no", "x"], ["pass", "fail", "ungraded"])
+    right = example(
+        12, ["other</think> ok", "other</think> ok", "other"], ["pass", "pass", "error"]
+    )
+    assert left.compare(right)["different"] == "3"
+    assert left.compare(right, field="final_text")["same"] == "1"
+    assert left.compare(right, field="final_text")["unknown"] == "1"
+    assert left.compare(right, field="verdict", numeric=True)["different"] == "1/3"
+    right.metadata["checker"] = None
+    with pytest.raises(ValueError, match="matching checkers"):
+        left.compare(right, field="verdict", allow_different_profiles=True)

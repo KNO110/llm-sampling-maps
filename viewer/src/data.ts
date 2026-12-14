@@ -19,6 +19,7 @@ type SavedEvidence = {
   };
 };
 export type Meta = {
+  checker?:unknown;
   frontier_lcp?: [number, number, number, number][];
   token_certificate?: SavedEvidence;
   verdict_certificate?: SavedEvidence;

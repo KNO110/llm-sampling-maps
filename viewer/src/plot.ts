@@ -41,6 +41,59 @@ const muted = "#e1e6ee";
 export const valid = "#159d85",
   bad = "#df7259",
   focus = "#2b72dc";
+export type ComparisonField = "Token IDs" | "Final text" | "Verdict";
+export function sameVocabulary(a: MapData, b: MapData) {
+  const first = a.metadata.profile,
+    second = b.metadata.profile;
+  return (
+    (!!first?.model_sha256 && first.model_sha256 === second?.model_sha256) ||
+    (first?.backend === "synthetic" && second?.backend === "synthetic")
+  );
+}
+export function sameGrader(a: MapData, b: MapData) {
+  return (
+    !!a.metadata.checker &&
+    JSON.stringify(a.metadata.checker) === JSON.stringify(b.metadata.checker)
+  );
+}
+export function compareColors(a: MapData, b: MapData, field: ComparisonField) {
+  const seen = new Map<string, string>();
+  const finalA =
+    field === "Final text"
+      ? a.answers.map((z) => completion(z, a.metadata).text)
+      : [];
+  const finalB =
+    field === "Final text"
+      ? b.answers.map((z) => completion(z, b.metadata).text)
+      : [];
+  return (left: number, right: number) => {
+    if (!left || !right) return grey;
+    const key = left + "/" + right,
+      cache = seen.get(key);
+    if (cache) return cache;
+    const first = a.answers[left - 1],
+      second = b.answers[right - 1];
+    let color: string;
+    if (field === "Token IDs")
+      color = firstDifference(first, second) < 0 ? valid : bad;
+    else if (field === "Final text") {
+      const x = finalA[left - 1],
+        y = finalB[right - 1];
+      color = !x || !y ? grey : x === y ? valid : bad;
+    } else {
+      const x = first.verdict,
+        y = second.verdict;
+      color =
+        (x === "pass" || x === "fail") && (y === "pass" || y === "fail")
+          ? x === y
+            ? valid
+            : bad
+          : grey;
+    }
+    if (seen.size < 65536) seen.set(key, color);
+    return color;
+  };
+}
 export const id = (label: number) =>
   label ? "#" + String(label).padStart(3, "0") : "Unknown";
 export function colorTable(
@@ -118,11 +171,16 @@ export type Plot = {
   clip: boolean[];
   mode: Mode;
   other?: MapData;
+  comparison: ComparisonField;
 };
 export function geometry(plot: Plot, opaque = false, slice = -1): Piece[] {
   const { map, q, ordinal, clip, isolated, selected, colors, other, mode } =
     plot;
   const boxes: Piece[] = [];
+  const overlay =
+    other && mode === "Comparison"
+      ? compareColors(map, other, plot.comparison)
+      : undefined;
   const outer = dims.map((i) => (clip[i] ? q[i] + 1 : len(map.axes[i])));
   for (let row = 0; row < map.n; row++) {
     const base = 7 * row;
@@ -172,13 +230,7 @@ export function geometry(plot: Plot, opaque = false, slice = -1): Piece[] {
           part.high[i] = cut;
           stack.push({ low: lo, high: hi });
         }
-        color =
-          !label || !alt
-            ? grey
-            : firstDifference(map.answers[label - 1], other.answers[alt - 1]) <
-                0
-              ? valid
-              : bad;
+        color = overlay!(label, alt);
         boxes.push({ ...part, row, label, color });
         if (boxes.length > 1000000)
           throw new Error(
@@ -235,6 +287,7 @@ export function segments(
   axis: number,
   q: Point,
   other?: MapData,
+  comparison: ComparisonField = "Token IDs",
 ): Segment[] {
   const slices: Segment[] = [];
   for (let r = 0; r < map.n; r++) {
@@ -264,21 +317,14 @@ export function segments(
   }
   if (!other) return out;
   const overlay = segments(other, axis, q);
+  const by = compareColors(map, other, comparison);
   const merged: Segment[] = [];
   let i = 0,
     j = 0;
   while (i < out.length && j < overlay.length) {
     const a = out[i],
       b = overlay[j];
-    const compareColor =
-      !a.label || !b.label
-        ? grey
-        : firstDifference(
-              map.answers[a.label - 1],
-              other.answers[b.label - 1],
-            ) < 0
-          ? valid
-          : bad;
+    const compareColor = by(a.label, b.label);
     merged.push({
       ...a,
       start: Math.max(a.start, b.start),

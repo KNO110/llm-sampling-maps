@@ -141,7 +141,7 @@ def run(cfg, goal, overrides, resume=None, model=None):
             signal.signal(s, callback)
 
 
-def html(path, dest, include=None):
+def html(path, dest, include=None, *, display_names=None):
     """Embed a validated binary container. No generated text enters HTML markup."""
     reader = Path(__file__).with_name("viewer.html")
     if not reader.is_file():
@@ -155,9 +155,15 @@ def html(path, dest, include=None):
             "HTML export is limited to 64 MiB. Open local files in the standalone viewer."
         )
     records = []
-    for f in maps:
+    if display_names is None:
+        display_names = [f.name for f in maps]
+    require(
+        len(display_names) == len(maps) and all(isinstance(n, str) and n for n in display_names),
+        "expected one display name for each file",
+    )
+    for f, name in zip(maps, display_names):
         SamplingMap.open(f)
-        records.append([f.name, base64.b64encode(f.read_bytes()).decode("ascii")])
+        records.append([name, base64.b64encode(f.read_bytes()).decode("ascii")])
     if len(records) == 1:
         payload = (
             f'<script type="application/octet-stream" id="embedded-map">{records[0][1]}</script>'
@@ -290,7 +296,10 @@ def dispatch(a):
         return {"map": str(a.output), "window": part.metadata["window"], **part.summary()}
     if op == "compare":
         return m.compare(
-            SamplingMap.open(a.other), allow_different_profiles=a.cross_profile, numeric=a.numeric
+            SamplingMap.open(a.other),
+            allow_different_profiles=a.cross_profile,
+            numeric=a.numeric,
+            field=a.field,
         )
     if op == "measure":
         return m.measures()
@@ -379,6 +388,7 @@ def parser():
         if op == "compare":
             a.add_argument("other", type=Path)
             a.add_argument("--cross-profile", action="store_true")
+            a.add_argument("--field", choices=["token", "final_text", "verdict"], default="token")
             a.add_argument(
                 "--numeric", action="store_true", help="report exact fractions of numeric volume"
             )
