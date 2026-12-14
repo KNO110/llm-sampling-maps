@@ -43,3 +43,24 @@ We then projected the recorded heads onto the original full binary32 domain with
 For comparison, we supplied the same scores to a live provider on a 27-point grid inside the rectangle. All 28,833 logical requests hit the recorded tree. Model preparation still performed prompt prefill. The grid used the first, middle and last **ordinal** of each axis, so its middle min-p value is very close to zero. This grid checks reuse and differs from the original finite study.
 
 The timing of the offline pass is the incremental cost after acquiring the recording. The experiment is retrospective. The recorded window was chosen by maximizing resolved numeric volume and happened to contain all 14 known labels. It does not show that an arbitrary small initial domain would recover as much extra coverage. [Reconstruction records](data/thinking/reconstruction.json) · [Verification](../benchmarks/state_report.py)
+
+## What survives expansion from an ordinary grid?
+
+We recorded the six thinking-disabled grids of 27 settings each, then used only their ordered heads and terminal labels to replay on the entire original binary32 domain. Every original coordinate matched. The next table measures the parent-domain numeric volume for which the replay recovered a complete token sequence. Fractions use the original rounding cells.
+
+| Task | Recorded heads | Resolved sequences | Known numeric volume |
+|---|---:|---:|---:|
+| HumanEval 129 | 8,765 | 10 | 0.9652% |
+| HumanEval 115 | 1,688 | 7 | 3.6158% |
+| Schedule | 15,657 | 12 | 0.3776% |
+| MATH 9 | 16,077 | 17 | 0.0964% |
+| MATH 50 | 52,466 | 14 | 0.6641% |
+| Ledger | 30,041 | 17 | 0.0667% |
+
+The six server replays took 34.27 seconds in total, including the first numerical scans. The median known share was 0.521%. The exact token radius was recoverable in all six cases with pending-prefix evidence. In all six, the nearest **grade** change was still bounded. This is a practical limit of a sparse starting grid. [Per-grid measurements](data/thinking/projections.jsonl)
+
+### A separate host
+
+We transferred the six private grids and the enabled window checkpoint to a Linux environment under WSL. We used the original compiled numerical module with the updated prefix-evidence reader, hiding CUDA and loading no weights. The test required the recorded binary digest and the same RNG profile. The target scalar scan fingerprints on both systems matched.
+
+Across the seven trees, the CPU process consumed 172,486 recorded score heads. In 30.10 seconds after calibration it reconstructed the same terminal labels on the same complete known sets, including identical unknown complements. The seven normalized radius results and 42 one-sided answers, including directions with no change, matched the separate single-trajectory controls. This establishes one compatible transfer. A different operating system or math library can require another profile. Ordinary reading of a saved map has no such numerical module identity requirement. [Evidence](data/thinking/portable.json) · [Separate-host check](../experiments/portable_check.py)

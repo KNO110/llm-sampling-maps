@@ -1,0 +1,152 @@
+{
+  "binary": "349cb22b0b833e122dffdb0f055adc44f2cf283323615b20ca484d7a6b899117",
+  "tests": [
+    {
+      "work": "nanbeige-he129",
+      "head_count": 8765,
+      "inference_calls": 0,
+      "answers": 10,
+      "known": "654653241819839363630",
+      "comparison": "identical partition labels and unknown complement",
+      "seconds": 5.252624309998282,
+      "anchor_distances": [
+        "5051/8388608",
+        "19711/16777216",
+        "5051/8388608",
+        "7334/838861",
+        "88949/1677722",
+        null,
+        "4268882/13421773"
+      ],
+      "first": 1027,
+      "certificate_bytes": 1250,
+      "destination_sha256": "08d7e860bdf69e4ad96603e89e10aaab92f47ca7630a8663950a7772654551b6"
+    },
+    {
+      "work": "nanbeige-math9",
+      "head_count": 16077,
+      "inference_calls": 0,
+      "answers": 17,
+      "known": "84986727652576925641",
+      "comparison": "identical partition labels and unknown complement",
+      "seconds": 1.7160301769999933,
+      "anchor_distances": [
+        "18697/8388608",
+        "95859/16777216",
+        "18697/8388608",
+        "53478/838861",
+        "43313/1677722",
+        null,
+        "4336021/26843546"
+      ],
+      "first": 63,
+      "certificate_bytes": 3006,
+      "destination_sha256": "a9b6b1ccb6ed6f084203f66b8b1ac11c5148a3bbc202ffdbfaaed2618430512e"
+    },
+    {
+      "work": "nanbeige-schedule",
+      "head_count": 15657,
+      "inference_calls": 0,
+      "answers": 12,
+      "known": "243964954784326271938",
+      "comparison": "identical partition labels and unknown complement",
+      "seconds": 10.098246831999859,
+      "anchor_distances": [
+        "266/838861",
+        "10231/8388608",
+        "8029/8388608",
+        "235065/1677722",
+        "266/838861",
+        null,
+        "13548077/53687092"
+      ],
+      "first": 1015,
+      "certificate_bytes": 2142,
+      "destination_sha256": "5875f90aa556b96fbe3512d40347aea209512381e6bdcab608b2062fd052e4bb"
+    },
+    {
+      "work": "nanbeige-he115",
+      "head_count": 1688,
+      "inference_calls": 0,
+      "answers": 7,
+      "known": "1759509028943767175822",
+      "comparison": "identical partition labels and unknown complement",
+      "seconds": 1.4808585330010828,
+      "anchor_distances": [
+        "43513/16777216",
+        "55825/4194304",
+        "43513/16777216",
+        "58459/838861",
+        "79141/838861",
+        null,
+        "15224601/53687092"
+      ],
+      "first": 474,
+      "certificate_bytes": 342,
+      "destination_sha256": "d35ea842e68410cb39396f35aa41c210dc0ade635b0b45537427024f2249eea4"
+    },
+    {
+      "work": "nanbeige-math50",
+      "head_count": 52466,
+      "inference_calls": 0,
+      "answers": 14,
+      "known": "530455584759558582371",
+      "comparison": "identical partition labels and unknown complement",
+      "seconds": 5.992873375000272,
+      "anchor_distances": [
+        "24871/4194304",
+        "61913/4194304",
+        "24871/4194304",
+        "120253/1677722",
+        "76374/838861",
+        null,
+        "8861899/26843546"
+      ],
+      "first": 512,
+      "certificate_bytes": 1745,
+      "destination_sha256": "4f2206436bdbdf162c0babb25597854cf3e55a2d235e096650f2cf2b75e5c260"
+    },
+    {
+      "work": "nanbeige-ledger",
+      "head_count": 30041,
+      "inference_calls": 0,
+      "answers": 17,
+      "known": "74334641644342594960",
+      "comparison": "identical partition labels and unknown complement",
+      "seconds": 3.1283657349995337,
+      "anchor_distances": [
+        "305/16777216",
+        "305/16777216",
+        "7025/4194304",
+        "206221/1677722",
+        "33345/1677722",
+        null,
+        "3240874/13421773"
+      ],
+      "first": 190,
+      "certificate_bytes": 3937,
+      "destination_sha256": "27c95f99939263ca83bdeb35d4ab10c62581f3adc9548b0c4427a94c5fa6969d"
+    },
+    {
+      "work": "window",
+      "head_count": 47792,
+      "inference_calls": 0,
+      "answers": 14,
+      "known": "195531794978878281",
+      "comparison": "identical partition labels and unknown complement",
+      "seconds": 2.4308071630002814,
+      "anchor_distances": [
+        "211/8388608",
+        "211/8388608",
+        "93/524288",
+        "1205/1677722",
+        "36/838861",
+        null,
+        "2554634/13421773"
+      ],
+      "first": 1234,
+      "certificate_bytes": 755,
+      "destination_sha256": "697ca57d20a8ca9bf40d82fa6f3674fa26e4d169413b38b7da54d57a78097db3"
+    }
+  ]
+}

@@ -15,5 +15,14 @@
     "recovered_settings": "195531794978878281",
     "off_domain_known": "46407885101286563",
     "cache_hits": 28833
+  },
+  "portability": {
+    "trials": 7,
+    "spectrum_checks": 49,
+    "recorded": 172486,
+    "local_replay_s": 30.099806124999304,
+    "server_grid_s": 34.267334260977805,
+    "median_numeric_share": 0.005208740255993887,
+    "bounded_grades": 6
   }
 }

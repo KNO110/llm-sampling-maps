@@ -86,6 +86,14 @@ python experiments/expansion.py runs/replayplain --offline runs/plaingrid
 
 The native strip control uses the two fresh continuations and the unmodified host samplers. A mismatch on any token is an error. The two comparison formulas use different arithmetic at the shared fork. Only the original formula is part of the strict profile. The expansion test rebuilds a window selected from the measured wide map and checks equality after replay on the parent domain. Use the offline command on grids collected with head recording enabled.
 
+To recheck numerical replay on another CPU host, preserve the original numerical extension, draw profile, compatible scalar libraries and the original recordings. Only use a trusted build. The portable check reads from `runs/long/{reconstruct,plaingrid,replayplain}`. Host profile comparisons refer to the archived calculation. A reader upgrade that changes the native binary digest requires rerunning the source calculations for new head recordings.
+
+~~~sh
+python experiments/portable_check.py runs/long runs/long/portable research/data/thinking/portable.json
+python experiments/label_projection.py runs/graded/plaingrid runs/long/replayplain runs/graded/replayplain research/data/thinking/projections.jsonl --portable runs/long/portable
+python benchmarks/state_report.py --check
+~~~
+
 ## Paired template and process controls
 
 Once both groups have been graded, run these commands to regenerate the paired data. The diagnostic executes a fresh load-only test followed by the full suite for each previously failing submission in separate disposable containers. It never uses the inference process as a code runner.

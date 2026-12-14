@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import statistics
+from fractions import Fraction
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1] / "research" / "data" / "thinking"
@@ -161,10 +162,68 @@ def verify_kv(window, heads):
     return {"matching_trials": matches, "jumps": jumps, "by_policy": by_policy}
 
 
+def verify_portability():
+    results = measurement("portable.json")
+    trials = {r["work"]: r for r in results["tests"]}
+    plain = {
+        r["alias"] + "-" + r["task"]: r
+        for r in table("plain-scan.jsonl")
+        if r["alias"] == "nanbeige"
+    }
+    refs = plain.copy()
+    refs["window"] = next(
+        r for r in table("scan.jsonl") if r["alias"] == "nanbeige" and r["task"] == "he129"
+    )
+    require(len(trials) == 7 and refs.keys() == trials.keys(), "missing replay")
+    for k, report in trials.items():
+        evidence = refs[k]["compact"]["token"]
+        spectrum = [evidence["upper_exact"]] + [
+            evidence["axes"][axis][side]["upper_exact"]
+            for axis in ("temperature", "top_p", "min_p")
+            for side in ("lower", "upper")
+        ]
+        require(
+            spectrum == report["anchor_distances"]
+            and report["first"] == evidence["first_difference"],
+            "replay and anchor disagree",
+        )
+        require(
+            report["inference_calls"] == 0 and report["certificate_bytes"] > 0,
+            "not a recorded replay",
+        )
+    projected = table("projections.jsonl")
+    require(len(projected) == 6 and {r["name"] for r in projected} == set(plain), "missing grid")
+    for row in projected:
+        trial = trials[row["name"]]
+        require(
+            row["answers"] == trial["answers"]
+            and row["covered"] == trial["known"]
+            and row["model_calls"] == 0
+            and row["grid_checks"] == 27
+            and row["recorded"] == trial["head_count"]
+            and int(row["covered"]) + int(row["unknown"]) == 21888188677861623013050,
+            "projection changed",
+        )
+        require(
+            row["stability"]["token"]["upper_exact"] == trial["anchor_distances"][0],
+            "projection token radius",
+        )
+    return {
+        "trials": len(trials),
+        "spectrum_checks": 7 * len(trials),
+        "recorded": sum(r["head_count"] for r in trials.values()),
+        "local_replay_s": sum(r["seconds"] for r in trials.values()),
+        "server_grid_s": sum(r["seconds"] for r in projected),
+        "median_numeric_share": statistics.median(float(Fraction(r["numeric"])) for r in projected),
+        "bounded_grades": sum(r["stability"]["verdict"]["status"] == "bounded" for r in projected),
+    }
+
+
 def report():
     wide = table("wide-verified.jsonl")[0]
     out = {"wide": {k: wide[k] for k in ("nodes", "covered", "points", "elapsed_s", "answers")}}
     out["reconstruction"] = verify_reconstruction(wide)
+    out["portability"] = verify_portability()
     if (ROOT / "live.json").exists():
         out["live"] = verify_live(wide)
     if (ROOT / "snapshots.jsonl").exists():
