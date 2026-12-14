@@ -86,6 +86,11 @@ def check_group(items):
         require(int(r["unknown"]) + int(r["covered"]) == int(r["points"]), "coverage accounting")
         require(r["complete"] == (int(r["unknown"]) == 0), "completion flag")
         require(len(r["answer_lengths"]) == r["answers"], "length count")
+        require(
+            sum(int(a["settings"]) for a in r["details"]) == int(r["covered"]),
+            "per-label settings differ from resolved coverage",
+        )
+        require([a["tokens"] for a in r["details"]] == r["answer_lengths"], "per-label lengths")
         if r["complete"]:
             require(r["growth"][-1]["prefixes"] == r["nodes"], "wrong number of prefixes")
             require(r["growth"][-1]["answers"] == r["answers"], "wrong number of answers")
@@ -113,6 +118,10 @@ def check_group(items):
         cases=len(items),
         verdicts=by_label,
         longest=max(lengths, default=None),
+        output_ids=sum(lengths),
+        independent_output_ids=str(
+            sum(int(a["settings"]) * a["tokens"] for r in items for a in r["details"])
+        ),
         changed_verdict=sum(
             r["earliest"].get("verdict", {}).get("status") == "exact" for r in items
         ),

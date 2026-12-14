@@ -201,7 +201,7 @@ if __name__ == "__main__":
     p.add_argument("--model", type=Path, default=Path("models/nanbeige.gguf"))
     p.add_argument("--datasets", type=Path, default=Path("datasets"))
     p.add_argument("--raw", type=Path, default=Path("runs/wide/nanbeige-he129.lsmap"))
-    p.add_argument("--until", type=int, required=True)
+    p.add_argument("--until", type=float, required=True)
     p.add_argument("--mib", type=int, default=4096)
     p.add_argument("--lengths", nargs="+", type=int, default=[128, 1024, 4096])
     p.add_argument("--repeat", type=int, choices=[1, 2], default=2)

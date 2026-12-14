@@ -112,6 +112,7 @@ def summary(source, graded, output, anchors, aliases):
         active = [r for r in results if r["thinking"] == "active"]
         detail = [
             {
+                "settings": str(m.counts[j]),
                 "tokens": len(a["ids"]),
                 "stop": a["stop"],
                 "thinking": r["thinking"],
@@ -120,7 +121,7 @@ def summary(source, graded, output, anchors, aliases):
                 "first": divergence(anchor["ids"], a["ids"]) if rec["known_anchor"] else None,
                 "final_chars": r["final_chars"],
             }
-            for a, r, p in zip(m.answers, results, rec["leaves"])
+            for j, (a, r, p) in enumerate(zip(m.answers, results, rec["leaves"], strict=True), 1)
         ]
         row = {
             k: v

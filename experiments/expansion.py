@@ -172,7 +172,7 @@ if __name__ == "__main__":
     p.add_argument("--model", type=Path, default=Path("models/nanbeige.gguf"))
     p.add_argument("--datasets", type=Path, default=Path("datasets"))
     p.add_argument("--raw", type=Path, default=Path("runs/wide") / FILE)
-    p.add_argument("--until", type=int)
+    p.add_argument("--until", type=float)
     p.add_argument("--offline", type=Path)
     a = p.parse_args()
     if a.offline:

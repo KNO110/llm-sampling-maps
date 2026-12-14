@@ -279,7 +279,7 @@ if __name__ == "__main__":
     p.add_argument("--model", type=Path, default=Path("models/nanbeige.gguf"))
     p.add_argument("--raw", type=Path, default=Path("runs/wide") / FILE)
     p.add_argument("--out", type=Path, default=Path("runs/witness"))
-    p.add_argument("--until", type=int)
+    p.add_argument("--until", type=float)
     args = p.parse_args()
     if args.phase == "geometry":
         export_geometry(args.root, args.evidence)

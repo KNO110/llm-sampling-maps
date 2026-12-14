@@ -1,29 +1,31 @@
 {
   "maps": {
     "longgrid": {
-      "active": 90,
-      "answers": 93,
-      "cases": 5,
+      "active": 91,
+      "answers": 114,
+      "cases": 6,
       "changed_verdict": 0,
-      "checked_heads": 152,
-      "complete": 5,
+      "checked_heads": 155,
+      "complete": 6,
       "coverage_points": {
-        "fail": "8",
+        "fail": "10",
         "pass": "122",
-        "ungraded": "5"
+        "ungraded": "30"
       },
-      "distinct_finals": 90,
-      "distinct_programs": 55,
-      "elapsed_s": 4487.319058227993,
+      "distinct_finals": 91,
+      "distinct_programs": 56,
+      "elapsed_s": 7290.620250945009,
       "extra_checks": 0,
-      "finished": 90,
+      "finished": 91,
+      "independent_output_ids": "1331030",
       "longest": 16384,
-      "nodes": 589057,
-      "regions": 93,
+      "nodes": 923824,
+      "output_ids": 967804,
+      "regions": 114,
       "verdicts": {
-        "fail": 6,
+        "fail": 7,
         "pass": 84,
-        "ungraded": 3
+        "ungraded": 23
       }
     },
     "thermal": {
@@ -39,8 +41,10 @@
       "elapsed_s": 713.4644717850315,
       "extra_checks": 1,
       "finished": 10,
+      "independent_output_ids": "23473180714879657936",
       "longest": 16384,
       "nodes": 89572,
+      "output_ids": 103494,
       "regions": 42,
       "verdicts": {
         "pass": 10,
@@ -64,8 +68,10 @@
       "elapsed_s": 480.04634693899425,
       "extra_checks": 0,
       "finished": 14,
+      "independent_output_ids": "1074973125319573208105",
       "longest": 8845,
       "nodes": 51021,
+      "output_ids": 77809,
       "regions": 8549,
       "verdicts": {
         "fail": 1,

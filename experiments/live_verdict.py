@@ -200,7 +200,7 @@ if __name__ == "__main__":
     p.add_argument("--datasets", type=Path, default=Path("datasets"))
     p.add_argument("--model", type=Path, default=Path("models/nanbeige.gguf"))
     p.add_argument("--context")
-    p.add_argument("--until", type=int, required=True)
+    p.add_argument("--until", type=float, required=True)
     p.add_argument("--seconds", type=int, default=850)
     a = p.parse_args()
     if a.role == "search":

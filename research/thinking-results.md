@@ -48,6 +48,22 @@ A full wide-domain run is a different task. Its result has an explicit unknown r
 
 On the three programming grids for HumanEval 129, HumanEval 115 and interval scheduling, 325,669 prefixes produced 56 labeled sequences. Both HumanEval grids passed all 27 settings. Interval scheduling had 17 passing, eight failing and two ungraded settings. One of its 19 distinct sequences exhausted the length limit. A complete answer map can thus still have a bounded verdict radius when the checker lacks a terminal response.
 
+All six enabled grids finished without a prefix-count cap. Each row represents one prompt at a single seed. Grade columns count settings, with every setting carrying the grade of its own terminal sequence.
+
+| Task | Prefixes | Sequences | Pass | Fail | Ungraded | Construction, s |
+|---|---:|---:|---:|---:|---:|---:|
+| HumanEval 129 | 93,326 | 19 | 27 | 0 | 0 | 687.21 |
+| HumanEval 115 | 44,940 | 18 | 27 | 0 | 0 | 314.53 |
+| Schedule | 187,403 | 19 | 17 | 8 | 2 | 1,452.70 |
+| MATH-500 9 | 206,132 | 19 | 24 | 0 | 3 | 1,629.43 |
+| MATH-500 50 | 57,256 | 18 | 27 | 0 | 0 | 403.45 |
+| Ledger | 334,767 | 21 | 0 | 2 | 25 | 2,803.30 |
+| Total | 923,824 | 114 | 122 | 10 | 30 | 7,290.62 |
+
+Across distinct sequences 84 passed, seven failed and 23 were ungraded. The ledger run completed the mapping at the specified length. Twenty of its 21 outputs still had an open reasoning block. The one available final program failed. Shortening a budget by truncating reasoning can change both coverage of grades and the apparent success rate.
+
+Independent generation at all 162 settings would sample 1,331,030 IDs for these observed lengths. The 114 distinct histories contain 967,804 IDs. Depth-first traversal made 923,824 distinct prefix evaluations and no suffix replay, saving about 30.6% of logical head requests relative to fully independent points. An ideal grid trie can also reach the same prefix count. These figures do not establish an end-to-end speedup over such a control. The measured construction times exclude model loading, prior calibration and isolated program grading. [Full per-label measurements](data/thinking/longgrid-verified.jsonl)
+
 The [HumanEval 129 case study](interaction.md) includes the observed failure location, an independent geometry verifier and a magnified view of the single-precision boundary. The original grid produced only passing programs. The closest failure required a joint perturbation. A projected fully known region included all 14 programs reached by the wide run.
 
 ![Joint failure and fine temperature structure](../docs/interaction.svg)
