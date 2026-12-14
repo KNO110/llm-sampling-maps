@@ -17,6 +17,85 @@
       "elapsed_s": 7290.620250945009,
       "extra_checks": 0,
       "finished": 91,
+      "horizons": [
+        {
+          "answers": 13,
+          "eog": "0",
+          "heads": 128,
+          "independent_ids": "2592",
+          "limit": 16
+        },
+        {
+          "answers": 19,
+          "eog": "0",
+          "heads": 370,
+          "independent_ids": "5184",
+          "limit": 32
+        },
+        {
+          "answers": 25,
+          "eog": "0",
+          "heads": 1079,
+          "independent_ids": "10368",
+          "limit": 64
+        },
+        {
+          "answers": 30,
+          "eog": "0",
+          "heads": 2882,
+          "independent_ids": "20736",
+          "limit": 128
+        },
+        {
+          "answers": 68,
+          "eog": "0",
+          "heads": 9432,
+          "independent_ids": "41472",
+          "limit": 256
+        },
+        {
+          "answers": 93,
+          "eog": "0",
+          "heads": 29867,
+          "independent_ids": "82944",
+          "limit": 512
+        },
+        {
+          "answers": 109,
+          "eog": "0",
+          "heads": 82623,
+          "independent_ids": "165888",
+          "limit": 1024
+        },
+        {
+          "answers": 110,
+          "eog": "11",
+          "heads": 191422,
+          "independent_ids": "326531",
+          "limit": 2048
+        },
+        {
+          "answers": 113,
+          "eog": "43",
+          "heads": 383268,
+          "independent_ids": "600233",
+          "limit": 4096
+        },
+        {
+          "answers": 114,
+          "eog": "85",
+          "heads": 644537,
+          "independent_ids": "959408",
+          "limit": 8192
+        },
+        {
+          "answers": 114,
+          "eog": "132",
+          "heads": 923824,
+          "independent_ids": "1331030",
+          "limit": 16384
+        }
+      ],
       "independent_output_ids": "1331030",
       "longest": 16384,
       "nodes": 923824,
@@ -26,6 +105,113 @@
         "fail": 7,
         "pass": 84,
         "ungraded": 23
+      }
+    },
+    "plaingrid": {
+      "active": 0,
+      "answers": 77,
+      "cases": 6,
+      "changed_verdict": 3,
+      "checked_heads": 282,
+      "complete": 6,
+      "coverage_points": {
+        "fail": "128",
+        "pass": "32",
+        "ungraded": "2"
+      },
+      "distinct_finals": 75,
+      "distinct_programs": 46,
+      "elapsed_s": 916.1411592009827,
+      "extra_checks": 0,
+      "finished": 75,
+      "horizons": [
+        {
+          "answers": 11,
+          "eog": "0",
+          "heads": 100,
+          "independent_ids": "2592",
+          "limit": 16
+        },
+        {
+          "answers": 21,
+          "eog": "0",
+          "heads": 316,
+          "independent_ids": "5184",
+          "limit": 32
+        },
+        {
+          "answers": 34,
+          "eog": "0",
+          "heads": 1144,
+          "independent_ids": "10368",
+          "limit": 64
+        },
+        {
+          "answers": 38,
+          "eog": "0",
+          "heads": 3452,
+          "independent_ids": "20736",
+          "limit": 128
+        },
+        {
+          "answers": 59,
+          "eog": "0",
+          "heads": 10315,
+          "independent_ids": "41472",
+          "limit": 256
+        },
+        {
+          "answers": 67,
+          "eog": "27",
+          "heads": 26065,
+          "independent_ids": "81435",
+          "limit": 512
+        },
+        {
+          "answers": 74,
+          "eog": "62",
+          "heads": 53635,
+          "independent_ids": "141097",
+          "limit": 1024
+        },
+        {
+          "answers": 77,
+          "eog": "150",
+          "heads": 80937,
+          "independent_ids": "189851",
+          "limit": 2048
+        },
+        {
+          "answers": 77,
+          "eog": "157",
+          "heads": 89706,
+          "independent_ids": "203578",
+          "limit": 4096
+        },
+        {
+          "answers": 77,
+          "eog": "157",
+          "heads": 101994,
+          "independent_ids": "224058",
+          "limit": 8192
+        },
+        {
+          "answers": 77,
+          "eog": "160",
+          "heads": 124694,
+          "independent_ids": "259390",
+          "limit": 16384
+        }
+      ],
+      "independent_output_ids": "259390",
+      "longest": 16384,
+      "nodes": 124694,
+      "output_ids": 141476,
+      "regions": 78,
+      "verdicts": {
+        "fail": 59,
+        "pass": 16,
+        "ungraded": 2
       }
     },
     "thermal": {
@@ -78,6 +264,29 @@
         "pass": 13
       }
     }
+  },
+  "paired_grids": {
+    "all_grades": {
+      "fail-fail": 10,
+      "pass-fail": 88,
+      "pass-pass": 32,
+      "pass-ungraded": 2,
+      "ungraded-fail": 30
+    },
+    "callable": 46,
+    "compile_fail": 1,
+    "failed_programs": 47,
+    "final_different": 130,
+    "final_same": 0,
+    "final_unknown": 32,
+    "grades": {
+      "fail-fail": 10,
+      "pass-fail": 88,
+      "pass-pass": 32,
+      "unevaluated": 32
+    },
+    "points": 162,
+    "tasks": 6
   },
   "plain": {
     "cases": 6,

@@ -132,11 +132,131 @@ def check_group(items):
     return result
 
 
+def growth_summary(items):
+    if not items or any(not r["complete"] for r in items):
+        return []
+    summary = []
+    for parts in zip(*(r["growth"] for r in items), strict=True):
+        cap = parts[0]["limit"]
+        require(all(p["limit"] == cap for p in parts), "unmatched horizons")
+        n = sum(p["prefixes"] for p in parts)
+        independent = sum(
+            min(cap, a["tokens"]) * int(a["settings"]) for r in items for a in r["details"]
+        )
+        ended = sum(
+            int(a["settings"])
+            for r in items
+            for a in r["details"]
+            if a["stop"] == "eog" and a["tokens"] <= cap
+        )
+        require(
+            n <= independent and sum(int(p["eog_points"]) for p in parts) == ended,
+            "growth statistics invalid",
+        )
+        summary.append(
+            {
+                "limit": cap,
+                "heads": n,
+                "answers": sum(p["answers"] for p in parts),
+                "independent_ids": str(independent),
+                "eog": str(ended),
+            }
+        )
+    return summary
+
+
+def paired_results():
+    pairs = rows("paired-grids")
+    enabled = {r["task"]: r for r in rows("longgrid-verified")}
+    disabled = {r["task"]: r for r in rows("plaingrid-verified")}
+    require(
+        len(pairs) == len({r["task"] for r in pairs}) == len(disabled),
+        "incomplete pairing of template grids",
+    )
+    joint = Counter()
+    matrix = Counter()
+    for r in pairs:
+        e = enabled[r["task"]]
+        d = disabled[r["task"]]
+        require(
+            e["enabled"]
+            and not d["enabled"]
+            and e["seed"] == d["seed"]
+            and e["area"] == d["area"]
+            and e["points"] == d["points"] == "27",
+            "pair identity",
+        )
+        counts = Counter(r["enabled_disabled"])
+        grades = Counter(r["all_grades"])
+        matrix.update(grades)
+        require(sum(grades.values()) == 27, "missing paired settings")
+        for i, rec in enumerate((e, d)):
+            projection = Counter()
+            for name, count in grades.items():
+                projection[name.split("-")[i]] += count
+            require(
+                dict(projection) == {k: int(v) for k, v in rec["counts"].items()}, "wrong margins"
+            )
+        require(
+            sum(counts.values())
+            == 27
+            == r["final_same"] + r["final_different"] + r["final_unknown"],
+            "pair cardinality",
+        )
+        for grade in ("pass", "fail"):
+            require(
+                sum(v for k, v in counts.items() if k.startswith(grade + "-"))
+                <= int(e["counts"].get(grade, 0)),
+                "enabled grade count",
+            )
+            require(
+                sum(v for k, v in counts.items() if k.endswith("-" + grade))
+                <= int(d["counts"].get(grade, 0)),
+                "disabled grade count",
+            )
+        joint.update(counts)
+    failures = rows("failed-programs")
+    require(all(r["rerun"] == "fail" for r in failures), "program control differed")
+    require(
+        len(failures) == len({(r["study"], r["task"], r["label"]) for r in failures}),
+        "duplicate diagnostic",
+    )
+    originals = {
+        (group, r["task"], j): v["settings"]
+        for group, records in [("longgrid", enabled), ("plaingrid", disabled)]
+        for r in records.values()
+        if r["task"] not in ("math9", "math50")
+        for j, v in enumerate(r["details"], 1)
+        if v["verdict"] == "fail"
+    }
+    require(
+        originals == {(r["study"], r["task"], r["label"]): r["points"] for r in failures},
+        "missing diagnostic",
+    )
+    return {
+        "failed_programs": len(failures),
+        "callable": sum(r["callable"] == "pass" for r in failures),
+        "compile_fail": sum(r["compiles"] == "fail" for r in failures),
+        "tasks": len(pairs),
+        "points": sum(joint.values()),
+        "grades": dict(joint),
+        "all_grades": dict(matrix),
+        "final_same": sum(r["final_same"] for r in pairs),
+        "final_different": sum(r["final_different"] for r in pairs),
+        "final_unknown": sum(r["final_unknown"] for r in pairs),
+    }
+
+
 def report():
     result = {"thinking": anchors(True), "plain": anchors(False), "maps": {}}
     for path in sorted(ROOT.glob("*-verified.jsonl")):
         name = path.name.removesuffix("-verified.jsonl")
-        result["maps"][name] = check_group(rows(path.stem))
+        data = rows(path.stem)
+        result["maps"][name] = check_group(data)
+        if name in ("longgrid", "plaingrid"):
+            result["maps"][name]["horizons"] = growth_summary(data)
+    if "plaingrid" in result["maps"]:
+        result["paired_grids"] = paired_results()
     return result
 
 

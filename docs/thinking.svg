@@ -1,0 +1,165 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="525" viewBox="0 0 1120 525" role="img" aria-labelledby="name detail">
+<title id="name">Long responses across six programming and mathematics grids</title><desc id="detail">At 1,024 tokens, 109 of the final 114 sequences are already distinct. The cost of evaluating later prefixes remains high. Each grade bar counts 27 dependent settings on one task.</desc>
+<rect width="100%" height="100%" fill="white" rx="8"/><g font-family="system-ui,Arial,sans-serif">
+<text x="29.00" y="38.00" font-size="20" fill="#152840" font-weight="740" text-anchor="start">Branching and generation cost</text>
+<text x="29.00" y="65.00" font-size="13" fill="#50637b" font-weight="450" text-anchor="start">Thinking enabled · 6 prompts · 27 settings per prompt</text>
+<path d="M556.00,24.00 L556.00,459.00" stroke="#dce4ee" stroke-width="1"/>
+<rect x="30.00" y="94.00" width="12.00" height="12" rx="3" fill="#1765c2"/>
+<text x="47.00" y="105.00" font-size="12" fill="#152840" font-weight="570" text-anchor="start">Distinct sequences</text>
+<rect x="189.00" y="94.00" width="12.00" height="12" rx="3" fill="#ae5521"/>
+<text x="206.00" y="105.00" font-size="12" fill="#152840" font-weight="570" text-anchor="start">Prefix evaluations</text>
+<rect x="343.00" y="94.00" width="12.00" height="12" rx="3" fill="#00836c"/>
+<text x="360.00" y="105.00" font-size="12" fill="#152840" font-weight="570" text-anchor="start">Reached EOG</text>
+<path d="M70.00,378.00 L498.00,378.00" stroke="#dce4ee" stroke-width="1"/>
+<text x="62.00" y="382.00" font-size="12" fill="#50637b" font-weight="450" text-anchor="end">0%</text>
+<path d="M70.00,320.50 L498.00,320.50" stroke="#dce4ee" stroke-width="1"/>
+<text x="62.00" y="324.50" font-size="12" fill="#50637b" font-weight="450" text-anchor="end">25%</text>
+<path d="M70.00,263.00 L498.00,263.00" stroke="#dce4ee" stroke-width="1"/>
+<text x="62.00" y="267.00" font-size="12" fill="#50637b" font-weight="450" text-anchor="end">50%</text>
+<path d="M70.00,205.50 L498.00,205.50" stroke="#dce4ee" stroke-width="1"/>
+<text x="62.00" y="209.50" font-size="12" fill="#50637b" font-weight="450" text-anchor="end">75%</text>
+<path d="M70.00,148.00 L498.00,148.00" stroke="#dce4ee" stroke-width="1"/>
+<text x="62.00" y="152.00" font-size="12" fill="#50637b" font-weight="450" text-anchor="end">100%</text>
+<text x="70.00" y="401.00" font-size="12" fill="#50637b" font-weight="450" text-anchor="middle">16</text>
+<text x="155.60" y="401.00" font-size="12" fill="#50637b" font-weight="450" text-anchor="middle">64</text>
+<text x="241.20" y="401.00" font-size="12" fill="#50637b" font-weight="450" text-anchor="middle">256</text>
+<text x="326.80" y="401.00" font-size="12" fill="#50637b" font-weight="450" text-anchor="middle">1,024</text>
+<text x="412.40" y="401.00" font-size="12" fill="#50637b" font-weight="450" text-anchor="middle">4,096</text>
+<text x="498.00" y="401.00" font-size="12" fill="#50637b" font-weight="450" text-anchor="middle">16,384</text>
+<text x="284.00" y="427.00" font-size="13" fill="#152840" font-weight="570" text-anchor="middle">Output limit in tokens · logarithmic scale</text>
+<path d="M326.80,148.00 L326.80,378.00" stroke="#9cacc0" stroke-width="1"/>
+<path d="M70.00,351.77 L112.80,339.67" stroke="#1765c2" stroke-width="2.4"/>
+<path d="M112.80,339.67 L155.60,327.56" stroke="#1765c2" stroke-width="2.4"/>
+<path d="M155.60,327.56 L198.40,317.47" stroke="#1765c2" stroke-width="2.4"/>
+<path d="M198.40,317.47 L241.20,240.81" stroke="#1765c2" stroke-width="2.4"/>
+<path d="M241.20,240.81 L284.00,190.37" stroke="#1765c2" stroke-width="2.4"/>
+<path d="M284.00,190.37 L326.80,158.09" stroke="#1765c2" stroke-width="2.4"/>
+<path d="M326.80,158.09 L369.60,156.07" stroke="#1765c2" stroke-width="2.4"/>
+<path d="M369.60,156.07 L412.40,150.02" stroke="#1765c2" stroke-width="2.4"/>
+<path d="M412.40,150.02 L455.20,148.00" stroke="#1765c2" stroke-width="2.4"/>
+<path d="M455.20,148.00 L498.00,148.00" stroke="#1765c2" stroke-width="2.4"/>
+<circle cx="70.00" cy="351.77" r="5" stroke="white" stroke-width="1" fill="#1765c2"/>
+<circle cx="112.80" cy="339.67" r="5" stroke="white" stroke-width="1" fill="#1765c2"/>
+<circle cx="155.60" cy="327.56" r="5" stroke="white" stroke-width="1" fill="#1765c2"/>
+<circle cx="198.40" cy="317.47" r="5" stroke="white" stroke-width="1" fill="#1765c2"/>
+<circle cx="241.20" cy="240.81" r="5" stroke="white" stroke-width="1" fill="#1765c2"/>
+<circle cx="284.00" cy="190.37" r="5" stroke="white" stroke-width="1" fill="#1765c2"/>
+<circle cx="326.80" cy="158.09" r="5" stroke="white" stroke-width="1" fill="#1765c2"/>
+<circle cx="369.60" cy="156.07" r="5" stroke="white" stroke-width="1" fill="#1765c2"/>
+<circle cx="412.40" cy="150.02" r="5" stroke="white" stroke-width="1" fill="#1765c2"/>
+<circle cx="455.20" cy="148.00" r="5" stroke="white" stroke-width="1" fill="#1765c2"/>
+<circle cx="498.00" cy="148.00" r="5" stroke="white" stroke-width="1" fill="#1765c2"/>
+<path d="M70.00,377.97 L112.80,377.91" stroke="#ae5521" stroke-width="2.4"/>
+<path d="M112.80,377.91 L155.60,377.73" stroke="#ae5521" stroke-width="2.4"/>
+<path d="M155.60,377.73 L198.40,377.28" stroke="#ae5521" stroke-width="2.4"/>
+<path d="M198.40,377.28 L241.20,375.65" stroke="#ae5521" stroke-width="2.4"/>
+<path d="M241.20,375.65 L284.00,370.56" stroke="#ae5521" stroke-width="2.4"/>
+<path d="M284.00,370.56 L326.80,357.43" stroke="#ae5521" stroke-width="2.4"/>
+<path d="M326.80,357.43 L369.60,330.34" stroke="#ae5521" stroke-width="2.4"/>
+<path d="M369.60,330.34 L412.40,282.58" stroke="#ae5521" stroke-width="2.4"/>
+<path d="M412.40,282.58 L455.20,217.53" stroke="#ae5521" stroke-width="2.4"/>
+<path d="M455.20,217.53 L498.00,148.00" stroke="#ae5521" stroke-width="2.4"/>
+<circle cx="70.00" cy="377.97" r="5" stroke="white" stroke-width="1" fill="#ae5521"/>
+<circle cx="112.80" cy="377.91" r="5" stroke="white" stroke-width="1" fill="#ae5521"/>
+<circle cx="155.60" cy="377.73" r="5" stroke="white" stroke-width="1" fill="#ae5521"/>
+<circle cx="198.40" cy="377.28" r="5" stroke="white" stroke-width="1" fill="#ae5521"/>
+<circle cx="241.20" cy="375.65" r="5" stroke="white" stroke-width="1" fill="#ae5521"/>
+<circle cx="284.00" cy="370.56" r="5" stroke="white" stroke-width="1" fill="#ae5521"/>
+<circle cx="326.80" cy="357.43" r="5" stroke="white" stroke-width="1" fill="#ae5521"/>
+<circle cx="369.60" cy="330.34" r="5" stroke="white" stroke-width="1" fill="#ae5521"/>
+<circle cx="412.40" cy="282.58" r="5" stroke="white" stroke-width="1" fill="#ae5521"/>
+<circle cx="455.20" cy="217.53" r="5" stroke="white" stroke-width="1" fill="#ae5521"/>
+<circle cx="498.00" cy="148.00" r="5" stroke="white" stroke-width="1" fill="#ae5521"/>
+<path d="M70.00,378.00 L112.80,378.00" stroke="#00836c" stroke-width="2.4"/>
+<path d="M112.80,378.00 L155.60,378.00" stroke="#00836c" stroke-width="2.4"/>
+<path d="M155.60,378.00 L198.40,378.00" stroke="#00836c" stroke-width="2.4"/>
+<path d="M198.40,378.00 L241.20,378.00" stroke="#00836c" stroke-width="2.4"/>
+<path d="M241.20,378.00 L284.00,378.00" stroke="#00836c" stroke-width="2.4"/>
+<path d="M284.00,378.00 L326.80,378.00" stroke="#00836c" stroke-width="2.4"/>
+<path d="M326.80,378.00 L369.60,362.38" stroke="#00836c" stroke-width="2.4"/>
+<path d="M369.60,362.38 L412.40,316.95" stroke="#00836c" stroke-width="2.4"/>
+<path d="M412.40,316.95 L455.20,257.32" stroke="#00836c" stroke-width="2.4"/>
+<path d="M455.20,257.32 L498.00,190.59" stroke="#00836c" stroke-width="2.4"/>
+<circle cx="70.00" cy="378.00" r="5" stroke="white" stroke-width="1" fill="#00836c"/>
+<circle cx="112.80" cy="378.00" r="5" stroke="white" stroke-width="1" fill="#00836c"/>
+<circle cx="155.60" cy="378.00" r="5" stroke="white" stroke-width="1" fill="#00836c"/>
+<circle cx="198.40" cy="378.00" r="5" stroke="white" stroke-width="1" fill="#00836c"/>
+<circle cx="241.20" cy="378.00" r="5" stroke="white" stroke-width="1" fill="#00836c"/>
+<circle cx="284.00" cy="378.00" r="5" stroke="white" stroke-width="1" fill="#00836c"/>
+<circle cx="326.80" cy="378.00" r="5" stroke="white" stroke-width="1" fill="#00836c"/>
+<circle cx="369.60" cy="362.38" r="5" stroke="white" stroke-width="1" fill="#00836c"/>
+<circle cx="412.40" cy="316.95" r="5" stroke="white" stroke-width="1" fill="#00836c"/>
+<circle cx="455.20" cy="257.32" r="5" stroke="white" stroke-width="1" fill="#00836c"/>
+<circle cx="498.00" cy="190.59" r="5" stroke="white" stroke-width="1" fill="#00836c"/>
+<text x="323.80" y="135.00" font-size="13" fill="#1765c2" font-weight="650" text-anchor="middle">109 / 114</text>
+<text x="316.80" y="344.00" font-size="12" fill="#a24113" font-weight="700" text-anchor="end">8.94%</text>
+<text x="586.00" y="38.00" font-size="20" fill="#152840" font-weight="740" text-anchor="start">Program and integer checks</text>
+<text x="586.00" y="65.00" font-size="13" fill="#50637b" font-weight="450" text-anchor="start">Same model and seed · thinking template on and off</text>
+<rect x="588.00" y="94.00" width="12.00" height="12" rx="3" fill="#00836c"/>
+<text x="605.00" y="105.00" font-size="12" fill="#152840" font-weight="570" text-anchor="start">Pass</text>
+<rect x="692.00" y="94.00" width="12.00" height="12" rx="3" fill="#cb5d45"/>
+<text x="709.00" y="105.00" font-size="12" fill="#152840" font-weight="570" text-anchor="start">Fail</text>
+<rect x="796.00" y="94.00" width="12.00" height="12" rx="3" fill="#dce4ef"/>
+<text x="813.00" y="105.00" font-size="12" fill="#152840" font-weight="570" text-anchor="start">Ungraded</text>
+<text x="588.00" y="153.00" font-size="13" fill="#152840" font-weight="600" text-anchor="start">HumanEval 129</text>
+<text x="726.00" y="142.00" font-size="12" fill="#50637b" font-weight="500" text-anchor="end">On</text>
+<rect x="742.00" y="130.00" width="339.40" height="17" rx="3" fill="#00836c"/>
+<text x="912.10" y="142.00" font-size="11" fill="white" font-weight="660" text-anchor="middle">27</text>
+<text x="726.00" y="164.00" font-size="12" fill="#50637b" font-weight="500" text-anchor="end">Off</text>
+<rect x="742.00" y="152.00" width="188.20" height="17" rx="3" fill="#00836c"/>
+<text x="836.50" y="164.00" font-size="11" fill="white" font-weight="660" text-anchor="middle">15</text>
+<rect x="931.00" y="152.00" width="150.40" height="17" rx="3" fill="#cb5d45"/>
+<text x="1006.60" y="164.00" font-size="11" fill="white" font-weight="660" text-anchor="middle">12</text>
+<text x="588.00" y="208.00" font-size="13" fill="#152840" font-weight="600" text-anchor="start">HumanEval 115</text>
+<text x="726.00" y="197.00" font-size="12" fill="#50637b" font-weight="500" text-anchor="end">On</text>
+<rect x="742.00" y="185.00" width="339.40" height="17" rx="3" fill="#00836c"/>
+<text x="912.10" y="197.00" font-size="11" fill="white" font-weight="660" text-anchor="middle">27</text>
+<text x="726.00" y="219.00" font-size="12" fill="#50637b" font-weight="500" text-anchor="end">Off</text>
+<rect x="742.00" y="207.00" width="339.40" height="17" rx="3" fill="#cb5d45"/>
+<text x="912.10" y="219.00" font-size="11" fill="white" font-weight="660" text-anchor="middle">27</text>
+<text x="588.00" y="263.00" font-size="13" fill="#152840" font-weight="600" text-anchor="start">Schedule</text>
+<text x="726.00" y="252.00" font-size="12" fill="#50637b" font-weight="500" text-anchor="end">On</text>
+<rect x="742.00" y="240.00" width="213.40" height="17" rx="3" fill="#00836c"/>
+<text x="849.10" y="252.00" font-size="11" fill="white" font-weight="660" text-anchor="middle">17</text>
+<rect x="956.20" y="240.00" width="100.00" height="17" rx="3" fill="#cb5d45"/>
+<text x="1006.60" y="252.00" font-size="11" fill="white" font-weight="660" text-anchor="middle">8</text>
+<rect x="1057.00" y="240.00" width="24.40" height="17" rx="3" fill="#dce4ef"/>
+<text x="1069.60" y="252.00" font-size="11" fill="#152840" font-weight="660" text-anchor="middle">2</text>
+<text x="726.00" y="274.00" font-size="12" fill="#50637b" font-weight="500" text-anchor="end">Off</text>
+<rect x="742.00" y="262.00" width="339.40" height="17" rx="3" fill="#cb5d45"/>
+<text x="912.10" y="274.00" font-size="11" fill="white" font-weight="660" text-anchor="middle">27</text>
+<text x="588.00" y="318.00" font-size="13" fill="#152840" font-weight="600" text-anchor="start">MATH 9</text>
+<text x="726.00" y="307.00" font-size="12" fill="#50637b" font-weight="500" text-anchor="end">On</text>
+<rect x="742.00" y="295.00" width="301.60" height="17" rx="3" fill="#00836c"/>
+<text x="893.20" y="307.00" font-size="11" fill="white" font-weight="660" text-anchor="middle">24</text>
+<rect x="1044.40" y="295.00" width="37.00" height="17" rx="3" fill="#dce4ef"/>
+<text x="1063.30" y="307.00" font-size="11" fill="#152840" font-weight="660" text-anchor="middle">3</text>
+<text x="726.00" y="329.00" font-size="12" fill="#50637b" font-weight="500" text-anchor="end">Off</text>
+<rect x="742.00" y="317.00" width="87.40" height="17" rx="3" fill="#00836c"/>
+<text x="786.10" y="329.00" font-size="11" fill="white" font-weight="660" text-anchor="middle">7</text>
+<rect x="830.20" y="317.00" width="251.20" height="17" rx="3" fill="#cb5d45"/>
+<text x="956.20" y="329.00" font-size="11" fill="white" font-weight="660" text-anchor="middle">20</text>
+<text x="588.00" y="373.00" font-size="13" fill="#152840" font-weight="600" text-anchor="start">MATH 50</text>
+<text x="726.00" y="362.00" font-size="12" fill="#50637b" font-weight="500" text-anchor="end">On</text>
+<rect x="742.00" y="350.00" width="339.40" height="17" rx="3" fill="#00836c"/>
+<text x="912.10" y="362.00" font-size="11" fill="white" font-weight="660" text-anchor="middle">27</text>
+<text x="726.00" y="384.00" font-size="12" fill="#50637b" font-weight="500" text-anchor="end">Off</text>
+<rect x="742.00" y="372.00" width="125.20" height="17" rx="3" fill="#00836c"/>
+<text x="805.00" y="384.00" font-size="11" fill="white" font-weight="660" text-anchor="middle">10</text>
+<rect x="868.00" y="372.00" width="188.20" height="17" rx="3" fill="#cb5d45"/>
+<text x="962.50" y="384.00" font-size="11" fill="white" font-weight="660" text-anchor="middle">15</text>
+<rect x="1057.00" y="372.00" width="24.40" height="17" rx="3" fill="#dce4ef"/>
+<text x="1069.60" y="384.00" font-size="11" fill="#152840" font-weight="660" text-anchor="middle">2</text>
+<text x="588.00" y="428.00" font-size="13" fill="#152840" font-weight="600" text-anchor="start">Ledger</text>
+<text x="726.00" y="417.00" font-size="12" fill="#50637b" font-weight="500" text-anchor="end">On</text>
+<rect x="742.00" y="405.00" width="24.40" height="17" rx="3" fill="#cb5d45"/>
+<text x="754.60" y="417.00" font-size="11" fill="white" font-weight="660" text-anchor="middle">2</text>
+<rect x="767.20" y="405.00" width="314.20" height="17" rx="3" fill="#dce4ef"/>
+<text x="924.70" y="417.00" font-size="11" fill="#152840" font-weight="660" text-anchor="middle">25</text>
+<text x="726.00" y="439.00" font-size="12" fill="#50637b" font-weight="500" text-anchor="end">Off</text>
+<rect x="742.00" y="427.00" width="339.40" height="17" rx="3" fill="#cb5d45"/>
+<text x="912.10" y="439.00" font-size="11" fill="white" font-weight="660" text-anchor="middle">27</text>
+<path d="M30.00,473.00 L1090.00,473.00" stroke="#dce4ee" stroke-width="1"/>
+<text x="30.00" y="496.00" font-size="13" fill="#50637b" font-weight="450" text-anchor="start">Left · Sequences and prefix evaluations are fractions of their final totals. EOG counts use all 162 settings.</text>
+<text x="30.00" y="515.00" font-size="13" fill="#50637b" font-weight="450" text-anchor="start">Right · Each bar contains 27 settings. Settings within a task are dependent. A length cutoff can leave the grade unknown.</text>
+</g></svg>

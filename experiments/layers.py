@@ -182,7 +182,7 @@ def simulate(m, tree, method):
     }
 
 
-def run(paths, target):
+def run(paths, target, summary=None):
     with target.open("w") as f:
         for folder, path, parent in paths:
             m = SamplingMap.open(path)
@@ -194,27 +194,36 @@ def run(paths, target):
                     json.dumps({"group": folder, "name": path.stem, **r}, separators=(",", ":")),
                     file=f,
                 )
-    aggregate(target)
+    aggregate(target, summary)
 
 
-def aggregate(target):
+def aggregate(target, summary=None):
     import statistics
 
     groups = defaultdict(list)
     for r in map(json.loads, target.read_text().splitlines()):
         groups[(r["group"], r["method"])].append(r)
-    for k, data in groups.items():
-        print(
-            *k,
-            len(data),
-            sum(r["prefixes"] for r in data),
-            sum(r["replay"] for r in data),
-            [
-                round(statistics.mean(r["samples"][i]["radial_share"] for r in data), 5)
+    saved = []
+    for (group, method), data in groups.items():
+        cases = [r["to_grade"] for r in data if r["to_grade"]]
+        item = {
+            "group": group,
+            "method": method,
+            "tasks_with_seeds": len(data),
+            "prefixes": sum(r["prefixes"] for r in data),
+            "replay": sum(r["replay"] for r in data),
+            "mean_radial_share": {
+                i: statistics.mean(r["samples"][i]["radial_share"] for r in data)
                 for i in ("25", "50", "75", "100")
-            ],
-            sum(r["to_grade"]["heads"] for r in data if r["to_grade"]),
-        )
+            },
+            "grade_changes": len(cases),
+            "to_grade_unique": sum(r["nodes"] for r in cases),
+            "to_grade_replay": sum(r["replay"] for r in cases),
+        }
+        saved.append(item)
+        print(group, method, item["replay"], round(item["mean_radial_share"]["50"], 5))
+    if summary:
+        summary.write_text("".join(json.dumps(r, separators=(",", ":")) + "\n" for r in saved))
 
 
 def inputs(root):
@@ -233,5 +242,6 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("root", type=Path)
     p.add_argument("target", type=Path)
+    p.add_argument("--summary", type=Path)
     args = p.parse_args()
-    run(inputs(args.root), args.target)
+    run(inputs(args.root), args.target, args.summary)

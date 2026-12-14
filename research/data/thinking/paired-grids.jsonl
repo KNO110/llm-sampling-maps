@@ -1,0 +1,6 @@
+{"task":"he129","enabled_disabled":{"pass-fail":12,"pass-pass":15},"all_grades":{"pass-fail":12,"pass-pass":15},"final_same":0,"final_different":27,"final_unknown":0}
+{"task":"he115","enabled_disabled":{"pass-fail":27},"all_grades":{"pass-fail":27},"final_same":0,"final_different":27,"final_unknown":0}
+{"task":"schedule","enabled_disabled":{"fail-fail":8,"pass-fail":17,"unevaluated":2},"all_grades":{"fail-fail":8,"pass-fail":17,"ungraded-fail":2},"final_same":0,"final_different":25,"final_unknown":2}
+{"task":"math9","enabled_disabled":{"pass-fail":17,"unevaluated":3,"pass-pass":7},"all_grades":{"pass-fail":17,"ungraded-fail":3,"pass-pass":7},"final_same":0,"final_different":24,"final_unknown":3}
+{"task":"math50","enabled_disabled":{"pass-fail":15,"unevaluated":2,"pass-pass":10},"all_grades":{"pass-fail":15,"pass-ungraded":2,"pass-pass":10},"final_same":0,"final_different":25,"final_unknown":2}
+{"task":"ledger","enabled_disabled":{"unevaluated":25,"fail-fail":2},"all_grades":{"ungraded-fail":25,"fail-fail":2},"final_same":0,"final_different":2,"final_unknown":25}

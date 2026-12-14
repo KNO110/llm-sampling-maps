@@ -52,6 +52,8 @@ def main():
     ]:
         sources = []
         for path in sorted((root / folder).glob("*.lsmap")):
+            if path.name.startswith("qwen17-"):
+                continue
             replacement = root / "recovercheck" / path.name
             sources.append(replacement if replacement.exists() else path)
         collection(args.out, label, sources, groups)
@@ -95,6 +97,7 @@ def main():
     ]
     archive = args.out / "archive"
     archive.mkdir(exist_ok=True)
+    collection(archive, "weights", sorted((root / "quantdev").glob("qwen17-*.lsmap")))
     for folder in ("thermal", "longgrid"):
         collection(archive, folder, (p for p in history if p.parent.name == folder))
 

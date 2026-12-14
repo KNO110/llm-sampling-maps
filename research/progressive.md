@@ -44,3 +44,22 @@ We reconstructed the exact prefix trees of 192 Nanbeige maps from the independen
 This is a geometry comparison on previously measured trees. The work fractions are not elapsed GPU fractions. A separate simulation orders active prefixes by their largest blocked orthant. The orthant of a point $q$ contains those $x$ for which the anchor-to-$x$ rectangle also contains $q$. At half work this increased mean rectangular coverage from 63.69% to 64.22%, while estimated single-path replay rose from 7,579 to 11,168 tokens. Ordering by raw numeric volume achieved 59.67% and 24,224 replay tokens. A single-face bound gave the same ordering as distance on these cases. No alternate ordering displaced the distance-first default for progressive runs.
 
 [Window records](data/window-study.jsonl) · [Traversal simulation](data/order-study.jsonl) · [Implementation](../python/sampling_maps/window.py)
+
+## Scheduling with restoration charged as work
+
+The earlier coverage analysis stopped after a specified number of distinct heads. A second [simulation](../experiments/layers.py) charges one additional forward for each missing suffix token in a singleton KV path. It contracts consecutive steps with a single child. Along a contracted edge the set of parameters, and hence its minimum distance, stay constant. The tie break in favor of a deeper prefix lets the edge run uninterrupted. For each transition from a previous prefix of length $a$ to one of length $b$ with common length $h$, charge $\max(0,b-h-1)$ extra forwards. The next head computation already accounts for the last token. This model assumes lossless partial KV removal and omits the time cost of shifting or copying state.
+
+For comparison, normalize distances to a common exact integer denominator within a map. Group positive numerator values by their leading one bit and $q$ more bits, discarding lower bits only for queue priority. Every positive distance within a group is less than $1+2^{-q}$ times the minimum in that group. Depth breaks ties before exact distance. Only the order changes. The region partition and the distance used to certify a complete open ball keep all bits.
+
+| Priority | Additional forwards for all 192 arithmetic maps | Mean complete centered volume at half the original prefix budget |
+|---|---:|---:|
+| Exact distance | 20,300 | 34.21% |
+| Grouped, q = 3 | 13,984 | 33.93% |
+| Grouped, q = 2 | 10,697 | 33.25% |
+| Grouped, q = 1 | 7,582 | 32.74% |
+| Grouped, q = 0 | 6,264 | 32.33% |
+| Depth first, then distance | 0 | 29.84% |
+
+These maps require 41,235 distinct heads in total. The budget for each map is half of its own distinct head count rounded up, with both useful and repeated work charged to that budget. Coarser grouping reduced total replay here but did not improve mean centered coverage at this budget. On the six long thinking grids the corresponding mean shares were 48.15% with exact distance, 33.33% for the tested grouping variants and 17.28% for depth first. These are replay-model results, not measured GPU timings. Ties use a deterministic order within the compact tree and can differ from live sampler-rank order.
+
+On the known rectangular section of HumanEval 129, exact distance predicts 13,337 replayed tokens. The coarsest grouping increases the estimate to 14,869. The lowest replay cost for a full map comes from depth-first traversal. For earlier exact neighborhoods the evidence favors keeping the original progressive option. [All schedules](data/thinking/priority.jsonl) · [Execution protocol](state-protocol.md)

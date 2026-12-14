@@ -64,6 +64,41 @@ Across distinct sequences 84 passed, seven failed and 23 were ungraded. The ledg
 
 Independent generation at all 162 settings would sample 1,331,030 IDs for these observed lengths. The 114 distinct histories contain 967,804 IDs. Depth-first traversal made 923,824 distinct prefix evaluations and no suffix replay, saving about 30.6% of logical head requests relative to fully independent points. An ideal grid trie can also reach the same prefix count. These figures do not establish an end-to-end speedup over such a control. The measured construction times exclude model loading, prior calibration and isolated program grading. [Full per-label measurements](data/thinking/longgrid-verified.jsonl)
 
+### Same grids with the template switch disabled
+
+![Distinct histories and prefix work by length, plus on and off outcomes at each task](../docs/thinking.svg)
+
+| Enabled / disabled | Disabled pass | Disabled fail | Disabled ungraded |
+|---|---:|---:|---:|
+| Enabled pass | 32 | 88 | 2 |
+| Enabled fail | 0 | 10 | 0 |
+| Enabled ungraded | 0 | 30 | 0 |
+
+Both templates produced a grade at 130 of the 162 paired settings. In 88 pairs only the enabled result passed. The other 42 pairs with grades agreed. The remaining 32 pairs had at least one unavailable grade. The two sets of final answers differed as strings on all 130 jointly completed settings. Different text alone cannot establish a semantic difference.
+
+The disabled run needed 124,694 distinct prefixes in 916.14 seconds. It had 77 distinct terminal histories, including two without a completed answer. Total enabled construction time was 7.96 times the disabled total. Only the later disabled traversal wrote all candidate heads to the checkpoint. The two series ran sequentially. This time ratio describes the observed runs, with differences in prompt encoding, generated length, branching and recording overhead. It is not a controlled estimate of an intrinsic thinking penalty.
+
+Across the paired programming grids, all 47 previously failing submissions failed a fresh suite run. Forty-six loaded the named callable. One disabled ledger submission failed a separate compile check in the sandbox. [Disabled records](data/thinking/plaingrid-verified.jsonl) · [Paired records](data/thinking/paired-grids.jsonl) · [Failure diagnostics](data/thinking/failed-programs.jsonl)
+
+### Where the model work accumulates
+
+The following values come from the completed enabled maps by exact prefix truncation with the same context. They quantify logical requests, not timings of separate shorter runs.
+
+| Output cap | Distinct sequences, summed over tasks | Unique prefixes | Independent IDs | Settings at EOG / 162 |
+|---:|---:|---:|---:|---:|
+| 16 | 13 | 128 | 2,592 | 0 |
+| 128 | 30 | 2,882 | 20,736 | 0 |
+| 512 | 93 | 29,867 | 82,944 | 0 |
+| 1,024 | 109 | 82,623 | 165,888 | 0 |
+| 2,048 | 110 | 191,422 | 326,531 | 11 |
+| 4,096 | 113 | 383,268 | 600,233 | 43 |
+| 8,192 | 114 | 644,537 | 959,408 | 85 |
+| 16,384 | 114 | 923,824 | 1,331,030 | 132 |
+
+At 1,024 tokens, 109 of the eventual 114 histories were already distinct. The remaining suffixes still required **841,201** additional prefix evaluations. The savings relative to independent evaluation fell from 95.1% at 16 tokens to 30.6% at 16,384 tokens. None of the 16-token prefixes was a completed solution. This finding applies to these six finite grids. Larger domains can continue to branch much later. [All horizons](data/thinking/report.json)
+
+### Joint perturbation
+
 The [HumanEval 129 case study](interaction.md) includes the observed failure location, an independent geometry verifier and a magnified view of the single-precision boundary. The original grid produced only passing programs. The closest failure required a joint perturbation. A projected fully known region included all 14 programs reached by the wide run.
 
 ![Joint failure and fine temperature structure](../docs/interaction.svg)

@@ -258,7 +258,110 @@ def interaction():
     c.save(ROOT / "docs" / "interaction.svg")
 
 
+def long_grids():
+    from long_report import growth_summary, rows
+
+    on = {r["task"]: r for r in rows("longgrid-verified")}
+    off = {r["task"]: r for r in rows("plaingrid-verified")}
+    if on.keys() != off.keys() or len(on) != 6:
+        return
+    series = growth_summary(list(on.values()))
+    c = Chart(
+        1120,
+        525,
+        "Long responses across six programming and mathematics grids",
+        "At 1,024 tokens, 109 of the final 114 sequences are already distinct. The cost of evaluating later prefixes remains high. Each grade bar counts 27 dependent settings on one task.",
+    )
+    c.label(29, 38, "Branching and generation cost", 20, DARK, 740)
+    c.label(29, 65, "Thinking enabled · 6 prompts · 27 settings per prompt", 13)
+    c.line(556, 24, 556, 459)
+    x = lambda j: 70 + j * 42.8
+    y = lambda fraction: 378 - 230 * fraction
+    tracks = [
+        ("Distinct sequences", BLUE, [r["answers"] / series[-1]["answers"] for r in series]),
+        ("Prefix evaluations", "#ae5521", [r["heads"] / series[-1]["heads"] for r in series]),
+        ("Reached EOG", TEAL, [int(r["eog"]) / 162 for r in series]),
+    ]
+    offset = 30
+    for name, color, _ in tracks:
+        c.bar(offset, 94, 12, color, 12)
+        c.label(offset + 17, 105, name, 12, DARK, 570)
+        offset += {"Distinct sequences": 159, "Prefix evaluations": 154, "Reached EOG": 130}[name]
+    for j in range(5):
+        ypos = y(j / 4)
+        c.line(x(0), ypos, x(10), ypos)
+        c.label(x(0) - 8, ypos + 4, str(25 * j) + "%", 12, GRAY, 450, "end")
+    for j in range(0, 11, 2):
+        c.label(x(j), 401, f"{series[j]['limit']:,}", 12, GRAY, 450, "middle")
+    c.label(x(5), 427, "Output limit in tokens · logarithmic scale", 13, DARK, 570, "middle")
+    c.line(x(6), y(1), x(6), y(0), "#9cacc0")
+    for _, color, values in tracks:
+        for i in range(len(values) - 1):
+            c.line(x(i), y(values[i]), x(i + 1), y(values[i + 1]), color, 2.4)
+        for i, z in enumerate(values):
+            c.dot(x(i), y(z), color)
+    c.label(
+        x(6) - 3, 135, f"{series[6]['answers']} / {series[-1]['answers']}", 13, BLUE, 650, "middle"
+    )
+    c.label(
+        x(6) - 10, 344, f"{series[6]['heads'] / series[-1]['heads']:.2%}", 12, "#a24113", 700, "end"
+    )
+    c.label(586, 38, "Program and integer checks", 20, DARK, 740)
+    c.label(586, 65, "Same model and seed · thinking template on and off", 13)
+    colors = {"pass": TEAL, "fail": "#cb5d45", "ungraded": "#dce4ef", "unknown": "#8996a9"}
+    for i, (tag, name) in enumerate([("pass", "Pass"), ("fail", "Fail"), ("ungraded", "Ungraded")]):
+        c.bar(588 + i * 104, 94, 12, colors[tag], 12)
+        c.label(605 + i * 104, 105, name, 12, DARK, 570)
+    cases = [
+        ("he129", "HumanEval 129"),
+        ("he115", "HumanEval 115"),
+        ("schedule", "Schedule"),
+        ("math9", "MATH 9"),
+        ("math50", "MATH 50"),
+        ("ledger", "Ledger"),
+    ]
+    for i, (key, name) in enumerate(cases):
+        top = 130 + 55 * i
+        c.label(588, top + 23, name, 13, DARK, 600)
+        for j, (record, kind) in enumerate([(on[key], "On"), (off[key], "Off")]):
+            y0 = top + 22 * j
+            c.label(726, y0 + 12, kind, 12, GRAY, 500, "end")
+            left = 742
+            for tag, color in colors.items():
+                count = int(record["counts"].get(tag, 0))
+                if not count:
+                    continue
+                width = count * 12.6
+                c.bar(left, y0, width - 0.8, color, 17)
+                if count > 1:
+                    c.label(
+                        left + width / 2,
+                        y0 + 12,
+                        count,
+                        11,
+                        DARK if tag == "ungraded" else "white",
+                        660,
+                        "middle",
+                    )
+                left += width
+    c.line(30, 473, 1090, 473)
+    c.label(
+        30,
+        496,
+        "Left · Sequences and prefix evaluations are fractions of their final totals. EOG counts use all 162 settings.",
+        13,
+    )
+    c.label(
+        30,
+        515,
+        "Right · Each bar contains 27 settings. Settings within a task are dependent. A length cutoff can leave the grade unknown.",
+        13,
+    )
+    c.save(ROOT / "docs" / "thinking.svg")
+
+
 if __name__ == "__main__":
     speed(json.loads((TABLES / "aggregate.json").read_text()))
     coverage()
     interaction()
+    long_grids()
