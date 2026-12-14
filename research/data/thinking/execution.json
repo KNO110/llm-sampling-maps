@@ -45,6 +45,42 @@
     "containers_s": 4.696993499994278,
     "distance": "7547/16777216"
   },
+  "snapshots": {
+    "matching_trials": 4,
+    "jumps": [
+      {
+        "depth": 128,
+        "replay_s": 0.7154235210036859,
+        "restore_s": 0.0875289520190563
+      },
+      {
+        "depth": 1024,
+        "replay_s": 6.425170464994153,
+        "restore_s": 0.18556840499513783
+      },
+      {
+        "depth": 4096,
+        "replay_s": 27.587537796993274,
+        "restore_s": 0.5462488799821585
+      }
+    ],
+    "by_policy": {
+      "strict": {
+        "n": 2,
+        "median_s": 447.6636912289978,
+        "median_replay": 13337.0,
+        "max_rss": 1128693760,
+        "max_device": 4359389184
+      },
+      "fast": {
+        "n": 2,
+        "median_s": 364.72931341249205,
+        "median_replay": 0.0,
+        "max_rss": 4940787712,
+        "max_device": 4359389184
+      }
+    }
+  },
   "cpu_hybrid": {
     "qwen4": {
       "reference": {
@@ -150,6 +186,113 @@
         "hits": [
           4.0
         ]
+      }
+    }
+  },
+  "gpu_hybrid": {
+    "reference": {
+      "runs": 2,
+      "median_s": 34.49422261949803,
+      "matched_prefixes": [
+        2937,
+        2937
+      ],
+      "head_mismatches": [
+        0,
+        0
+      ],
+      "labels_equal": true,
+      "replayed": [
+        2208.0,
+        2208.0
+      ],
+      "hits": [
+        0,
+        0
+      ]
+    },
+    "geometry": {
+      "runs": 2,
+      "median_s": 34.492303556005936,
+      "matched_prefixes": [
+        2937,
+        2937
+      ],
+      "head_mismatches": [
+        0,
+        0
+      ],
+      "labels_equal": true,
+      "replayed": [
+        2208.0,
+        2208.0
+      ],
+      "hits": [
+        0,
+        0
+      ]
+    },
+    "copy": {
+      "runs": 2,
+      "median_s": 20.373303667496657,
+      "matched_prefixes": [
+        2937,
+        2937
+      ],
+      "head_mismatches": [
+        0,
+        0
+      ],
+      "labels_equal": true,
+      "replayed": [
+        0,
+        0
+      ],
+      "hits": [
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "retention": {
+    "qwen4": {
+      "reference": {
+        "heads": 383,
+        "seconds": 154.31846428103745,
+        "replayed": 195.0,
+        "hits": 0
+      },
+      "geometry": {
+        "heads": 383,
+        "seconds": 154.98699869899428,
+        "replayed": 195.0,
+        "hits": 0
+      },
+      "copy": {
+        "heads": 383,
+        "seconds": 85.1973554729484,
+        "replayed": 38.0,
+        "hits": 22.0
+      }
+    },
+    "qwen35": {
+      "reference": {
+        "heads": 379,
+        "seconds": 52.15862418303732,
+        "replayed": 267.0,
+        "hits": 0
+      },
+      "geometry": {
+        "heads": 379,
+        "seconds": 52.07808416997432,
+        "replayed": 267.0,
+        "hits": 0
+      },
+      "copy": {
+        "heads": 379,
+        "seconds": 28.98508602398215,
+        "replayed": 8.0,
+        "hits": 14.0
       }
     }
   }

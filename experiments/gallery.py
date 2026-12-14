@@ -27,7 +27,9 @@ def collection(out, name, paths, groups=None):
 
 
 def graded(root):
-    for p in sorted(root.glob("*.lsmap")):
+    for p in sorted(
+        root.glob("*.lsmap"), key=lambda f: (not f.name.startswith("qwen4_35b-"), f.name)
+    ):
         if p.name.startswith(("qwen17-", "qwen30moe-")):
             continue
         if p.stem.endswith(("-window", "-points", "-numeric", "-radius")):
@@ -89,6 +91,9 @@ def main():
         collection(args.out, label, graded(args.runs / "graded" / folder), groups)
     windows = sorted((args.runs / "graded" / "wide").glob("*-numeric.lsmap"))
     collection(args.out, "09-complete-windows", windows, groups)
+    flagship = args.runs / "graded" / "arch" / "qwen4_35b-he129.lsmap"
+    if flagship.exists():
+        export(flagship, args.out / "qwen4-he129.html")
     library(args.out, groups)
     history = [
         p

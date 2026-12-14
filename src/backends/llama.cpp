@@ -315,8 +315,10 @@ class Model {
         check(!branch_age.empty() && !prompt.empty() && slots[0] == prefix,
               "branch retention requires the exact active path");
         auto candidate = std::min_element(branch_age.begin() + 1, branch_age.end());
-        if (*candidate)
-            counters["branch_evictions"]++;
+        if (*candidate) {
+            counters["branch_skips"]++;
+            return;
+        }
         const int dst = int(candidate - branch_age.begin());
         transfer_whole(0, dst);
         *candidate = ++generation;

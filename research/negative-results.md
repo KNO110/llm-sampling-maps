@@ -32,6 +32,8 @@ On a 45-point Qwen3.5-2B CPU grid the ordinary one-path provider and the same pr
 
 The analogous Qwen4-35B-A3B test matched all 42 payloads and 45 settings, avoiding 16 replayed tokens. The prompts and length limits were chosen for a short functional check. These two observations cannot establish correctness or speed on other workloads. [Qwen3.5 CPU](data/thinking/branch35.jsonl) · [Qwen4 CPU](data/thinking/branch4.jsonl) · [Procedure](state-protocol.md)
 
+Repeating the Qwen3.5 experiment with [one](data/thinking/auxslot1.jsonl), [three](data/thinking/auxslot3.jsonl) or [four](data/thinking/auxslot4.jsonl) extra slots gave zero head differences on the same prompt and seed. The two-slot configuration with replacement changed 33 heads and replayed seven tokens. A [two-slot variant that skips overwrites](data/thinking/noevict2.jsonl) replayed eight tokens and matched all 71 heads. This is a counterexample to treating slot count as a simple monotone trade-off. The default experimental policy now avoids overwriting a live slot. Revisiting the same test after a change is an in-sample check. Keep the independent seed series separate.
+
 ## Algebraically equivalent softmax formulas can change the map
 
 On a measured programming case the native selected rank changed 53 times across 256 adjacent temperatures at one shared score head. Reordering subtraction and division, or switching the diagnostic computation to binary64, produced just one transition on that head. The [full case and controls](interaction.md) show why moving temperature scaling after maximum subtraction is incompatible with the strict profile.

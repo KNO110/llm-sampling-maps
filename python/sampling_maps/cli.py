@@ -101,6 +101,9 @@ def run(cfg, goal, overrides, resume=None, model=None):
             checker = FinalChecker(checker, thinking, thinking_opened(opts["prompt"]))
     limits = dict(cfg.get("limits", {}))
     limits.update(overrides)
+    for key in ("record_heads", "resume_if_exists"):
+        if key in opts:
+            limits.setdefault(key, opts.pop(key))
     reuse = limits.pop("reuse", None)
     require(not reuse or mode == "strict", "reuse requires strict execution")
     if reuse:
@@ -211,6 +214,8 @@ def dispatch(a):
             overrides["compact"] = True
         if getattr(a, "record_heads", False):
             overrides["record_heads"] = True
+        if getattr(a, "resume_if_exists", False):
+            overrides["resume_if_exists"] = True
         if a.reuse:
             overrides["reuse"] = a.reuse
         if op == "resume":
@@ -373,6 +378,11 @@ def parser():
             a.add_argument("--max-probes", type=int)
         if op in ("build", "stability", "search"):
             a.add_argument("--record-heads", action="store_true")
+            a.add_argument(
+                "--resume-if-exists",
+                action="store_true",
+                help="continue a matching checkpoint or start a fresh run if absent",
+            )
         if op == "replay":
             a.add_argument(
                 "--domain", type=Path, help="read only the [domain] section of a TOML file"

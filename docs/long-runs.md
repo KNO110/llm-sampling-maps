@@ -34,6 +34,8 @@ For a nonradial search, the window metadata reports whether maximality was prove
 
 ## Planning a run
 
+For a job that may be relaunched by a supervisor, run `lsm build experiment.toml --resume-if-exists` with an explicit output checkpoint. The same command starts a new calculation when the directory is absent and reads the last committed tree when present. The prompt, identity and stored configuration must match. A changed seed or a damaged directory fails closed. The Python entry points accept `resume_if_exists=True` with the same semantics. Elapsed-time limits apply per attempt. Prefix limits count the cumulative total. Keep a separate absolute deadline for the full allocation.
+
 A strict traversal uses the same fixed single-sequence context for every branch. `strategy="progressive"` prioritizes the closest pending region, breaking equal distances in favor of a deeper prefix. Standard `dfs` is suitable for a finite grid intended to run to completion. `volume` visits large regions first but can incur many expensive KV restores. A strict checkpoint can change traversal order on resume with `--resume-order prefix_order`. It keeps the original model and sampler identity.
 
 Leave `max_nodes` unset for an unrestricted prefix count. Set an elapsed time and explicit resource budgets. The node count is a diagnostic. When work is interrupted, resuming may require recomputing a prefix to restore its KV state. The writer stores internal nodes as parent links and token IDs, avoiding a complete copy of the sequence per archived step. A direct single-child transition sends only the next token and its depth across the Python/C++ boundary.

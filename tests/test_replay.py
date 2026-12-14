@@ -177,3 +177,45 @@ def test_fully_cached_cli_build(tmp_path):
     assert r["complete"]
     assert r["stats"]["last_backend"]["new_heads"] == 0
     assert r["stats"]["last_backend"]["reused_heads"] == r["stats"]["nodes"]
+
+
+def test_restart_same_command_after_interruption(tmp_path):
+    p = tmp_path / "a.toml"
+    cfg = """[model]
+backend="synthetic"
+length=6
+[domain]
+temperature.grid=[0.6,1.0,1.5]
+top_p.grid=[0.9,0.95,1.0]
+min_p.grid=[0.0,0.05,0.1]
+[generation]
+prompt="Test"
+record_heads=true
+seed=42
+[output]
+checkpoint="work"
+map="result.lsmap"
+"""
+    p.write_text(cfg)
+    cmd = ["build", str(p), "--resume-if-exists", "--record-heads"]
+    first = dispatch(parser().parse_args(cmd + ["--max-nodes", "5"]))
+    assert not first["complete"]
+    p.write_text(cfg.replace("seed=42", "seed=71"))
+    with pytest.raises(ValueError, match="checkpoint profile"):
+        dispatch(parser().parse_args(cmd))
+    assert not SamplingMap.open(tmp_path / "result.lsmap").complete
+    p.write_text(cfg)
+    final = dispatch(parser().parse_args(cmd))
+    assert final["complete"] and final["stats"]["start_nodes"] == 5
+    assert final["stats"]["attempts"] == 2
+    assert (
+        replay(tmp_path / "work").compare(SamplingMap.open(tmp_path / "result.lsmap"))["same"]
+        == "27"
+    )
+    with pytest.raises(ValueError, match="requires a checkpoint"):
+        MapBuilder(Synthetic(), SMALL).build("Test", resume_if_exists=True)
+    (tmp_path / "empty").mkdir()
+    with pytest.raises(FileNotFoundError):
+        MapBuilder(Synthetic(), SMALL).build(
+            "Test", checkpoint=tmp_path / "empty", resume_if_exists=True
+        )

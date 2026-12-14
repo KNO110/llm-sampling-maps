@@ -34,6 +34,8 @@ The embedded template supports \`low\`, \`high\`, \`xhigh\` and \`off\`. High is
 
 The text renderer preserves the content of Jinja generation blocks and discards mask annotations. Six text-only HumanEval 129 prompt encodings, including default and explicit effort settings, matched the Transformers 4.57.6 Jinja renderer byte for byte. [Verification records](../research/data/thinking/qwen4-template.json) · [Check script](../experiments/check_template.py)
 
+The vocabulary identifies both thinking delimiters as control tokens. Plain detokenization omits them. The adapter recovers those two exact markers from their vocabulary entries while keeping unrelated controls suppressed. The first Qwen4 run had the correct token labels and an absent closing marker in decoded text. Both repaired texts matched a fresh build. See [the decoder audit](../research/data/thinking/qwen4-decoder.json) and [the measured architecture cases](../research/thinking-results.md).
+
 ~~~sh
 python experiments/check_template.py models/qwen4_35b datasets runs/qwen4-template.json
 python experiments/architectures.py qwen4_35b models datasets runs/arch/qwen4_35b --seconds 1450 --until "$STOP"

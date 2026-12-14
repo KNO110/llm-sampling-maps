@@ -6,6 +6,7 @@ import heapq
 import math
 import shutil
 import time
+from pathlib import Path
 
 import psutil
 
@@ -161,6 +162,7 @@ class MapBuilder:
         min_disk_mib=256,
         anchor=None,
         resume=False,
+        resume_if_exists=False,
         config=None,
         record_head=None,
         record_heads=None,
@@ -169,6 +171,10 @@ class MapBuilder:
         resume_order=None,
     ):
         require(isinstance(prompt, str), "prompt must be a string")
+        require(type(resume_if_exists) is bool, "resume_if_exists must be boolean")
+        if resume_if_exists:
+            require(checkpoint is not None, "resume_if_exists requires a checkpoint")
+            resume = resume or Path(checkpoint).exists()
         if record_heads is None and resume:
             record_heads = CheckpointStore.read_manifest(checkpoint).get("record_heads", False)
         require(record_heads is None or type(record_heads) is bool, "record_heads must be boolean")

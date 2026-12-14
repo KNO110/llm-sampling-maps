@@ -266,6 +266,51 @@ def hybrid(name, alias, cpu):
     return result
 
 
+def validate_retention(name, alias):
+    rows = table(name + ".jsonl")
+    seeds = [42, 71, 137, 2027, 8191, 65537, 409013, 104729]
+    methods = ["reference", "geometry", "copy"]
+    require(
+        [(r["method"], r["seed"]) for r in rows] == [(m, s) for m in methods for s in seeds],
+        "partial or reordered retention run",
+    )
+    expected = {r["seed"]: r["heads"] for r in rows if r["method"] == "reference"}
+    summary = {}
+    for i, method in enumerate(methods):
+        subset = [r for r in rows if r["method"] == method]
+        for r in subset:
+            require(
+                r["alias"] == alias
+                and r["heads"] == expected[r["seed"]]
+                and r["limit"] == (20 if alias == "qwen4_35b" else 30),
+                "incompatible cohort",
+            )
+            for earlier in methods[:i]:
+                result = r[earlier]
+                cmp = result["pairs"]
+                require(
+                    result["labels"]["same"] == "45"
+                    and cmp["prefixes"] == r["heads"]
+                    and not any(
+                        cmp[k]
+                        for k in (
+                            "trial_only",
+                            "reference_only",
+                            "different_heads",
+                            "different_candidate_lists",
+                        )
+                    ),
+                    "hybrid prefix, score or label mismatch",
+                )
+        summary[method] = {
+            "heads": sum(r["heads"] for r in subset),
+            "seconds": sum(r["time"] for r in subset),
+            "replayed": sum(r["backend"].get("replayed_tokens", 0) for r in subset),
+            "hits": sum(r["backend"].get("branch_hits", 0) for r in subset),
+        }
+    return summary
+
+
 def report():
     wide = table("wide-verified.jsonl")[0]
     out = {"wide": {k: wide[k] for k in ("nodes", "covered", "points", "elapsed_s", "answers")}}
@@ -285,6 +330,10 @@ def report():
     }
     if (ROOT / "branch-gpu.jsonl").exists():
         out["gpu_hybrid"] = hybrid("branch-gpu", "qwen4_35b", False)
+    out["retention"] = {
+        "qwen4": validate_retention("seeds4", "qwen4_35b"),
+        "qwen35": validate_retention("seeds35", "qwen35hybrid"),
+    }
     return out
 
 

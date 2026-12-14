@@ -1,0 +1,369 @@
+{
+  "extension": {
+    "anchor_grades": {},
+    "attempts": 0,
+    "axis_observed": [
+      0,
+      0,
+      0
+    ],
+    "boxes": {
+      "1/2": 0,
+      "1/4": 0,
+      "1/8": 0
+    },
+    "complete": 0,
+    "completion_rate": null,
+    "control": {
+      "grid-3": {
+        "complete_map_prefixes": 0,
+        "direct_ids": 0,
+        "grid_prefixes": 0,
+        "token": {},
+        "verdict": {}
+      },
+      "grid-5": {
+        "complete_map_prefixes": 0,
+        "direct_ids": 0,
+        "grid_prefixes": 0,
+        "token": {},
+        "verdict": {}
+      },
+      "grid-9": {
+        "complete_map_prefixes": 0,
+        "direct_ids": 0,
+        "grid_prefixes": 0,
+        "token": {},
+        "verdict": {}
+      },
+      "random-3": {
+        "complete_map_prefixes": 0,
+        "direct_ids": 0,
+        "grid_prefixes": 0,
+        "token": {},
+        "verdict": {}
+      },
+      "random-5": {
+        "complete_map_prefixes": 0,
+        "direct_ids": 0,
+        "grid_prefixes": 0,
+        "token": {},
+        "verdict": {}
+      },
+      "random-9": {
+        "complete_map_prefixes": 0,
+        "direct_ids": 0,
+        "grid_prefixes": 0,
+        "token": {},
+        "verdict": {}
+      },
+      "sobol-3": {
+        "complete_map_prefixes": 0,
+        "direct_ids": 0,
+        "grid_prefixes": 0,
+        "token": {},
+        "verdict": {}
+      },
+      "sobol-5": {
+        "complete_map_prefixes": 0,
+        "direct_ids": 0,
+        "grid_prefixes": 0,
+        "token": {},
+        "verdict": {}
+      },
+      "sobol-9": {
+        "complete_map_prefixes": 0,
+        "direct_ids": 0,
+        "grid_prefixes": 0,
+        "token": {},
+        "verdict": {}
+      }
+    },
+    "cost": {
+      "checked_heads": 0,
+      "construction_s": 0,
+      "direct_s": 0,
+      "map_bytes": 0,
+      "nodes": 0,
+      "replay": 0,
+      "wall_s": 0,
+      "work_bytes": 0
+    },
+    "errors": 0,
+    "grades": {},
+    "known_numeric": null,
+    "lengths": {},
+    "sequences": 0,
+    "stability": {
+      "final_text": {
+        "cases": {},
+        "cases_with_a_witness": 0,
+        "tasks_with_exact_changes": 0
+      },
+      "token": {
+        "cases": {},
+        "cases_with_a_witness": 0,
+        "tasks_with_exact_changes": 0
+      },
+      "verdict": {
+        "cases": {},
+        "cases_with_a_witness": 0,
+        "tasks_with_exact_changes": 0
+      }
+    },
+    "tasks": 0,
+    "terminations": {},
+    "thinking": {},
+    "three_observed": 0
+  },
+  "model": "qwen4_35b",
+  "not_run": [
+    [
+      96,
+      42
+    ],
+    [
+      37,
+      42
+    ],
+    [
+      96,
+      2027
+    ],
+    [
+      37,
+      2027
+    ],
+    [
+      96,
+      8191
+    ],
+    [
+      37,
+      8191
+    ],
+    [
+      96,
+      65537
+    ],
+    [
+      37,
+      65537
+    ],
+    [
+      96,
+      409013
+    ],
+    [
+      37,
+      409013
+    ],
+    [
+      96,
+      104729
+    ],
+    [
+      37,
+      104729
+    ]
+  ],
+  "primary": {
+    "anchor_grades": {
+      "fail": 1,
+      "pass": 15
+    },
+    "attempts": 16,
+    "axis_observed": [
+      3,
+      1,
+      1
+    ],
+    "boxes": {
+      "1/2": 15,
+      "1/4": 16,
+      "1/8": 16
+    },
+    "complete": 15,
+    "completion_rate": {
+      "interval": [
+        0.8125,
+        1.0
+      ],
+      "mean": 0.9375,
+      "tasks": 8
+    },
+    "control": {
+      "grid-3": {
+        "complete_map_prefixes": 14435,
+        "direct_ids": 337365,
+        "grid_prefixes": 14064,
+        "token": {
+          "farther": 2,
+          "unchanged": 13
+        },
+        "verdict": {
+          "unchanged": 15
+        }
+      },
+      "grid-5": {
+        "complete_map_prefixes": 14435,
+        "direct_ids": 1558625,
+        "grid_prefixes": 14064,
+        "token": {
+          "farther": 2,
+          "unchanged": 13
+        },
+        "verdict": {
+          "unchanged": 15
+        }
+      },
+      "grid-9": {
+        "complete_map_prefixes": 14435,
+        "direct_ids": 9093060,
+        "grid_prefixes": 14064,
+        "token": {
+          "farther": 2,
+          "unchanged": 13
+        },
+        "verdict": {
+          "unchanged": 15
+        }
+      },
+      "random-3": {
+        "complete_map_prefixes": 14435,
+        "direct_ids": 336621,
+        "grid_prefixes": 14435,
+        "token": {
+          "farther": 2,
+          "unchanged": 13
+        },
+        "verdict": {
+          "unchanged": 15
+        }
+      },
+      "random-5": {
+        "complete_map_prefixes": 14435,
+        "direct_ids": 1557544,
+        "grid_prefixes": 14435,
+        "token": {
+          "farther": 2,
+          "unchanged": 13
+        },
+        "verdict": {
+          "unchanged": 15
+        }
+      },
+      "random-9": {
+        "complete_map_prefixes": 14435,
+        "direct_ids": 9081841,
+        "grid_prefixes": 14435,
+        "token": {
+          "farther": 2,
+          "unchanged": 13
+        },
+        "verdict": {
+          "unchanged": 15
+        }
+      },
+      "sobol-3": {
+        "complete_map_prefixes": 14435,
+        "direct_ids": 336430,
+        "grid_prefixes": 14435,
+        "token": {
+          "farther": 2,
+          "unchanged": 13
+        },
+        "verdict": {
+          "unchanged": 15
+        }
+      },
+      "sobol-5": {
+        "complete_map_prefixes": 14435,
+        "direct_ids": 1557337,
+        "grid_prefixes": 14435,
+        "token": {
+          "farther": 2,
+          "unchanged": 13
+        },
+        "verdict": {
+          "unchanged": 15
+        }
+      },
+      "sobol-9": {
+        "complete_map_prefixes": 14435,
+        "direct_ids": 9082655,
+        "grid_prefixes": 14435,
+        "token": {
+          "farther": 2,
+          "unchanged": 13
+        },
+        "verdict": {
+          "unchanged": 15
+        }
+      }
+    },
+    "cost": {
+      "checked_heads": 18973,
+      "construction_s": 420.9503131280653,
+      "direct_s": 127.54899278093944,
+      "map_bytes": 143332,
+      "nodes": 43005,
+      "replay": 20161.0,
+      "wall_s": 549.2620622650429,
+      "work_bytes": 12857344
+    },
+    "errors": 0,
+    "grades": {
+      "fail": 2,
+      "pass": 20
+    },
+    "known_numeric": {
+      "interval": [
+        0.9658285151719657,
+        1.0
+      ],
+      "mean": 0.9886095050573219,
+      "tasks": 8
+    },
+    "lengths": {
+      "max": 10447,
+      "median": 1051.0,
+      "min": 399
+    },
+    "sequences": 22,
+    "stability": {
+      "final_text": {
+        "cases": {
+          "exact": 3,
+          "unchanged": 13
+        },
+        "cases_with_a_witness": 3,
+        "tasks_with_exact_changes": 3
+      },
+      "token": {
+        "cases": {
+          "exact": 3,
+          "unchanged": 13
+        },
+        "cases_with_a_witness": 3,
+        "tasks_with_exact_changes": 3
+      },
+      "verdict": {
+        "cases": {
+          "exact": 1,
+          "unchanged": 15
+        },
+        "cases_with_a_witness": 1,
+        "tasks_with_exact_changes": 1
+      }
+    },
+    "tasks": 8,
+    "terminations": {
+      "eog": 22
+    },
+    "thinking": {
+      "active": 22
+    },
+    "three_observed": 0
+  }
+}
