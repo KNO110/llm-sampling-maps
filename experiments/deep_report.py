@@ -168,6 +168,35 @@ def summary(source, graded, output, anchors, aliases):
                     "regions": len(w.regions),
                 }
             row["windows"] = variants
+        if source.name == "maxlength" and rec["task"] == "ledger":
+            short = SamplingMap.open(graded.parent / "thermal" / (name + ".lsmap"))
+            limit = short.metadata["max_tokens"]
+            require_match = (
+                short.domain.spec() == m.domain.spec()
+                and short.complete
+                and m.complete
+                and all(a["stop"] == "limit" for a in short.answers)
+                and all(len(a["ids"]) > limit for a in m.answers)
+            )
+            if not require_match:
+                raise ValueError("the two length studies do not have matching domains and caps")
+            seq = [digest(a["ids"][:limit]) for a in m.answers]
+            old = [digest(a["ids"]) for a in short.answers]
+            agree = 0
+            for b in m.regions:
+                for j in short.index.intersect(b[:6]):
+                    r = short.regions[j]
+                    if seq[b[-1] - 1] == old[r[-1] - 1]:
+                        overlap = tuple((min if i % 2 else max)(b[i], r[i]) for i in range(6))
+                        agree += volume(overlap)
+            row["shorter_run"] = {
+                "limit": limit,
+                "old_context": short.metadata["profile"]["context"],
+                "new_context": m.metadata["profile"]["context"],
+                "matched_points": str(agree),
+                "old_prefix_hashes": old,
+                "long_prefix_hashes": seq,
+            }
         rows.append(row)
     if not rows:
         raise ValueError("no locally graded maps")

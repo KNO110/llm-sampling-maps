@@ -25,6 +25,17 @@ The enabled runs sampled 51,639 tokens in 402.51 s. Disabled runs sampled 20,543
 
 At a limit of 65,536 with 67,584 context slots, the ledger answer reached EOG after 22,930 sampled tokens. The reasoning delimiter closed at 21,396. The initial 16,384 IDs and their ordered top-20 score bits matched the earlier trace byte-for-byte. The completed program loaded but failed the example from the prompt. An empty-range case and a separate large-index probe passed. The shorter run remains ungraded. [Extended trace summary](data/thinking/extended-ledger.jsonl) · [Nearest change](data/thinking/extended-scan.jsonl) · [Grade](data/thinking/ledger-grade.jsonl)
 
+The corresponding [complete extended map](data/thinking/maxlength-verified.jsonl) took 460.51 s for 48,843 distinct nonterminal prefixes. It covered a targeted box of 97 × 9 × 882,638,849 binary32 values (770,543,715,177 triples). The endpoints were selected from a previous stability result. Temperature spans about 0.00000572, top-p about 0.00000048 and min-p only 0.000000291. This is a local stress test of depth with two branches.
+
+| Branch | Sampled IDs | Through close | Settings | Stop | Grade |
+|---|---:|---:|---:|---|---|
+| Reference | 22,930 | 21,396 | 746,712,466,254 | EOG | Fail |
+| Alternative | 28,162 | 26,582 | 23,831,248,923 | EOG | Fail |
+
+The first differing ID was at index 2,248. The sequence lengths sum to 51,092. The two paths shared 2,249 nonterminal heads, including the distribution at the divergence itself. An independent native rollout checked the entire alternative. Every reference head was matched against the separate reference trace. Both programs loaded and failed the example and a branching-version test. See [the six probes per program](data/thinking/ledger-checks.json).
+
+Across the whole box, truncating both longer histories at 16,384 IDs reproduced the two earlier sequences with exactly the same regions. This was an observed agreement after changing the context capacity from 18,432 to 67,584. It does not certify reuse of KV state across context sizes.
+
 ## Adaptive local domains
 
 For each anchor, compute the closest changed token on the original wide box. Use a smaller box with normalized radius 1.25 times that observed distance, clipped at the original bounds. Min-p starts at zero, so the box is one-sided in that coordinate. All representable values of all three axes inside this box were requested. This is a targeted construction that includes a difference by design.

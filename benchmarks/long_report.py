@@ -257,6 +257,28 @@ def report():
             result["maps"][name]["horizons"] = growth_summary(data)
     if "plaingrid" in result["maps"]:
         result["paired_grids"] = paired_results()
+    if "maxlength" in result["maps"]:
+        r = rows("maxlength-verified")[0]
+        shorter = r["shorter_run"]
+        probes = json.loads((ROOT / "ledger-checks.json").read_text())
+        require(
+            shorter["matched_points"] == r["points"]
+            and sorted(shorter["old_prefix_hashes"]) == sorted(shorter["long_prefix_hashes"]),
+            "shorter output does not match",
+        )
+        require(
+            r["complete"]
+            and r["extra_checks"] == 1
+            and r["checked_heads"] == r["anchor_length"]
+            and len(probes["results"]) == r["answers"],
+            "incomplete extended control",
+        )
+        for case, observed in zip(r["details"], probes["results"], strict=True):
+            require(
+                case["tokens"] == observed["tokens"]
+                and observed["probes"]["suite"] == case["verdict"],
+                "changed long-program grade",
+            )
     return result
 
 

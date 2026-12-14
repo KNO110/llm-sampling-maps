@@ -107,6 +107,30 @@
         "ungraded": 23
       }
     },
+    "maxlength": {
+      "active": 2,
+      "answers": 2,
+      "cases": 1,
+      "changed_verdict": 0,
+      "checked_heads": 22930,
+      "complete": 1,
+      "coverage_points": {
+        "fail": "770543715177"
+      },
+      "distinct_finals": 2,
+      "distinct_programs": 2,
+      "elapsed_s": 460.5113508060167,
+      "extra_checks": 1,
+      "finished": 2,
+      "independent_output_ids": "17793252483373746",
+      "longest": 28162,
+      "nodes": 48843,
+      "output_ids": 51092,
+      "regions": 6,
+      "verdicts": {
+        "fail": 2
+      }
+    },
     "plaingrid": {
       "active": 0,
       "answers": 77,
