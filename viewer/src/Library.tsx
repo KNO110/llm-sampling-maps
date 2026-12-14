@@ -34,6 +34,7 @@ const aliases = new Map(
     qwen4: "Qwen3-4B",
     qwen8: "Qwen3-8B",
     qwen30moe: "Qwen3-30B-A3B",
+    qwen4_35b: "Qwen4-35B-A3B",
     qwen35hybrid: "Qwen3.5-2B",
     smol: "SmolLM2-360M",
     phi: "Phi-3.5 Mini",

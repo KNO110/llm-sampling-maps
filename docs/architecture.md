@@ -21,6 +21,8 @@ For long runs, [record the heads inside the prefix tree](replay.md). A transacti
 
 ## Backends
 
+The [Qwen4 profile](qwen4.md) verifies every numbered part of a split model. The same file-set identity is used for model-backed resume, vocabulary-only snapshots and persistent head reuse.
+
 The default strict build uses depth first, and the default verdict search uses bounded DFS. Select `strategy="nearest"` for global distance priority. The experimental fast build uses the deepest active level by default. A strict map may resume with `resume_order="prefix_order"` to keep adjacent histories together. Every resumed attempt must still pass the original identity check.
 
 Prefix grading is opt-in. Set `prefix_pruning=True` in the builder or `prefix_pruning = true` under `[generation]` in TOML. Only discard a node when its definite grade equals the anchor's. The answer remains unknown, even when a verdict is proven. A backend must supply an immutable text prefix. See [checker exclusions](../research/proofs.md#5-checker-specific-exclusions).

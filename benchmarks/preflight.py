@@ -13,6 +13,7 @@ from pathlib import Path
 import psutil
 from sampling_maps import Domain, LlamaCpp, MapBuilder, Synthetic, _core
 from sampling_maps.backends import file_hash
+from sampling_maps.llama import model_identity
 from sampling_maps.resources import memory
 from sampling_maps.storage import require
 
@@ -26,6 +27,15 @@ def inputs(root, group, names):
         require(name in spec, "unregistered input")
         r = spec[name]
         require(r.get("status") != "historical", "historical input excluded")
+        if "shards" in r:
+            _, ids = model_identity(root / name)
+            require(
+                ids["shard_sha256"] == [s["sha"] for s in r["shards"]]
+                and ids["model_sha256"] == r["sha"],
+                "split model digest differs",
+            )
+            out[name] = {**ids, "size": r["size"], "license": r["license"]}
+            continue
         suffix = ".gguf" if group == "models" else Path(r["file"]).suffix
         p = root / (name + suffix)
         if "size" in r:
@@ -82,7 +92,7 @@ def check(args):
         answers = {}
         for name in args.model:
             model = LlamaCpp(
-                args.models / (name + ".gguf"),
+                args.models / (name if "shard_sha256" in out["models"][name] else name + ".gguf"),
                 gpu_layers=0 if args.cpu else 99,
                 context=args.context,
                 kv=args.kv,

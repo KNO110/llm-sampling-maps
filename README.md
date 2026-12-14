@@ -47,6 +47,8 @@ print(m.lookup(*change["point"])["text"])     # 126
 
 See the [build instructions](docs/quickstart.md) for llama.cpp, local weights and the optional Transformers provider. Weights and inference libraries are separate dependencies.
 
+The [Qwen4-35B-A3B guide](docs/qwen4.md) covers the split GGUF, its separate n-gram embeddings and the available reasoning effort settings. Use `examples/qwen4.toml` for a time-bounded local-domain run.
+
 For **long generations and thinking**, use a [template-aware configuration](examples/thinking.toml) and the [long-run guide](docs/long-runs.md). The viewer distinguishes changes to raw tokens, completed final text and task verdict. For work in progress, an [exact box optimizer](research/progressive.md) can maximize the already resolved volume around a reference setting. See [measurements on long tasks](research/thinking-results.md).
 
 On a strict partial map, [prefix evidence](research/frontier.md) can determine the exact nearest token change from every resolved point. The model still needs to finish the other branch to establish its final text and grade.

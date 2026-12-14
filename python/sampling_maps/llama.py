@@ -7,6 +7,7 @@ import hashlib
 import os
 import pathlib
 import platform
+import re
 import shutil
 import struct
 import subprocess
@@ -32,6 +33,36 @@ def digest(path):
     p = pathlib.Path(path).resolve()
     st = p.stat()
     return _digest(str(p), st.st_size, st.st_mtime_ns)
+
+
+def model_files(path):
+    """Resolve the first GGUF and every numbered sibling, including embedding tables."""
+    p = pathlib.Path(path).resolve(strict=True)
+    if p.is_dir():
+        candidates = list(p.glob("*-00001-of-?????.gguf"))
+        if len(candidates) != 1:
+            raise ValueError("specify one split GGUF or its first shard")
+        p = candidates[0]
+    match = re.fullmatch(r"(.+)-(\d{5})-of-(\d{5})\.gguf", p.name)
+    if not match:
+        return (p,)
+    base, first, count = match.groups()
+    if first != "00001" or int(count) < 1:
+        raise ValueError("start from the first split GGUF file")
+    files = tuple(p.with_name(f"{base}-{j:05d}-of-{count}.gguf") for j in range(1, int(count) + 1))
+    for f in files:
+        if not f.is_file():
+            raise FileNotFoundError(f"missing GGUF shard {f.name}")
+    return files
+
+
+def model_identity(path):
+    files = model_files(path)
+    hashes = [digest(f) for f in files]
+    if len(files) == 1:
+        return files[0], {"model_sha256": hashes[0]}
+    key = hashlib.sha256(b"lsm-gguf-set-v1\x00" + b"".join(bytes.fromhex(h) for h in hashes))
+    return files[0], {"model_sha256": key.hexdigest(), "shard_sha256": hashes}
 
 
 @lru_cache
@@ -121,7 +152,7 @@ class LlamaCpp(ModelBackend):
             or not 1 <= snapshot_min_tokens <= 1048576
         ):
             raise ValueError("invalid KV snapshot options")
-        path = pathlib.Path(model).resolve(strict=True)
+        path = model_files(model)[0]
         library_dir = library_dir or os.environ.get("LSM_LLAMA_LIB")
         if os.name == "nt" and library_dir:
             _dll_dirs.append(os.add_dll_directory(str(pathlib.Path(library_dir).resolve())))
@@ -141,7 +172,7 @@ class LlamaCpp(ModelBackend):
             "backend": "llama.cpp",
             "device_top_k": bool(device_top_k),
             "revision": _llama.revision,
-            "model_sha256": digest(path),
+            **model_identity(path)[1],
             "adapter": digest(_llama.__file__),
             "system": system_identity(),
             "context": context,
@@ -209,10 +240,12 @@ class LlamaCpp(ModelBackend):
     def advance(self, token, depth):
         return _head(self.engine.advance(token, depth))
 
-    def render_chat(self, user, system=None, thinking=True):
+    def render_chat(self, user, system=None, thinking=True, reasoning_effort=None):
         from .thinking import render_template
 
-        return render_template(self.engine.chat_template(), user, system, thinking)
+        return render_template(
+            self.engine.chat_template(), user, system, thinking, reasoning_effort
+        )
 
     def eog(self, token):
         return self.engine.eog(token)

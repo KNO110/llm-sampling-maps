@@ -29,7 +29,7 @@ from .map import SamplingMap
 from .replay import ReusedHeads, replay
 from .snapshot import checkpoint_map
 from .storage import MapReader, require
-from .thinking import FinalChecker
+from .thinking import FinalChecker, thinking_opened
 
 
 def config_file(path):
@@ -97,7 +97,7 @@ def run(cfg, goal, overrides, resume=None, model=None):
         opts["prompt"] = backend.render_chat(**cfg["chat"])
         thinking = cfg["chat"].get("thinking", True)
         if checker:
-            checker = FinalChecker(checker, thinking, opts["prompt"].endswith("<think>\n"))
+            checker = FinalChecker(checker, thinking, thinking_opened(opts["prompt"]))
     limits = dict(cfg.get("limits", {}))
     limits.update(overrides)
     reuse = limits.pop("reuse", None)

@@ -10,7 +10,7 @@ from .backends import Synthetic
 from .checkpoint import CheckpointStore
 from .domain import Domain, merge_boxes
 from .frontier import encode
-from .llama import digest
+from .llama import model_identity
 from .map import SamplingMap
 from .storage import canonical, require, sha
 
@@ -69,8 +69,8 @@ def checkpoint_map(checkpoint, *, limit=None, model=None, partial=False):
     if profile["backend"] == "llama.cpp":
         require(model is not None, "specify the trusted GGUF for vocabulary-only decoding")
         if isinstance(model, (str, Path)):
-            path = Path(model).resolve(strict=True)
-            require(digest(path) == profile["model_sha256"], "different tokenizer source")
+            path, files = model_identity(model)
+            require(files["model_sha256"] == profile["model_sha256"], "different tokenizer source")
             libdir = os.getenv("LSM_LLAMA_LIB", "")
             cookie = os.add_dll_directory(libdir) if os.name == "nt" and libdir else None
             try:

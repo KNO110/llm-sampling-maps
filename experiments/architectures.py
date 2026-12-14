@@ -13,14 +13,21 @@ from controls import grid
 from deep_maps import trial
 from sampling_maps import LlamaCpp, MapBuilder, _core
 from sampling_maps.backends import file_hash
+from sampling_maps.llama import model_files
 from thinking import CENTER, CONTEXT, LIMIT, SEED, render, report, template
 from thinking_scan import scan
 
 
-def study(alias, model, data, out, deadline, kv):
+def study(alias, model, data, out, deadline, kv, *, layers=99, seconds=900, profile="llama-b13171"):
+    model = model_files(model)[0]
     fmt, sha = template(model)
     print(_core.calibrate(False), _core.calibrate(True), flush=True)
-    engine = LlamaCpp(model, context=CONTEXT, kv=kv)
+    engine = LlamaCpp(model, context=CONTEXT, kv=kv, gpu_layers=layers, profile=profile)
+    catalog = json.loads(
+        (Path(__file__).resolve().parents[1] / "benchmarks" / "models.json").read_text()
+    )
+    if engine.id["model_sha256"] != catalog[alias]["sha"]:
+        raise ValueError("unrecognized model content")
     (out / "profile.json").write_text(json.dumps(engine.id, indent=2))
     print("model", alias, engine.stats(), flush=True)
     task = "he129"
@@ -70,7 +77,7 @@ def study(alias, model, data, out, deadline, kv):
     (out / "radius.json").write_text(json.dumps(compact, indent=2))
     if not compact["token"]["upper_exact"]:
         raise RuntimeError("no anchor change in domain")
-    budget = min(900, int(deadline - time.time() - 180))
+    budget = min(seconds, int(deadline - time.time() - 180))
     if budget <= 0:
         return
     row = trial(
@@ -112,8 +119,24 @@ if __name__ == "__main__":
     p.add_argument("out", type=Path)
     p.add_argument("--until", type=int, required=True)
     p.add_argument("--kv", default="q4_0")
+    p.add_argument("--layers", type=int, default=99)
+    p.add_argument("--seconds", type=int, default=900)
+    p.add_argument("--profile", default="llama-b13171")
     args = p.parse_args()
+    spec = json.loads(
+        (Path(__file__).resolve().parents[1] / "benchmarks" / "models.json").read_text()
+    )[args.alias]
+    if spec.get("status") == "historical":
+        p.error("retired model is not included in new studies")
     args.out.mkdir(exist_ok=False, parents=True)
     study(
-        args.alias, args.models / (args.alias + ".gguf"), args.data, args.out, args.until, args.kv
+        args.alias,
+        args.models / (args.alias if "shards" in spec else args.alias + ".gguf"),
+        args.data,
+        args.out,
+        args.until,
+        args.kv,
+        layers=args.layers,
+        seconds=args.seconds,
+        profile=args.profile,
     )

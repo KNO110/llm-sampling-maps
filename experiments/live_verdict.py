@@ -17,6 +17,7 @@ from pathlib import Path
 
 from sampling_maps import Domain, FinalChecker, LlamaCpp, MapBuilder, _core
 from sampling_maps.storage import canonical, require, sha
+from sampling_maps.thinking import thinking_opened
 
 TASK = "he129"
 
@@ -129,7 +130,7 @@ def search(args):
     try:
         fmt, template_hash = template(args.model)
         prompt, _ = render(fmt, TASK, args.datasets, True)
-        checker = FinalChecker(judge, enabled=True, opened=prompt.endswith("<think>\n"))
+        checker = FinalChecker(judge, enabled=True, opened=thinking_opened(prompt))
         stamp = time.perf_counter()
         _core.calibrate(False)
         _core.calibrate(True)

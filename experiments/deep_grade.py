@@ -215,7 +215,7 @@ def baselines(root, evaluator, output):
 def maps(root, evaluator, out):
     out.mkdir(exist_ok=True, parents=True)
     for file in sorted(root.glob("*.lsmap")):
-        if file.name.startswith("qwen17-"):
+        if file.name.startswith(("qwen17-", "qwen30moe-")):
             continue
         dest = out / (file.stem + ".json")
         if dest.exists():

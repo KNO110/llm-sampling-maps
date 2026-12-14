@@ -66,45 +66,58 @@ def fetch(kind, keys, output, range_mib=0):
     output.mkdir(exist_ok=True, parents=True)
     for key in keys:
         v = table[key]
-        is_model = kind == "models"
-        filename = v["name"] if is_model else v["file"]
-        revision = v["rev"] if is_model else v["revision"]
-        expected = v["sha"] if is_model else v["sha256"]
-        prefix = "" if is_model else "datasets/"
-        path = output / (key + (".gguf" if is_model else Path(filename).suffix))
+        if "shards" in v:
+            target = output / key
+            target.mkdir(exist_ok=True, parents=True)
+            for shard in v["shards"]:
+                file = Path(shard["name"]).name
+                fetch_one(kind, {**v, **shard}, target / file, range_mib)
+        else:
+            suffix = ".gguf" if kind == "models" else Path(v["file"]).suffix
+            fetch_one(kind, v, output / (key + suffix), range_mib)
+
+
+def fetch_one(kind, v, path, range_mib):
+    output = path.parent
+    key = path.stem
+    is_model = kind == "models"
+    filename = v["name"] if is_model else v["file"]
+    revision = v["rev"] if is_model else v["revision"]
+    expected = v["sha"] if is_model else v["sha256"]
+    prefix = "" if is_model else "datasets/"
+    if path.exists():
+        if digest(path) != expected:
+            raise ValueError(f"{path} exists with different contents")
+        print("verified", path)
+        return
+    url = f"https://huggingface.co/{prefix}{v['repo']}/resolve/{revision}/{urllib.parse.quote(filename)}"
+    if range_mib and is_model:
+        if not 1 <= range_mib <= 128:
+            raise ValueError("range size must be 1..128 MiB")
+        tmp = fetch_ranges(url, path, v["size"], range_mib << 20)
+        if digest(tmp) != expected:
+            raise ValueError(f"{tmp.name} does not match the manifest")
         if path.exists():
-            if digest(path) != expected:
-                raise ValueError(f"{path} exists with different contents")
-            print("verified", path)
-            continue
-        url = f"https://huggingface.co/{prefix}{v['repo']}/resolve/{revision}/{urllib.parse.quote(filename)}"
-        if range_mib and is_model:
-            if not 1 <= range_mib <= 128:
-                raise ValueError("range size must be 1..128 MiB")
-            tmp = fetch_ranges(url, path, v["size"], range_mib << 20)
-            if digest(tmp) != expected:
-                raise ValueError(f"{tmp.name} does not match the manifest")
-            if path.exists():
-                raise FileExistsError(path)
-            tmp.rename(path)
-            continue
-        with tempfile.NamedTemporaryFile(dir=output, delete=False) as f:
-            tmp = Path(f.name)
-            try:
-                with urllib.request.urlopen(url, timeout=90) as stream:
-                    for part in iter(lambda: stream.read(4 << 20), b""):
-                        f.write(part)
-            except BaseException:
-                f.close()
-                tmp.unlink(missing_ok=True)
-                raise
+            raise FileExistsError(path)
+        tmp.rename(path)
+        return
+    with tempfile.NamedTemporaryFile(dir=output, delete=False) as f:
+        tmp = Path(f.name)
         try:
-            if digest(tmp) != expected:
-                raise ValueError(f"{filename} digest does not match the manifest")
-            tmp.replace(path)
-        finally:
+            with urllib.request.urlopen(url, timeout=90) as stream:
+                for part in iter(lambda: stream.read(4 << 20), b""):
+                    f.write(part)
+        except BaseException:
+            f.close()
             tmp.unlink(missing_ok=True)
-        print("saved", key, v["repo"], v["license"], flush=True)
+            raise
+    try:
+        if digest(tmp) != expected:
+            raise ValueError(f"{filename} digest does not match the manifest")
+        tmp.replace(path)
+    finally:
+        tmp.unlink(missing_ok=True)
+    print("saved", key, v["repo"], v["license"], flush=True)
 
 
 if __name__ == "__main__":

@@ -10,9 +10,9 @@ import time
 from pathlib import Path
 
 import pyarrow.parquet as pq
-from jinja2.sandbox import ImmutableSandboxedEnvironment
 from sampling_maps import LlamaCpp
 from sampling_maps.backends import file_hash
+from sampling_maps.thinking import template_environment, thinking_opened
 
 CENTER = (0.6, 0.95, 0.0)
 SEED = 42
@@ -44,7 +44,7 @@ def content(task, data):
     raise KeyError(task)
 
 
-def template(path):
+def template_source(path):
     with path.open("rb") as f:
         raw = f.read(20000000)
     i = raw.index(b"tokenizer.chat_template") + len(b"tokenizer.chat_template")
@@ -52,9 +52,14 @@ def template(path):
     if kind != 8 or n > 100000:
         raise ValueError("missing string template")
     src = raw[i + 12 : i + 12 + n]
-    return ImmutableSandboxedEnvironment().from_string(src.decode()), hashlib.sha256(
-        src
-    ).hexdigest()
+    if len(src) != n:
+        raise ValueError("truncated chat template")
+    return src.decode("utf8")
+
+
+def template(path):
+    src = template_source(path)
+    return template_environment(src), hashlib.sha256(src.encode()).hexdigest()
 
 
 def render(fmt, task, data, thinking=True):
@@ -65,15 +70,17 @@ def render(fmt, task, data, thinking=True):
         add_generation_prompt=True,
         enable_thinking=thinking,
     )
-    if not result.endswith(
-        ("<think>\n", "<|im_start|>assistant\n") if thinking else "</think>\n\n"
+    if not (
+        result.rstrip().endswith(("<think>", "<|im_start|>assistant"))
+        if thinking
+        else result.rstrip().endswith("</think>")
     ):
         raise ValueError("unexpected template suffix")
     return result, answer
 
 
 def split_text(prompt, text):
-    if prompt.endswith("<think>\n") or text.lstrip().startswith("<think>"):
+    if thinking_opened(prompt) or text.lstrip().startswith("<think>"):
         if "</think>" not in text:
             return False, None
         return True, text.split("</think>", 1)[1].strip()

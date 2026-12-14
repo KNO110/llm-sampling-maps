@@ -14,6 +14,7 @@ from pathlib import Path
 from sampling_maps import Checker, Domain, LlamaCpp, MapBuilder, _core
 from sampling_maps.backends import file_hash
 from sampling_maps.domain import Metric
+from sampling_maps.thinking import thinking_opened
 from thinking import CENTER, CONTEXT, TASKS, render, report, split_text, template
 
 
@@ -160,7 +161,7 @@ def trial(
         )
     elapsed = time.perf_counter() - t
     m.metadata["thinking"] = ref["enabled"]
-    m.metadata["thinking_opened"] = prompt.endswith("<think>\n")
+    m.metadata["thinking_opened"] = thinking_opened(prompt)
     m.metadata["template_sha256"] = ref["template"]
     m.metadata["example"] = {"alias": alias, "task": task}
     result = analyze(engine, m, prompt, target, ref)

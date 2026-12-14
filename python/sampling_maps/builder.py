@@ -18,6 +18,7 @@ from .frontier import encode
 from .map import SamplingMap
 from .numerics import certificates_for
 from .storage import canonical, require, sha
+from .thinking import thinking_opened
 
 
 class Scheduler:
@@ -230,7 +231,7 @@ class MapBuilder:
         certificates = certificates_for(self.domain)
         identity = {
             "thinking": self.thinking,
-            "thinking_opened": prompt.endswith("<think>\n"),
+            "thinking_opened": thinking_opened(prompt),
             "certificates": certificates,
             "mode": self.mode,
             "profile": profile,

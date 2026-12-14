@@ -28,7 +28,7 @@ def collection(out, name, paths, groups=None):
 
 def graded(root):
     for p in sorted(root.glob("*.lsmap")):
-        if p.name.startswith("qwen17-"):
+        if p.name.startswith(("qwen17-", "qwen30moe-")):
             continue
         if p.stem.endswith(("-window", "-points", "-numeric", "-radius")):
             continue
@@ -52,7 +52,7 @@ def main():
     ]:
         sources = []
         for path in sorted((root / folder).glob("*.lsmap")):
-            if path.name.startswith("qwen17-"):
+            if path.name.startswith(("qwen17-", "qwen30moe-")):
                 continue
             replacement = root / "recovercheck" / path.name
             sources.append(replacement if replacement.exists() else path)
@@ -76,6 +76,7 @@ def main():
         ("maxlength", "10-extended"),
         ("arch", "11-architectures"),
         ("holdout", "12-code-holdout"),
+        ("q4holdout", "12-qwen4-code"),
         ("live", "13-live-search"),
         ("temperatures", "14-temperatures"),
         ("replayplain", "15-projected"),
@@ -98,6 +99,9 @@ def main():
     archive = args.out / "archive"
     archive.mkdir(exist_ok=True)
     collection(archive, "weights", sorted((root / "quantdev").glob("qwen17-*.lsmap")))
+    collection(
+        archive, "retired-moe", sorted((args.runs / "graded" / "arch").glob("qwen30moe-*.lsmap"))
+    )
     for folder in ("thermal", "longgrid"):
         collection(archive, folder, (p for p in history if p.parent.name == folder))
 
@@ -107,7 +111,8 @@ def library(out, groups):
         "09-progressive": "Joint change",
         "09-complete-windows": "Complete window",
         "13-live-search": "Verdict search",
-        "12-code-holdout": "Programming study",
+        "12-code-holdout": "Nanbeige programming",
+        "12-qwen4-code": "Qwen4 programming",
         "07-thinking-grid": "Thinking grids",
         "08-plain-grid": "Standard grids",
         "10-extended": "Extended context",
