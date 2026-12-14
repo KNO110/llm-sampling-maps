@@ -1,0 +1,153 @@
+"""Transactional persistence of the prefix tree and active partition."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import sqlite3
+import struct
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+from .storage import canonical, parse, require, sha
+
+BOX = struct.Struct("<6I")
+
+
+@dataclass
+class Node:
+    id: int
+    parent: int
+    prefix: tuple
+    regions: list
+    answer: dict | None = None
+
+    def record(self):
+        token = self.prefix[-1] if self.prefix else -1
+        data = b"".join(BOX.pack(*b) for b in self.regions)
+        answer = canonical(self.answer) if self.answer is not None else b""
+        digest = checksum(self.id, self.parent, token, len(self.prefix), data, answer)
+        return self.id, self.parent, token, len(self.prefix), data, answer, digest
+
+
+def checksum(i, parent, token, depth, areas, answer):
+    h = hashlib.sha256(struct.pack("<qqiqQ", i, parent, token, depth, len(areas)))
+    h.update(areas)
+    h.update(answer)
+    return h.digest()
+
+
+class CheckpointStore:
+    """One writer holds an immediate SQLite transaction between commits."""
+
+    def __init__(self, path, manifest, resume):
+        self.path = Path(path)
+        self.manifest = manifest
+        manifest_path = self.path / "manifest.json"
+        if not resume:
+            self.path.mkdir(parents=True, exist_ok=False)
+            with manifest_path.open("xb") as f:
+                f.write(canonical(manifest))
+                f.flush()
+                os.fsync(f.fileno())
+        else:
+            require(
+                canonical(self.read_manifest(path)) == canonical(manifest),
+                "checkpoint profile, task, sampler or domain differs",
+            )
+        database = self.path / "tree.sqlite3"
+        if resume:
+            require(database.is_file(), "missing checkpoint database")
+        self.conn = sqlite3.connect(database, timeout=0, isolation_level=None)
+        try:
+            self.conn.execute("PRAGMA trusted_schema=OFF")
+            self.conn.execute("PRAGMA synchronous=FULL")
+            self.conn.execute("PRAGMA journal_mode=WAL")
+            self.conn.execute("BEGIN IMMEDIATE")
+            if not resume:
+                self.conn.execute(
+                    "CREATE TABLE nodes (id INTEGER PRIMARY KEY,parent INTEGER,token INTEGER,depth INTEGER,regions BLOB,answer BLOB,digest BLOB)"
+                )
+                self.conn.execute(
+                    "CREATE TABLE state (id INTEGER PRIMARY KEY,data BLOB,digest TEXT)"
+                )
+            self.saved = time.monotonic()
+            self.last_nodes = 0
+        except BaseException:
+            self.conn.close()
+            raise
+
+    @staticmethod
+    def read_manifest(path):
+        return json.loads((Path(path) / "manifest.json").read_text(encoding="utf8"))
+
+    def close(self):
+        self.conn.close()
+
+    def due(self, n):
+        return n - self.last_nodes >= 1000 or time.monotonic() - self.saved >= 30
+
+    def save(self, changed, stats, last_id):
+        data = canonical(
+            {"stats": stats, "last_id": last_id, "manifest": sha(canonical(self.manifest))}
+        )
+        self.conn.executemany(
+            "INSERT OR REPLACE INTO nodes VALUES(?,?,?,?,?,?,?)",
+            (n.record() for n in changed.values()),
+        )
+        self.conn.execute("INSERT OR REPLACE INTO state VALUES(1,?,?)", (data, sha(data)))
+        self.conn.execute("COMMIT")
+        self.conn.execute("BEGIN IMMEDIATE")
+        changed.clear()
+        self.saved = time.monotonic()
+        self.last_nodes = stats["nodes"]
+
+    def load(self):
+        require(self.conn.execute("PRAGMA quick_check").fetchone() == ("ok",), "damaged database")
+        row = self.conn.execute("SELECT data,digest FROM state WHERE id=1").fetchone()
+        require(row and sha(row[0]) == row[1], "damaged checkpoint state")
+        record = parse(row[0])
+        require(record["manifest"] == sha(canonical(self.manifest)), "damaged manifest")
+        parents = []
+        active = []
+        for i, parent, token, depth, areas, a, digest in self.conn.execute(
+            "SELECT * FROM nodes ORDER BY id"
+        ):
+            require(
+                i == len(parents) and digest == checksum(i, parent, token, depth, areas, a),
+                "damaged checkpoint node",
+            )
+            if i:
+                require(
+                    0 <= parent < i and parents[parent][2] + 1 == depth and token >= 0,
+                    "invalid prefix",
+                )
+            else:
+                require((parent, token, depth) == (-1, -1, 0), "invalid root")
+            parents.append((parent, token, depth))
+            if not areas:
+                require(not a, "terminal node missing regions")
+                continue
+            prefix = []
+            j = i
+            while j:
+                j, token, _ = parents[j]
+                prefix.append(token)
+            active.append(
+                Node(
+                    i,
+                    parent,
+                    tuple(reversed(prefix)),
+                    list(BOX.iter_unpack(areas)),
+                    parse(a) if a else None,
+                )
+            )
+        stats = record["stats"]
+        require(
+            record["last_id"] + 1 == len(parents) and len(active) + stats["nodes"] == len(parents),
+            "inconsistent prefix counts",
+        )
+        self.last_nodes = stats["nodes"]
+        return active, stats, record["last_id"]

@@ -1,0 +1,126 @@
+import { test, expect, type Page } from "@playwright/test";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { mkdirSync } from "node:fs";
+const url = pathToFileURL(resolve("dist/index.html")).href;
+const shots = resolve("../output/playwright");
+mkdirSync(shots, { recursive: true });
+async function ready(page: Page) {
+  page.on("pageerror", (error) => console.error(error.message));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") console.error(msg.text().slice(0, 320));
+  });
+  await page.context().setOffline(true);
+  await page.goto(url);
+  await page.getByText("Reading map…").waitFor({ state: "hidden" });
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Inspector" })).toBeAttached();
+}
+test("standalone viewer works offline at desktop and mobile widths", async ({
+  page,
+}) => {
+  await ready(page);
+  await expect(page.getByTestId("volume").locator("canvas")).toBeVisible();
+  await expect(page.getByText("5.38%").first()).toBeVisible();
+  await expect(page.getByText("8.52%").first()).toBeVisible();
+  for (const [width, height] of [
+    [1440, 900],
+    [1280, 720],
+    [1024, 768],
+    [820, 1180],
+    [768, 1024],
+    [390, 844],
+    [320, 640],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(170);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    await page.screenshot({ path: resolve(shots, width + ".png") });
+  }
+});
+
+test("exact point, camera, cut planes, slices, bounds and comparison", async ({
+  page,
+}) => {
+  const external: string[] = [];
+  page.on("request", (r) => {
+    if (/^https?:/.test(r.url())) external.push(r.url());
+  });
+  await ready(page);
+  await expect(page.getByText("540", { exact: true }).first()).toBeVisible();
+  await page.getByRole("button", { name: /Verdict 8.52%/ }).click();
+  await expect(page.locator(".response").first()).toHaveText("126");
+  await expect(page.locator(".badge").first()).toHaveText("pass");
+  await page.getByText("Exact region bounds").click();
+  await page.getByRole("button", { name: "Token IDs" }).click();
+  await expect(page.locator(".response").first()).toContainText(" ");
+  await page.getByTitle("Reset parameters and camera").click();
+  await page.getByRole("textbox", { name: "Temperature" }).fill("2");
+  await page.getByRole("textbox", { name: "Temperature" }).press("Enter");
+  await expect(page.getByText("Outside the recorded values")).toBeVisible();
+  await page.getByRole("textbox", { name: "Temperature" }).fill("0.8");
+  await page.getByRole("textbox", { name: "Temperature" }).press("Enter");
+  await page.getByLabel("Axis scale").selectOption("ordinal");
+  await page.getByLabel("Projection").selectOption("perspective");
+  await page.getByRole("button", { name: "Clip", exact: true }).first().click();
+  await page.getByRole("button", { name: "Isolate" }).click();
+  await page.getByRole("button", { name: "Show all" }).click();
+  await page.getByTitle("Reset parameters and camera").click();
+  await page.getByRole("button", { name: "2D", exact: true }).click();
+  for (const a of ["0", "1", "2"]) {
+    await page.getByLabel("Slice axis").selectOption(a);
+    await page.locator("canvas.slice").click({ position: { x: 200, y: 150 } });
+  }
+  await page.screenshot({ path: resolve(shots, "slice.png") });
+  await page.getByRole("button", { name: "1D", exact: true }).click();
+  await page.getByLabel("Slice axis").selectOption("0");
+  await page.locator(".interval-scroll button").first().click();
+  await page.screenshot({ path: resolve(shots, "intervals.png") });
+  await page.getByRole("button", { name: "3D", exact: true }).click();
+  await page
+    .getByLabel("Select comparison file")
+    .setInputFiles(resolve("../examples/ratio-42.lsmap"));
+  await expect(page.locator(".versus")).toContainText("ratio-42.lsmap");
+  await page.getByTitle("Remove comparison").click();
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Open map" }).click();
+  await (await chooser).setFiles(resolve("../examples/ratio-42.lsmap"));
+  await expect(page.locator(".filename span")).toHaveText("ratio-42.lsmap");
+  await page.getByRole("textbox", { name: "Search answers" }).fill("126");
+  await page.locator(".answers button").first().click();
+  await expect(page.locator(".badge").first()).toHaveText("pass");
+  await page
+    .getByLabel("Select map file")
+    .setInputFiles({
+      name: "broken.lsmap",
+      mimeType: "application/octet-stream",
+      buffer: Buffer.from("invalid"),
+    });
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.locator(".filename span")).toHaveText("ratio-42.lsmap");
+  expect(external).toEqual([]);
+});
+
+test("software slice fallback without WebGL", async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (
+      this: HTMLCanvasElement,
+      type: string,
+      options: unknown,
+    ) {
+      if (type.startsWith("webgl")) return null;
+      return original.call(this, type, options);
+    } as typeof original;
+  });
+  await ready(page);
+  await expect(page.locator("canvas.slice")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "3D", exact: true }),
+  ).toBeDisabled();
+  await page.locator("canvas.slice").click();
+  await expect(page.locator(".response").first()).toBeVisible();
+});

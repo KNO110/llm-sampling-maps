@@ -4,6 +4,7 @@
 /build*/
 /dist/
 /out/
+/output/
 /runs/
 *.egg-info/
 __pycache__/
@@ -22,6 +23,7 @@ __pycache__/
 *.bin
 *.lsmwork/
 *.lsmap
+!examples/ratio-*.lsmap
 *.sqlite*
 *.log
 node_modules/

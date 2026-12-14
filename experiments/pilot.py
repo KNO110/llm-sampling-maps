@@ -112,7 +112,6 @@ def main():
     queue = [("dense", 11, 16, 4096, False)]
     queue.extend(("dense", i, 16, 4096, False) for i in range(32) if i != 11)
     queue.extend(("long", i, 64, 6000, False) for i in range(4))
-    queue.extend(("long", i, 2048, 2048, True) for i in range(4))
     with args.output.open("x") as f:
         for group, i, limit, cap, one in queue:
             row = trial(engine, solver, d, requests[group, i], cap, limit, one)
@@ -129,6 +128,14 @@ def main():
             )
             if row["checks"] != row["token_match"] or row["checks"] != row["head_match"]:
                 raise RuntimeError("native control mismatch")
+        del engine
+        engine = LlamaCpp(args.model, context=6144)
+        for i in range(4):
+            row = trial(engine, solver, d, requests["long", i], 2048, 2048, True)
+            row["context"] = 6144
+            print(json.dumps(row), file=f, flush=True)
+            if row["checks"] != 1 or row["token_match"] != 1 or row["head_match"] != 1:
+                raise RuntimeError("long native control mismatch")
 
 
 if __name__ == "__main__":

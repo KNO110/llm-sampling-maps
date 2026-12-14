@@ -181,6 +181,10 @@ struct Work {
         return -1;
     }
     void classify(U a, U b, const Lengths& candidates) {
+        if (dom.axes[0].size <= 64 && b > a + 1) {
+            for (U i = a; i < b; ++i) classify(i, i + 1, candidates);
+            return;
+        }
         Lengths active;
         for (auto n : candidates)
             if (layers[n].intersects(a, b))

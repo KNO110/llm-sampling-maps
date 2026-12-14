@@ -1,10 +1,11 @@
 #include "sampling_maps/index.hpp"
+#include "sampling_maps/coordinates.hpp"
 #include <algorithm>
 #include <numeric>
 namespace lsm {
 static bool touches(const Box& a, const Box& b) {
     for (int d = 0; d < 3; d++)
-        if (a.hi[d] <= b.lo[d] || b.hi[d] <= a.lo[d])
+        if (!intersects_axis(a.lo[d], a.hi[d], b.lo[d], b.hi[d]))
             return false;
     return true;
 }

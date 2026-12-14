@@ -14,7 +14,7 @@ dependencies = ["zstandard>=0.23", "psutil>=5.9", "tomli>=2; python_version < '3
 
 [project.optional-dependencies]
 test = ["pytest>=8", "hypothesis>=6", "numpy>=1.26", "scipy>=1.12"]
-transformers = ["transformers>=4.51", "torch>=2.5", "safetensors>=0.5"]
+transformers = ["transformers>=4.57.6,<5", "torch>=2.8", "safetensors>=0.5"]
 
 [project.scripts]
 lsm = "sampling_maps.cli:main"
@@ -22,7 +22,8 @@ lsm = "sampling_maps.cli:main"
 [tool.scikit-build]
 wheel.packages = ["python/sampling_maps"]
 build-dir = "build/{wheel_tag}"
-sdist.exclude = [".local", "out", "runs", "viewer/node_modules", "viewer/dist"]
+sdist.exclude = [".local", "out", "runs", "viewer/node_modules", "viewer/dist", "output", "build-win", "build", "dist"]
+wheel.license-files = ["LICENSE", "THIRD_PARTY.md", "licenses/pybind11.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

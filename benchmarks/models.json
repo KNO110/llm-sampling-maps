@@ -54,5 +54,29 @@
     "name": "Mistral-7B-Instruct-v0.3-Q4_K_M.gguf",
     "size": 4372812000,
     "sha": "1270d22c0fbb3d092fb725d4d96c457b7b687a5f5a715abe1e818da303e562b6"
+  },
+  "nanbeigeq6": {
+    "repo": "Nanbeige/Nanbeige4.3-3B-GGUF",
+    "rev": "fe50591c889c2beeb957f0bc39a9bec23783846f",
+    "license": "apache-2.0",
+    "name": "Nanbeige4.3-3B-Q6_K.gguf",
+    "size": 3722832480,
+    "sha": "5d89fb9600b8ffa82a5291f13b5f1f7f6a3ff38d1c6158668621fbbff4bfca1c"
+  },
+  "nanbeigeq8": {
+    "repo": "Nanbeige/Nanbeige4.3-3B-GGUF",
+    "rev": "fe50591c889c2beeb957f0bc39a9bec23783846f",
+    "license": "apache-2.0",
+    "name": "Nanbeige4.3-3B-Q8_0.gguf",
+    "size": 4434786912,
+    "sha": "ce7e36fe9782fbe45d960d3dcca0fce46026b7cffdc7c209ddb8b10b75aad097"
+  },
+  "nanbeigebf16": {
+    "repo": "Nanbeige/Nanbeige4.3-3B-GGUF",
+    "rev": "fe50591c889c2beeb957f0bc39a9bec23783846f",
+    "license": "apache-2.0",
+    "name": "Nanbeige4.3-3B-BF16.gguf",
+    "size": 8343845472,
+    "sha": "dabbb25b4fb947d991e4a2071fe89216ac7784f0bd6f4058ea75ca8874db350b"
   }
 }

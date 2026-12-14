@@ -1,4 +1,5 @@
 #include "sampling_maps/core.hpp"
+#include "sampling_maps/coordinates.hpp"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -100,7 +101,7 @@ Count Box::volume() const {
 }
 bool Box::contains(const Point& pt) const {
     for (int d = 0; d < 3; d++)
-        if (pt[d] < lo[d] || pt[d] >= hi[d])
+        if (!contains_axis(lo[d], hi[d], pt[d]))
             return false;
     return true;
 }

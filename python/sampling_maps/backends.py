@@ -89,6 +89,7 @@ class Synthetic(ModelBackend):
 
     rng = "libstdc++"
     batch_capacity = 64
+    batch_invariant = True
     vocab = ("Paris", "Lyon", "Rome", "Berlin", "Madrid", "Lisbon", "Vienna", "Athens")
 
     def __init__(self, length=3):

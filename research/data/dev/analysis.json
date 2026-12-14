@@ -1,0 +1,218 @@
+{
+  "rows": 80,
+  "complete": 80,
+  "tasks": 8,
+  "checks": 466,
+  "mismatch": 0,
+  "transfer": {
+    "token": {
+      "n": 0,
+      "unchanged": 0
+    },
+    "verdict": {
+      "n": 0,
+      "unchanged": 0
+    }
+  },
+  "methods": {
+    "build": {
+      "seconds": 40.49728567089187,
+      "nodes": 15365,
+      "build_time_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "replayed": 0,
+      "latency_s": [
+        0.04631257978908252,
+        0.299872358009452,
+        1.2290039230050762
+      ]
+    },
+    "search": {
+      "seconds": 112.60986189698451,
+      "nodes": 15280,
+      "build_time_ratio": [
+        0.35962468107756657,
+        0.33442793420180683,
+        0.40494070508581914
+      ],
+      "replayed": 37595.0,
+      "latency_s": [
+        0.05209049429977313,
+        0.46879057098703925,
+        3.5606109034852165
+      ]
+    },
+    "stability": {
+      "seconds": 6.079746333067305,
+      "nodes": 810,
+      "build_time_ratio": [
+        6.661015682616564,
+        5.044967469592667,
+        8.552748887602275
+      ],
+      "replayed": 0,
+      "latency_s": [
+        0.034268320896080694,
+        0.05784690698783379,
+        0.13962141879601409
+      ]
+    }
+  },
+  "probes": {
+    "grid_27_token": {
+      "unchanged": 6,
+      "miss": 0,
+      "over": 74,
+      "equal": 0
+    },
+    "grid_27_verdict": {
+      "unchanged": 78,
+      "miss": 2,
+      "over": 0,
+      "equal": 0
+    },
+    "random_27_token": {
+      "unchanged": 6,
+      "miss": 6,
+      "over": 68,
+      "equal": 0
+    },
+    "random_27_verdict": {
+      "unchanged": 78,
+      "miss": 1,
+      "over": 1,
+      "equal": 0
+    },
+    "sobol_27_token": {
+      "unchanged": 6,
+      "miss": 5,
+      "over": 69,
+      "equal": 0
+    },
+    "sobol_27_verdict": {
+      "unchanged": 78,
+      "miss": 2,
+      "over": 0,
+      "equal": 0
+    },
+    "adaptive_27_token": {
+      "unchanged": 6,
+      "miss": 5,
+      "over": 68,
+      "equal": 1
+    },
+    "adaptive_27_verdict": {
+      "unchanged": 78,
+      "miss": 2,
+      "over": 0,
+      "equal": 0
+    },
+    "grid_125_token": {
+      "unchanged": 6,
+      "miss": 0,
+      "over": 74,
+      "equal": 0
+    },
+    "grid_125_verdict": {
+      "unchanged": 78,
+      "miss": 2,
+      "over": 0,
+      "equal": 0
+    },
+    "random_125_token": {
+      "unchanged": 6,
+      "miss": 1,
+      "over": 73,
+      "equal": 0
+    },
+    "random_125_verdict": {
+      "unchanged": 78,
+      "miss": 0,
+      "over": 2,
+      "equal": 0
+    },
+    "sobol_125_token": {
+      "unchanged": 6,
+      "miss": 1,
+      "over": 73,
+      "equal": 0
+    },
+    "sobol_125_verdict": {
+      "unchanged": 78,
+      "miss": 0,
+      "over": 2,
+      "equal": 0
+    },
+    "adaptive_125_token": {
+      "unchanged": 6,
+      "miss": 1,
+      "over": 60,
+      "equal": 13
+    },
+    "adaptive_125_verdict": {
+      "unchanged": 78,
+      "miss": 0,
+      "over": 2,
+      "equal": 0
+    },
+    "grid_729_token": {
+      "unchanged": 6,
+      "miss": 0,
+      "over": 74,
+      "equal": 0
+    },
+    "grid_729_verdict": {
+      "unchanged": 78,
+      "miss": 2,
+      "over": 0,
+      "equal": 0
+    },
+    "random_729_token": {
+      "unchanged": 6,
+      "miss": 1,
+      "over": 73,
+      "equal": 0
+    },
+    "random_729_verdict": {
+      "unchanged": 78,
+      "miss": 0,
+      "over": 2,
+      "equal": 0
+    },
+    "sobol_729_token": {
+      "unchanged": 6,
+      "miss": 1,
+      "over": 73,
+      "equal": 0
+    },
+    "sobol_729_verdict": {
+      "unchanged": 78,
+      "miss": 0,
+      "over": 2,
+      "equal": 0
+    },
+    "adaptive_729_token": {
+      "unchanged": 6,
+      "miss": 1,
+      "over": 55,
+      "equal": 18
+    },
+    "adaptive_729_verdict": {
+      "unchanged": 78,
+      "miss": 0,
+      "over": 2,
+      "equal": 0
+    }
+  },
+  "lookup_median_ns": {
+    "1": 6600.0,
+    "10": 49450.0,
+    "100": 494250.0,
+    "1000": 4974750.0,
+    "10000": 50041250.0
+  },
+  "open_median_s": 0.009825299999647541
+}

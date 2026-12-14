@@ -1,0 +1,231 @@
+import {
+  type MapData,
+  type Point,
+  dims,
+  edge,
+  pointIn,
+  firstDifference,
+  labelOf,
+} from "./data";
+
+export const modes = [
+  "Answers",
+  "Correctness",
+  "Stability",
+  "First divergence",
+  "Length",
+  "Termination",
+  "Coverage",
+  "Comparison",
+] as const;
+export type Mode = (typeof modes)[number];
+export const palette = [
+  "#3379dd",
+  "#1db4a0",
+  "#f1a643",
+  "#e86b56",
+  "#63bfdc",
+  "#447e8f",
+  "#a6c45f",
+  "#c9749a",
+  "#3a9dce",
+  "#d68640",
+  "#62c493",
+  "#3a5fac",
+];
+export const grey = "#b4c0cd";
+const muted = "#e1e6ee";
+export const valid = "#159d85",
+  bad = "#df7259",
+  focus = "#2b72dc";
+export const id = (label: number) =>
+  label ? "#" + String(label).padStart(3, "0") : "Unknown";
+export function colorTable(
+  map: MapData,
+  mode: Mode,
+  selected: number,
+  ordered: number[],
+) {
+  const ref = map.answers[selected - 1];
+  const maxLen = map.answers.reduce((n, a) => Math.max(n, a.ids.length), 1);
+  const ranks = new Map(ordered.map((n, i) => [n, i]));
+  return [
+    grey,
+    ...map.answers.map((a, i) => {
+      const seq = i + 1;
+      switch (mode) {
+        case "Correctness":
+          return a.verdict === "pass"
+            ? valid
+            : a.verdict === "fail"
+              ? bad
+              : grey;
+        case "Stability":
+          return selected === seq ? focus : muted;
+        case "First divergence": {
+          if (!ref) return grey;
+          const pos = firstDifference(a, ref);
+          return pos < 0 ? valid : heat(pos / ref.ids.length);
+        }
+        case "Length":
+          return heat(a.ids.length / maxLen);
+        case "Termination":
+          return a.stop === "eog" ? valid : "#ec993b";
+        case "Coverage":
+          return focus;
+        default: {
+          const n = ranks.get(seq) ?? 0;
+          return n < palette.length
+            ? palette[n]
+            : `hsl(${(n * 137.508) % 360},54%,${47 + 10 * (n % 3)}%)`;
+        }
+      }
+    }),
+  ];
+}
+function heat(t: number) {
+  return `hsl(${194 + 31 * t},${68 + t * 13}%,${83 - t * 50}%)`;
+}
+export type Piece = {
+  low: Point;
+  high: Point;
+  row: number;
+  color: string;
+  label: number;
+};
+export type Plot = {
+  map: MapData;
+  q: Point;
+  selected: number;
+  colors: string[];
+  ordinal: boolean;
+  isolated: boolean;
+  clip: boolean[];
+  mode: Mode;
+  other?: MapData;
+};
+export function geometry(plot: Plot): Piece[] {
+  const { map, q, ordinal, clip, isolated, selected, colors, other, mode } =
+    plot;
+  const boxes: Piece[] = [];
+  for (let row = 0; row < map.n; row++) {
+    const base = 7 * row;
+    const label = map.rows[base + 6];
+    if (isolated && label !== selected) continue;
+    const low: Point = [0, 0, 0],
+      high: Point = [0, 0, 0];
+    for (const i of dims) {
+      low[i] = map.rows[base + 2 * i];
+      high[i] = Math.min(
+        map.rows[base + 2 * i + 1],
+        clip[i] ? q[i] + 1 : Infinity,
+      );
+    }
+    if (dims.some((i) => low[i] >= high[i])) continue;
+    let color = colors[label];
+    if (other && mode === "Comparison") {
+      // Split the overlay exactly where either map changes label.
+      const stack = [{ low, high }];
+      while (stack.length) {
+        const part = stack.pop()!;
+        const r = other.lookup(part.low) * 7;
+        const alt = other.rows[r + 6];
+        for (const i of dims) {
+          const cut = other.rows[r + i * 2 + 1];
+          if (cut >= part.high[i]) continue;
+          const lo = [...part.low] as Point,
+            hi = [...part.high] as Point;
+          lo[i] = cut;
+          part.high[i] = cut;
+          stack.push({ low: lo, high: hi });
+        }
+        color =
+          !label || !alt
+            ? grey
+            : firstDifference(map.answers[label - 1], other.answers[alt - 1]) <
+                0
+              ? valid
+              : bad;
+        boxes.push({ ...part, row, label, color });
+        if (boxes.length > 1000000)
+          throw new Error(
+            "Comparison exceeds one million fragments. Use a smaller map.",
+          );
+      }
+    } else boxes.push({ low, high, row, label, color });
+  }
+  return boxes;
+}
+
+export function displayBoxes(boxes: Piece[], map: MapData, ordinal: boolean) {
+  return boxes.map((b) => {
+    const low = dims.map((i) => edge(map.axes[i], b.low[i], ordinal)) as Point;
+    const high = dims.map((i) =>
+      edge(map.axes[i], b.high[i], ordinal),
+    ) as Point;
+    return { ...b, low, high };
+  });
+}
+export function labelWeights(map: MapData) {
+  const shares = Array<number>(map.answers.length + 1).fill(0);
+  const centers = Array<number>(shares.length).fill(-1);
+  const mass = Array<number>(shares.length).fill(-1);
+  for (let r = 0; r < map.n; r++) {
+    let w = 1;
+    for (const i of dims) {
+      const a = map.axes[i];
+      const o = r * 7 + 2 * i;
+      w *= edge(a, map.rows[o + 1], !!a.grid) - edge(a, map.rows[o], !!a.grid);
+    }
+    const l = map.rows[r * 7 + 6];
+    shares[l] += w;
+    if (w > mass[l]) {
+      centers[l] = r;
+      mass[l] = w;
+    }
+  }
+  const ordered = shares
+    .map((_, i) => i)
+    .filter((i) => i > 0)
+    .sort((a, b) => shares[b] - shares[a]);
+  return { ordered, shares, centers };
+}
+export function segments(map: MapData, axis: number, q: Point) {
+  const slices: { start: number; end: number; label: number; row: number }[] =
+    [];
+  for (let r = 0; r < map.n; r++) {
+    const k = 7 * r;
+    if (
+      !dims.every(
+        (i) =>
+          i === axis ||
+          (map.rows[k + i * 2] <= q[i] && map.rows[k + i * 2 + 1] > q[i]),
+      )
+    )
+      continue;
+    slices.push({
+      start: map.rows[k + axis * 2],
+      end: map.rows[k + axis * 2 + 1],
+      label: map.rows[k + 6],
+      row: r,
+    });
+  }
+  slices.sort((a, b) => a.start - b.start);
+  const out: typeof slices = [];
+  for (const s of slices) {
+    const last = out.at(-1);
+    if (last && last.end === s.start && last.label === s.label)
+      last.end = s.end;
+    else out.push(s);
+  }
+  return out;
+}
+export function locate(box: Piece, idx: Point, map: MapData): Point {
+  return pointIn(map.rows, box.row, idx);
+}
+export function samePoint(a: Point, b: Point) {
+  return a.every((v, i) => v === b[i]);
+}
+export function nearestLabel(map: MapData, q: Point) {
+  return labelOf(map, q);
+}
