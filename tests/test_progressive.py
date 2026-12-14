@@ -4,8 +4,39 @@ import itertools
 from fractions import Fraction
 
 import pytest
-from sampling_maps import Domain, MapBuilder, SamplingMap, Synthetic
+from sampling_maps import Checker, Domain, MapBuilder, SamplingMap, Synthetic
 from sampling_maps.domain import Metric, bits, value
+
+
+@pytest.mark.parametrize("seed", [42, 71, 137, 2027, 8191, 65537, 409013, 104729])
+def test_progressive_search_stops_on_a_certified_bound(tmp_path, seed):
+    domain = Domain(
+        [0.5, 0.6, 0.7, 0.9, 1, 1.25, 1.5], [0.9, 0.93, 0.95, 0.98, 1], [0, 0.01, 0.05, 0.1]
+    )
+    center = (0.6, 0.95, 0)
+    checker = Checker("contains", "Paris")
+    base = MapBuilder(Synthetic(7), domain, checker=checker).build("Task", seed=seed, anchor=center)
+    truth = base.stability(*center)["verdict"]
+    builder = MapBuilder(Synthetic(7), domain, checker=checker, strategy="progressive")
+    seen = {}
+    report = builder.search("Task", seed=seed, anchor=center, record_head=seen.setdefault)
+    assert report["verdict"]["status"] == truth["status"]
+    assert report["verdict"]["upper_exact"] == truth["upper_exact"]
+    assert report["summary"]["stats"]["execution_orders"] == ["progressive"]
+    assert len(seen) <= base.metadata["stats"]["nodes"]
+    if truth["upper_exact"]:
+        metric = Metric(domain, domain.index(*center))
+        radius = Fraction(truth["upper_exact"]) * metric.denominator
+        needed = set()
+        for b in base.regions:
+            if metric.lower(b) < radius:
+                ids = tuple(base.answers[b[-1] - 1]["ids"])
+                needed.update(ids[:i] for i in range(len(ids)))
+        assert needed.issubset(seen)
+    path = tmp_path / "work"
+    builder.search("Task", seed=seed, anchor=center, checkpoint=path, max_nodes=5)
+    builder.resume(path)
+    assert builder.last_report["verdict"] == report["verdict"]
 
 
 @pytest.mark.parametrize("seed", [42, 71, 65537])

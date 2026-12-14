@@ -14,6 +14,7 @@ from .analysis import Bounds, divergence
 from .backends import MissingPrefix, file_hash
 from .checkpoint import CheckpointStore, Node
 from .domain import Domain, Metric
+from .frontier import encode
 from .map import SamplingMap
 from .storage import canonical, require, sha
 
@@ -87,7 +88,7 @@ class MapBuilder:
         ):
             raise ValueError("strict mode requires one sequence per model evaluation")
         self.strategy = strategy or ("dfs" if mode == "strict" else "frontier")
-        self.search_strategy = "nearest" if strategy == "nearest" else "bounded_dfs"
+        self.search_strategy = strategy if strategy in ("nearest", "progressive") else "bounded_dfs"
         require(
             self.strategy
             in (
@@ -170,8 +171,8 @@ class MapBuilder:
             record_heads = CheckpointStore.read_manifest(checkpoint).get("record_heads", False)
         require(record_heads is None or type(record_heads) is bool, "record_heads must be boolean")
         require(
-            not record_heads or checkpoint and self.mode == "strict",
-            "record_heads requires a strict checkpoint",
+            not record_heads or checkpoint,
+            "record_heads requires a checkpoint",
         )
         require(type(top_k) is int and 1 <= top_k <= 128, "top-k outside [1,128]")
         require(type(max_tokens) is int and 1 <= max_tokens <= 1000000, "invalid generation limit")
@@ -421,9 +422,12 @@ class MapBuilder:
                                 heapq.heappop(scheduler.queue)
                                 stats["pruned"] = stats.get("pruned", 0) + 1
                                 continue
-                        elif scheduler.queue[0][0] >= best:
-                            reason = "nearest_bound"
-                            break
+                        else:
+                            key = scheduler.queue[0][0]
+                            lower = key[0] if scheduler.mode == "progressive" else key
+                            if lower >= best:
+                                reason = "nearest_bound"
+                                break
                     if identity["prefix_pruning"]:
                         candidate = scheduler.pending[scheduler.queue[0][1]]
                         stable = self.model.stable_text(candidate.prefix)
@@ -567,13 +571,20 @@ class MapBuilder:
             n = leaves[i]
             answers.append(n.answer)
             regions.extend((*r, len(answers)) for r in n.regions)
+        unknown = []
         for i in sorted(scheduler.pending):
+            start = len(regions)
             regions.extend((*r, 0) for r in scheduler.pending[i].regions)
+            if self.mode == "strict" and answers:
+                unknown.append((start, len(regions), scheduler.pending[i].prefix))
+        meta = {**identity, "stats": stats, "goal": goal, "anchor": task["anchor"]}
+        if unknown:
+            meta["frontier_lcp"] = encode(answers, unknown)
         result = SamplingMap(
             self.domain,
             answers,
             regions,
-            {**identity, "stats": stats, "goal": goal, "anchor": task["anchor"]},
+            meta,
         )
         self.last_map = result
         if goal != "build":

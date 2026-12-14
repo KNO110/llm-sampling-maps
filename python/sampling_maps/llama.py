@@ -107,7 +107,20 @@ class LlamaCpp(ModelBackend):
         vram_fraction=0.90,
         auto_batch=False,
         device_top_k=False,
+        snapshot_mib=0,
+        snapshot_verify=True,
+        snapshot_min_tokens=32,
     ):
+        if type(snapshot_mib) is not int or not 0 <= snapshot_mib <= 32768:
+            raise ValueError("snapshot_mib must be an integer from 0 to 32768")
+        if snapshot_mib and (parallel != 1 or device_top_k):
+            raise ValueError("snapshot mode needs a single sequence and host sampling")
+        if (
+            type(snapshot_verify) is not bool
+            or type(snapshot_min_tokens) is not int
+            or not 1 <= snapshot_min_tokens <= 1048576
+        ):
+            raise ValueError("invalid KV snapshot options")
         path = pathlib.Path(model).resolve(strict=True)
         library_dir = library_dir or os.environ.get("LSM_LLAMA_LIB")
         if os.name == "nt" and library_dir:
@@ -121,8 +134,7 @@ class LlamaCpp(ModelBackend):
         if REVISIONS.get(profile) != _llama.revision:
             raise ValueError(f"Adapter built for {_llama.revision}, incompatible profile {profile}")
         self.model_path = str(path)
-        self.experimental = bool(device_top_k)
-        self.batch_capacity = parallel
+        self.experimental = bool(device_top_k or snapshot_mib)
         self.add_special = add_special
         begin = time.perf_counter()
         self.id = {
@@ -168,6 +180,13 @@ class LlamaCpp(ModelBackend):
                     raise
                 parallel = max(1, parallel // 2)
         self.batch_capacity = parallel
+        if snapshot_mib:
+            self.engine.configure_snapshots(snapshot_mib, snapshot_verify, snapshot_min_tokens)
+            self.id.update(
+                snapshot_mib=snapshot_mib,
+                snapshot_verify=snapshot_verify,
+                snapshot_min_tokens=snapshot_min_tokens,
+            )
         self.id["parallel"] = parallel
         self.id["batch"] = 128 if parallel == 64 else 64
         self.id["libraries"] = library_digests()

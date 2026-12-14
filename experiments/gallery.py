@@ -71,6 +71,11 @@ def main():
         ("maxlength", "10-extended"),
         ("arch", "11-architectures"),
     ]:
+        if (
+            folder == "wide"
+            and (args.runs / "graded" / "wide-certified" / "nanbeige-he129.lsmap").is_file()
+        ):
+            folder = "wide-certified"
         collection(args.out, label, graded(args.runs / "graded" / folder))
     windows = sorted((args.runs / "graded" / "wide").glob("*-numeric.lsmap"))
     collection(args.out, "09-complete-windows", windows)

@@ -98,15 +98,21 @@ def test_cli_replay_and_profile(tmp_path):
 
 def test_no_implicit_logging(tmp_path):
     b = MapBuilder(Synthetic(), SMALL)
-    with pytest.raises(ValueError, match="strict checkpoint"):
+    with pytest.raises(ValueError, match="requires a checkpoint"):
         b.build("X", record_heads=True)
     b.build("Test", checkpoint=tmp_path / "source")
     with pytest.raises(ValueError, match="recorded heads"):
         replay(tmp_path / "source")
-    with pytest.raises(ValueError, match="strict checkpoint"):
-        MapBuilder(Synthetic(), SMALL, mode="fast").build(
-            "X", checkpoint=tmp_path / "fast", record_heads=True
-        )
+    MapBuilder(Synthetic(), SMALL, mode="fast").build(
+        "X", checkpoint=tmp_path / "fast", record_heads=True
+    )
+    with pytest.raises(ValueError, match="only strict heads"):
+        replay(tmp_path / "fast")
+    with (
+        pytest.raises(ValueError, match="only strict heads"),
+        ReusedHeads(Synthetic(), tmp_path / "fast"),
+    ):
+        raise AssertionError("fast audit must never be reused")
 
 
 class Stateful(Synthetic):

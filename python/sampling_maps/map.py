@@ -8,6 +8,7 @@ from fractions import Fraction
 from . import _core
 from .analysis import Bounds, divergence
 from .domain import NAMES, Domain, Metric, volume
+from .frontier import validate as validate_frontier
 from .storage import MapReader, canonical, require, write
 from .thinking import completion
 
@@ -55,6 +56,9 @@ class SamplingMap:
             if r[-1]:
                 used.add(r[-1])
         require(len(used) == len(self.answers), "orphan answer")
+        if "frontier_lcp" in self.metadata:
+            require(self.metadata.get("mode") == "strict", "prefix evidence requires strict mode")
+            validate_frontier(self.answers, self.regions, self.metadata["frontier_lcp"])
         self.index = _core.RegionIndex(self.domain.full, [r[:6] for r in self.regions])
         return True
 
@@ -173,12 +177,21 @@ class SamplingMap:
         )
         visible = Bounds(metric) if finals.get(label) else None
         differences = {i: divergence(ref["ids"], a["ids"]) for i, a in enumerate(self.answers, 1)}
-        for b in self.regions:
+        frontier = self.metadata.get("frontier_lcp")
+        run = 0
+        for index, b in enumerate(self.regions):
             j = b[-1]
             if j == label:
                 continue
             if not j:
-                token.consider(b, unresolved=True)
+                if frontier:
+                    while index >= frontier[run][1]:
+                        run += 1
+                    _, _, proxy, shared = frontier[run]
+                    pos = differences[proxy]
+                    token.consider(b, shared if pos is None else min(shared, pos))
+                else:
+                    token.consider(b, unresolved=True)
                 if verdict:
                     verdict.consider(b, unresolved=True)
                 if visible:
@@ -205,6 +218,8 @@ class SamplingMap:
             "final_text": visible.report() if visible else None,
             "verdict": verdict.report() if verdict else None,
         }
+        if frontier:
+            report["token_source"] = "prefix_evidence"
         # An on-line query can have additional evidence for this exact anchor.
         # Distinguish recorded evidence from what the geometric labels alone imply.
         for kind in ("token", "verdict"):
@@ -318,7 +333,7 @@ class SamplingMap:
         meta = {
             k: v
             for k, v in self.metadata.items()
-            if k not in ("token_certificate", "verdict_certificate")
+            if k not in ("token_certificate", "verdict_certificate", "frontier_lcp")
         }
         meta["anchor"] = self.domain.values(q)
         meta["window"] = {

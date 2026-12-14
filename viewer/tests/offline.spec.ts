@@ -187,6 +187,37 @@ test("software slice fallback without WebGL", async ({ page }) => {
   await expect(page.locator(".response").first()).toBeVisible();
 });
 
+test("exact nearest token from an unfinished branch", async ({ page }) => {
+  const file = resolve("../out/frontier.lsmap");
+  test.skip(
+    !existsSync(file),
+    "Generate the partial map alongside the stress map",
+  );
+  await ready(page);
+  await page.getByLabel("Select map file").setInputFiles(file);
+  await expect(page.locator(".filename span")).toHaveText("frontier.lsmap");
+  await expect(
+    page.getByRole("button", { name: /Token sequence/ }),
+  ).toContainText("25%");
+  await expect(
+    page.getByRole("button", { name: /Verdict/ }).first(),
+  ).toContainText("Unknown");
+  await page.getByText("Change coordinates").click();
+  await expect(page.locator(".witness").first()).toContainText(
+    "Prefix witness",
+  );
+  await expect(page.locator(".witness").first()).toContainText(
+    "First difference at index 0",
+  );
+  await page.getByRole("button", { name: /Token sequence/ }).click();
+  await expect(page.getByRole("textbox", { name: "Temperature" })).toHaveValue(
+    "0.75",
+  );
+  await expect(
+    page.getByRole("button", { name: /Token sequence/ }),
+  ).toBeDisabled();
+});
+
 test("boundary magnification preserves the parent coordinates", async ({
   page,
 }) => {

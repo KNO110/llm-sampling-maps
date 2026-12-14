@@ -19,6 +19,7 @@ type SavedEvidence = {
   };
 };
 export type Meta = {
+  frontier_lcp?: [number, number, number, number][];
   token_certificate?: SavedEvidence;
   verdict_certificate?: SavedEvidence;
   thinking?: boolean | null;
@@ -270,6 +271,8 @@ export function nearest(
   let best: Nearest | undefined, unknown: bigint | undefined;
   // Traverse the exact same hierarchy as the WASM reader (see geometry.cpp).
   const order = new Uint32Array(map.buffer, map.offset + map.n * 28, map.n);
+  const frontier =
+    !verdict && !finalOnly ? map.metadata.frontier_lcp : undefined;
   const nodes = new Uint32Array(
     map.buffer,
     map.offset + map.n * 32,
@@ -317,18 +320,38 @@ export function nearest(
       if (finalOnly && finals[label - 1] === finals[current - 1]) continue;
       const dist = distance(map.rows, row * 7);
       if (
-        !answer ||
+        (!answer && !frontier) ||
         (verdict && !graded(answer)) ||
         (finalOnly && !finals[label - 1])
       ) {
         if (unknown === undefined || dist < unknown) unknown = dist;
-      } else if (
-        !best ||
-        dist < best.distance ||
-        (dist === best.distance && row < best.row)
-      )
-        best = { distance: dist, q: pointIn(map.rows, row, q), row, label };
+      } else if (!best || dist <= best.distance) {
+        const point = pointIn(map.rows, row, q);
+        const earlier =
+          best &&
+          (point[0] - best.q[0] ||
+            point[1] - best.q[1] ||
+            point[2] - best.q[2]);
+        if (
+          !best ||
+          dist < best.distance ||
+          (earlier !== undefined && earlier < 0)
+        )
+          best = { distance: dist, q: point, row, label };
+      }
     }
+  }
+  if (frontier && best && !best.label) {
+    let left = 0,
+      right = frontier.length;
+    while (left < right) {
+      const mid = (left + right) >>> 1;
+      if (frontier[mid][1] <= best.row) left = mid + 1;
+      else right = mid;
+    }
+    const [, , reference, common] = frontier[left];
+    const fork = firstDifference(ref, map.answers[reference - 1]);
+    best.first = fork < 0 ? common : Math.min(common, fork);
   }
   const exact = unknown === undefined || (best && best.distance <= unknown);
   const upper = best ? Number(best.distance) / Number(scale) : null;

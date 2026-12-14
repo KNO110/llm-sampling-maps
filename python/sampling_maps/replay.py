@@ -231,7 +231,7 @@ def replay(
         # Each child can be looked up by a single (source parent ID, token)
         # pair. Every non-root node occurs after its parent, even for BFS.
         pending = {(-1, -1): [domain.full]}
-        unknown, answers, regions = [], [], []
+        unknown, answers, regions, terminal = [], [], [], []
         parents, tokens, depths = array("q"), array("i"), array("I")
         count = 1
         nodes = reads = refused = skipped = limits = 0
@@ -264,9 +264,10 @@ def replay(
                         require(tokens[j] == y, "terminal path changed")
                         j = parents[j]
                     answers.append(answer)
+                    terminal.append(i)
                     regions.extend((*r, len(answers)) for r in box)
                 elif box:
-                    unknown.extend(box)
+                    unknown.append((parent, box))
                 continue
             require(not label and depth < len(draws), "invalid internal node")
             head = validate_head(i, payload, check, task["top_k"])
@@ -278,12 +279,12 @@ def replay(
                 split, _ = solver.split(head.scores, draws[depth], box)
             except _core.BudgetExceeded:
                 refused += 1
-                unknown.extend(box)
+                unknown.append((parent, box))
                 continue
             projected = count - len(box) + sum(map(len, split.values()))
             if projected > max_regions:
                 limits += 1
-                unknown.extend(box)
+                unknown.append((parent, box))
                 continue
             count = projected
             nodes += 1
@@ -293,10 +294,35 @@ def replay(
             len(parents) == record["last_id"] + 1 and reads == record["stats"]["nodes"],
             "inconsistent tree size",
         )
-        for boxes in pending.values():
-            unknown.extend(boxes)
-        require(len(unknown) + len(regions) == count, "inconsistent region count")
-        regions.extend((*r, 0) for r in merge_boxes(unknown))
+        unknown.extend((parent, boxes) for (parent, _), boxes in pending.items())
+        require(
+            sum(len(boxes) for _, boxes in unknown) + len(regions) == count,
+            "inconsistent region count",
+        )
+        if unknown and terminal:
+            # Nearest ancestor whose subtree has a recorded terminal on the
+            # target domain. Its depth is the maximum common-prefix length.
+            representatives = array("I", [0]) * len(parents)
+            for label, i in enumerate(terminal, 1):
+                while i >= 0 and not representatives[i]:
+                    representatives[i] = label
+                    i = parents[i]
+            nearest = array("I", [0]) * len(parents)
+            for i, parent in enumerate(parents):
+                nearest[i] = i if representatives[i] else nearest[parent]
+            pieces = {}
+            for parent, boxes in unknown:
+                require(parent >= 0, "unknown root despite resolved answers")
+                j = nearest[parent]
+                pieces.setdefault((representatives[j], depths[j]), []).extend(boxes)
+            runs = []
+            for (rep, n), boxes in pieces.items():
+                start = len(regions)
+                regions.extend((*r, 0) for r in merge_boxes(boxes))
+                runs.append([start, len(regions), rep, n])
+            meta["frontier_lcp"] = runs
+        elif unknown:
+            regions.append((*domain.full, 0))
         stats = {
             "nodes": nodes,
             "recorded_heads": reads,

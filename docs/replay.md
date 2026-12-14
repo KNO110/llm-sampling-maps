@@ -13,7 +13,7 @@ lsm build examples/finer.toml --reuse out/recording.lsmwork
 lsm compare out/known.lsmap out/finer.lsmap
 ~~~
 
-`--record-heads` enables recording for any strict CLI calculation with a checkpoint. Alternatively, set `record_heads = true` under `[generation]`. The setting persists across resume. Recording is opt-in. The database can contain the input, score bits and private model output.
+`--record-heads` enables recording for a CLI calculation with a checkpoint. Alternatively, set `record_heads = true` under `[generation]`. The setting persists across resume. Recording is opt-in. The database can contain the input, score bits and private model output. In fast mode, recorded heads are for numerical audits only. Both forms of reuse reject experimental recordings.
 
 The example starts with 27 settings. It expands onto 45. With the specified synthetic generator and seed, 36 receive a complete answer offline. The last build requests missing heads from the original provider. The comparison must find no differences where both maps have labels.
 

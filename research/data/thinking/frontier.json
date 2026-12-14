@@ -1,0 +1,194 @@
+{
+  "answers": 14,
+  "pending": 53,
+  "pairs": 742,
+  "pending_token_ids": 47129,
+  "prefix_descriptors": 44,
+  "bytes_json": 808,
+  "descriptor_sha256": "d155aae39aa577a98a749ea34548ec3f68aa1e59d4c6148719291fb7a30bcbeb",
+  "newly_resolved": 30,
+  "queries": [
+    {
+      "label": 1,
+      "point": [
+        0.6000761389732361,
+        0.9499661922454834,
+        9.625883824614677e-21
+      ],
+      "previous": "exact",
+      "current": "exact",
+      "resolved": 2,
+      "first": 1234,
+      "distance": "1699/16777216"
+    },
+    {
+      "label": 2,
+      "point": [
+        0.5994741320610046,
+        0.9499613046646118,
+        8.402574979321814e-21
+      ],
+      "previous": "bounded",
+      "current": "exact",
+      "resolved": 4,
+      "first": 1121,
+      "distance": "360/838861"
+    },
+    {
+      "label": 3,
+      "point": [
+        0.6001877784729004,
+        0.9501326680183411,
+        9.081656334898038e-21
+      ],
+      "previous": "exact",
+      "current": "exact",
+      "resolved": 2,
+      "first": 1034,
+      "distance": "5141/16777216"
+    },
+    {
+      "label": 4,
+      "point": [
+        0.5997709035873413,
+        0.9501215815544128,
+        9.832459257902725e-21
+      ],
+      "previous": "exact",
+      "current": "exact",
+      "resolved": 2,
+      "first": 3227,
+      "distance": "911/8388608"
+    },
+    {
+      "label": 5,
+      "point": [
+        0.6001894474029541,
+        0.9499661922454834,
+        9.625883824614677e-21
+      ],
+      "previous": "exact",
+      "current": "exact",
+      "resolved": 1,
+      "first": 3137,
+      "distance": "203/16777216"
+    },
+    {
+      "label": 6,
+      "point": [
+        0.6002944111824036,
+        0.9499661922454834,
+        9.625883824614677e-21
+      ],
+      "previous": "exact",
+      "current": "exact",
+      "resolved": 1,
+      "first": 4785,
+      "distance": "1545/16777216"
+    },
+    {
+      "label": 7,
+      "point": [
+        0.5996050238609314,
+        0.9501215815544128,
+        9.832459257902725e-21
+      ],
+      "previous": "exact",
+      "current": "exact",
+      "resolved": 2,
+      "first": 1400,
+      "distance": "115/2097152"
+    },
+    {
+      "label": 8,
+      "point": [
+        0.6004310846328735,
+        0.9499661922454834,
+        1.0186692892880023e-20
+      ],
+      "previous": "exact",
+      "current": "exact",
+      "resolved": 2,
+      "first": 1354,
+      "distance": "165/4194304"
+    },
+    {
+      "label": 9,
+      "point": [
+        0.5993587374687195,
+        0.9501215815544128,
+        1.0751738030610436e-20
+      ],
+      "previous": "exact",
+      "current": "exact",
+      "resolved": 3,
+      "first": 596,
+      "distance": "49/262144"
+    },
+    {
+      "label": 10,
+      "point": [
+        0.6010866165161133,
+        0.9499661922454834,
+        1.0903496592445506e-20
+      ],
+      "previous": "bounded",
+      "current": "exact",
+      "resolved": 4,
+      "first": 1262,
+      "distance": "319/838861"
+    },
+    {
+      "label": 11,
+      "point": [
+        0.600506603717804,
+        0.9501326680183411,
+        8.609891967104318e-21
+      ],
+      "previous": "exact",
+      "current": "exact",
+      "resolved": 2,
+      "first": 3594,
+      "distance": "45/4194304"
+    },
+    {
+      "label": 12,
+      "point": [
+        0.6005698442459106,
+        0.9501326680183411,
+        8.609891967104318e-21
+      ],
+      "previous": "exact",
+      "current": "exact",
+      "resolved": 1,
+      "first": 482,
+      "distance": "881/16777216"
+    },
+    {
+      "label": 13,
+      "point": [
+        0.6006420850753784,
+        0.9500919580459595,
+        8.609891967104318e-21
+      ],
+      "previous": "exact",
+      "current": "exact",
+      "resolved": 1,
+      "first": 596,
+      "distance": "331/16777216"
+    },
+    {
+      "label": 14,
+      "point": [
+        0.6009596586227417,
+        0.9500919580459595,
+        8.609891967104318e-21
+      ],
+      "previous": "exact",
+      "current": "exact",
+      "resolved": 3,
+      "first": 6114,
+      "distance": "2489/8388608"
+    }
+  ]
+}

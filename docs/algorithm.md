@@ -36,3 +36,5 @@ Distances use the largest absolute displacement as a fraction of that axis's num
 Token positions start at zero. The first changed token need not change the decoded text, and a text change need not change the grade. Results for one seed cannot predict a distribution over seeds without additional evidence.
 
 See [proofs](../research/proofs.md) for all assumptions and the failure of monotonicity in the temperature coordinate.
+
+For strict partial maps, [pending prefix descriptors](../research/frontier.md) can establish exact token distances at every resolved setting, even when the nearest change lands in an unresolved box. The missing continuation still cannot be decoded or graded. Use [offline replay](replay.md) to recover answers on another domain from recorded candidate scores.

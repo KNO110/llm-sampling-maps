@@ -9,6 +9,7 @@ from . import _core
 from .backends import Synthetic
 from .checkpoint import CheckpointStore
 from .domain import Domain, merge_boxes
+from .frontier import encode
 from .llama import digest
 from .map import SamplingMap
 from .storage import canonical, require, sha
@@ -32,12 +33,17 @@ def checkpoint_map(checkpoint, *, limit=None, model=None, partial=False):
         require(limit is None, "a full-length partial export cannot take a shorter limit")
         answers = []
         regions = []
+        pending = []
         for node in nodes:
             label = 0
             if node.answer:
                 answers.append(node.answer)
                 label = len(answers)
+            elif identity["mode"] == "strict":
+                pending.append((len(regions), len(regions) + len(node.regions), node.prefix))
             regions.extend((*b, label) for b in node.regions)
+        if pending and answers:
+            identity = {**identity, "frontier_lcp": encode(answers, pending)}
         return SamplingMap(
             d,
             answers,

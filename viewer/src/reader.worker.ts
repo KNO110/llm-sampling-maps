@@ -187,6 +187,45 @@ async function read(buffer: ArrayBuffer): Promise<Parsed> {
       manifest.summary?.regions === n,
     "Summary mismatch",
   );
+  const frontier = manifest.metadata.frontier_lcp;
+  if (frontier !== undefined) {
+    check(
+      manifest.metadata.mode === "strict" &&
+        Array.isArray(frontier) &&
+        frontier.length > 0 &&
+        frontier.length <= n,
+      "Invalid prefix evidence",
+    );
+    let end = 0;
+    let unknown = 0n;
+    for (const run of frontier) {
+      check(
+        Array.isArray(run) && run.length === 4 && run.every(Number.isInteger),
+        "Invalid prefix descriptor",
+      );
+      const [a, b, id, h] = run;
+      check(
+        end <= a &&
+          a < b &&
+          b <= n &&
+          id >= 1 &&
+          id <= answers.length &&
+          h >= 0 &&
+          h < answers[id - 1].ids.length,
+        "Invalid prefix reference",
+      );
+      for (let i = a; i < b; i++) {
+        const k = i * 7;
+        check(rows[k + 6] === 0, "Prefix overlaps an answer");
+        unknown +=
+          BigInt(rows[k + 1] - rows[k]) *
+          BigInt(rows[k + 3] - rows[k + 2]) *
+          BigInt(rows[k + 5] - rows[k + 4]);
+      }
+      end = b;
+    }
+    check(unknown === counts[0], "Incomplete prefix evidence");
+  }
   const nodes = wasm.index(n);
   check(nodes > 0, "Overlapping parameter regions");
   const compact = wasm.memory.buffer.slice(0, start + n * 32 + nodes * 40);

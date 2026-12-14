@@ -3,7 +3,7 @@
 import argparse
 from pathlib import Path
 
-from sampling_maps import Domain, SamplingMap
+from sampling_maps import Checker, Domain, MapBuilder, SamplingMap, Synthetic
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
@@ -43,3 +43,13 @@ if __name__ == "__main__":
     q = SamplingMap.open(args.out)
     if q.lookup()["text"] != "Sample 0" or q.lookup(1.5, 1, 0.1)["text"] != "Sample 3":
         raise RuntimeError("incorrect stress partition")
+    b = MapBuilder(
+        Synthetic(4),
+        Domain([0.5, 0.75, 1, 1.25, 1.5], [0.9, 0.95, 1], [0, 0.05, 0.1]),
+        strategy="progressive",
+        checker=Checker("contains", "Paris"),
+    )
+    partial = b.build("Test", max_nodes=5)
+    if partial.stability()["token"]["upper_exact"] != "1/4" or partial.complete:
+        raise RuntimeError("wrong prefix evidence")
+    partial.save(args.out.with_name("frontier.lsmap"))

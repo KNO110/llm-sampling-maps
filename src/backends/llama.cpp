@@ -1,4 +1,5 @@
 #include "sampling_maps/core.hpp"
+#include "sequence_cache.hpp"
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -87,6 +88,7 @@ class Model {
     std::vector<Tokens> slots;
     std::vector<llama_token_data> candidates;
     std::map<std::string, double> counters;
+    llama_backend::SequenceCache snapshots;
     Head root;
     void append(int slot, int pos, llama_token token, bool logits) {
         check(token >= 0 && token < vocab_size && pos >= 0 && pos < window,
@@ -250,6 +252,11 @@ class Model {
         check(bool(batch), "batch creation failed");
         candidates.resize(vocab_size);
     }
+    void configure_snapshots(size_t mib, bool verify, size_t min_tokens) {
+        check(capacity == 1 && !recurrent && !chain && prompt.empty(),
+              "snapshots require a fresh single-sequence attention context and host sampler");
+        snapshots.configure(mib, verify, min_tokens);
+    }
     Tokens prepare(const std::string& text, int width, int limit, bool add_special) {
         check(width >= 1 && width <= int(max_k) && width <= vocab_size, "invalid top-k");
         check(text.size() <= INT32_MAX && limit > 0 && limit < window,
@@ -272,6 +279,7 @@ class Model {
                              true) == n,
               "tokenization failed");
         counters.clear();
+        snapshots.reset();
         prefill();
         return prompt;
     }
@@ -311,6 +319,7 @@ class Model {
                 }
             } else {
                 auto len = std::min(common(slots[0], ids), ids.size() - 1);
+                len = snapshots.switch_path(ctx.get(), prompt.size(), slots[0], ids, len, counters);
                 if (len < slots[0].size())
                     rollback(0, len);
             }
@@ -409,6 +418,7 @@ PYBIND11_MODULE(_llama, m) {
         .def(py::init<const std::string&, int, int, int, int, const std::string&,
                       const std::string&, bool>())
         .def("prepare", &Model::prepare)
+        .def("configure_snapshots", &Model::configure_snapshots)
         .def("chat_template", &Model::chat_template)
         .def("heads", &Model::heads)
         .def("advance", &Model::advance)
