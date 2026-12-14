@@ -87,6 +87,8 @@ Independent generation at all 162 settings would sample 1,331,030 IDs for these 
 
 Both templates produced a grade at 130 of the 162 paired settings. In 88 pairs only the enabled result passed. The other 42 pairs with grades agreed. The remaining 32 pairs had at least one unavailable grade. The two sets of final answers differed as strings on all 130 jointly completed settings. Different text alone cannot establish a semantic difference.
 
+At two predetermined opposite corners of every grid, 24 [independent native generations](data/thinking/long-checks.jsonl) matched all 125,501 sampled IDs. Every recorded draw on these paths also agreed with the independent scalar implementation. This is a sample from the grids, separate from the direct anchor checks.
+
 The disabled run needed 124,694 distinct prefixes in 916.14 seconds. It had 77 distinct terminal histories, including two without a completed answer. Total enabled construction time was 7.96 times the disabled total. Only the later disabled traversal wrote all candidate heads to the checkpoint. The two series ran sequentially. This time ratio describes the observed runs, with differences in prompt encoding, generated length, branching and recording overhead. It is not a controlled estimate of an intrinsic thinking penalty.
 
 Across the paired programming grids, all 47 previously failing submissions failed a fresh suite run. Forty-six loaded the named callable. One disabled ledger submission failed a separate compile check in the sandbox. [Disabled records](data/thinking/plaingrid-verified.jsonl) · [Paired records](data/thinking/paired-grids.jsonl) · [Failure diagnostics](data/thinking/failed-programs.jsonl)
@@ -115,6 +117,23 @@ The [HumanEval 129 case study](interaction.md) includes the observed failure loc
 ![Joint failure and fine temperature structure](../docs/interaction.svg)
 
 The [prefix evidence experiment](frontier.md) compressed the unfinished histories to 808 bytes of additional metadata. It recovered a further 30 exact token-stability results among 98 geometric queries. The [state management follow-up](state-protocol.md) specifies how we test execution cost.
+
+## Architecture probes
+
+The current large MoE profile uses **Qwen4-35B-A3B**. The earlier Qwen3-30B-A3B run is [archival](data/thinking/historical-moe.json). Both it and the earlier 1.7B series are excluded from this table. Each current model received the same HumanEval 129 task through its own text template. A native anchor run selected the local binary32 box by the same 1.25-radius rule. The boxes differ across models. The construction time excludes loading, calibration and subsequent independent generations.
+
+| Model | Unique heads | Sampled lengths | Replayed tokens | Build, s | Peak device, GiB | Two outcomes |
+|---|---:|---|---:|---:|---:|---|
+| Qwen3-4B | 14,921 | 8,987 and 11,256 | 0 | 77.15 | 4.01 | Both passed |
+| Qwen3-8B | 12,642 | 7,479 and 7,106 | 0 | 89.56 | 6.04 | Both passed |
+| Qwen3.5-2B | 30,034 | 16,384 and 16,384 | 2,733 | 90.66 | 2.22 | Both ungraded |
+| Qwen4-35B-A3B | 2,937 | 2,651 and 2,495 | 2,208 | 34.68 | 19.40 | Both passed |
+
+Each local partition was complete. In the 2B hybrid runs a reasoning block closed, but the responses hit the output cap. The combined controls covered 35,501 ordered anchor heads, four independent alternative trajectories and three preselected points per model in a separate short grid. The two Qwen3 short grids each had only one distinct output. Neither this table nor a single task at seed 42 estimates a model's general coding performance.
+
+With Qwen4, reasoning ended after 1,737 sampled IDs on both paths. The first different ID was at index 2,208, in the final response. The two programs differed while both satisfied the tests. Strict execution restored the hybrid state by replay, so the 2,937 different prefix distributions required 5,144 decode calls plus prefill. The input embedding table was mapped on the host. The observed memory figure is the device-wide peak sampled by the runtime, including other allocations on that device.
+
+The first Qwen4 decode hid the special closing delimiter. It incorrectly classified both paths as unfinished. A vocabulary-only pass restored only the omitted delimiter. A new complete GPU build reproduced the ID sequences, region geometry, anchor head bytes and corrected text over all 15,411,823,270,536,963 settings. The table uses this fresh run. [Model guide](../docs/qwen4.md) · [Decoder evidence](data/thinking/qwen4-decoder.json) · [Per-model profiles](data/thinking/arch-profiles.jsonl) · [Direct anchors](data/thinking/arch-anchors.jsonl) · [Map observations](data/thinking/arch-verified.jsonl)
 
 ## Limits
 

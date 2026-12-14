@@ -216,6 +216,26 @@ def paired_results():
             )
         joint.update(counts)
     failures = rows("failed-programs")
+    controls = rows("long-checks")
+    tested = {(r["folder"], r["task"], tuple(r["point"])) for r in controls}
+    expected = {
+        (group, task, point)
+        for group in ("longgrid", "plaingrid")
+        for task in enabled
+        for point in ((0.55, 0.93, 0.0), (0.65, 0.97, 0.03))
+    }
+    require(
+        len(controls) == len(tested)
+        and tested == expected
+        and all(
+            r["alias"] == "nanbeige"
+            and r["match"]
+            and r["scalar"]
+            and r["first_difference"] is None
+            for r in controls
+        ),
+        "native grid controls",
+    )
     require(all(r["rerun"] == "fail" for r in failures), "program control differed")
     require(
         len(failures) == len({(r["study"], r["task"], r["label"]) for r in failures}),
@@ -235,6 +255,8 @@ def paired_results():
     )
     return {
         "failed_programs": len(failures),
+        "native_controls": len(controls),
+        "native_ids": sum(r["tokens"] for r in controls),
         "callable": sum(r["callable"] == "pass" for r in failures),
         "compile_fail": sum(r["compiles"] == "fail" for r in failures),
         "tasks": len(pairs),
@@ -254,6 +276,7 @@ def architecture_results():
     maps = {r["alias"]: r for r in rows("arch-verified")}
     require(profiles.keys() == direct.keys() == maps.keys(), "architecture cohorts differ")
     for name, p in profiles.items():
+        require(pinned[name].get("status") != "historical", "retired model in current cohort")
         m = maps[name]
         a = direct[name]
         require(
@@ -273,6 +296,36 @@ def architecture_results():
             a["task"] == m["task"] == "he129" and m["seed"] == a["seed"] == 42,
             "different task or seed",
         )
+        if name == "qwen4_35b":
+            fmt = json.loads((ROOT / "qwen4-template.json").read_text())
+            checks = fmt["checks"]
+            require(
+                len(checks) == 6
+                and all(item["match"] for item in checks)
+                and checks[0]["prompt_sha256"] == a["prompt_sha"]
+                and fmt["template"] == a["template"],
+                "Qwen4 template audit changed",
+            )
+            fix = json.loads((ROOT / "qwen4-decoder.json").read_text())
+            require(
+                fix["fresh"] == m["raw_digest"]
+                and fix["same_settings"] == m["points"]
+                and fix["identical_anchor_trace"]
+                and fix["identical_regions"]
+                and fix["all_redecoded_text_matches"],
+                "Qwen4 rebuild differs",
+            )
+            require(
+                fix["model"]["shard_sha256"] == [s["sha"] for s in pinned[name]["shards"]],
+                "different Engram or main weights",
+            )
+            for record, entry in zip(fix["records"], m["details"], strict=True):
+                require(
+                    record["unchanged_except_delimiter"]
+                    and record["through_close"] == entry["through_close"]
+                    and record["length"] == entry["tokens"],
+                    "Qwen4 marker mismatch",
+                )
     return {
         "aliases": list(profiles),
         "ordered_heads": sum(r["tokens"] for r in direct.values()),

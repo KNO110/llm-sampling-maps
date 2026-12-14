@@ -12,6 +12,7 @@
 #include <numeric>
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
+#include <string_view>
 #include <utility>
 namespace py = pybind11;
 namespace {
@@ -55,6 +56,15 @@ static py::bytes decode_tokens(const llama_vocab* vocab, const Tokens& ids) {
             n = llama_token_to_piece(vocab, id, buf.data(), int(buf.size()), 0, false);
         }
         check(n >= 0, "cannot decode token");
+        // Some vocabularies mark reasoning delimiters as control tokens.
+        // Keep only these delimiters when normal text decoding suppresses them.
+        if (n == 0) {
+            const char* text = llama_vocab_get_text(vocab, id);
+            if (text &&
+                (std::string_view(text) == "<think>" || std::string_view(text) == "</think>")) {
+                result.append(text);
+            }
+        }
         result.append(buf.data(), size_t(n));
     }
     return py::bytes(result);

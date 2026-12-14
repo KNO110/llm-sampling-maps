@@ -3,33 +3,34 @@
     "aliases": [
       "qwen4",
       "qwen8",
+      "qwen4_35b",
       "qwen35hybrid"
     ],
-    "alternates": 3,
-    "ordered_heads": 32850,
-    "short_points": 9
+    "alternates": 4,
+    "ordered_heads": 35501,
+    "short_points": 12
   },
   "maps": {
     "arch": {
-      "active": 6,
-      "answers": 6,
-      "cases": 3,
+      "active": 8,
+      "answers": 8,
+      "cases": 4,
       "changed_verdict": 0,
-      "checked_heads": 32850,
-      "complete": 3,
+      "checked_heads": 35501,
+      "complete": 4,
       "coverage_points": null,
-      "distinct_finals": 4,
-      "distinct_programs": 4,
-      "elapsed_s": 257.37069511204027,
-      "extra_checks": 3,
-      "finished": 4,
-      "independent_output_ids": "217867125554775952346",
+      "distinct_finals": 6,
+      "distinct_programs": 6,
+      "elapsed_s": 292.04637832104345,
+      "extra_checks": 4,
+      "finished": 6,
+      "independent_output_ids": "258483388239260226539",
       "longest": 16384,
-      "nodes": 57597,
-      "output_ids": 67596,
-      "regions": 10,
+      "nodes": 60534,
+      "output_ids": 72742,
+      "regions": 12,
       "verdicts": {
-        "pass": 4,
+        "pass": 6,
         "ungraded": 2
       }
     },
@@ -342,6 +343,8 @@
       "pass-pass": 32,
       "unevaluated": 32
     },
+    "native_controls": 24,
+    "native_ids": 125501,
     "points": 162,
     "tasks": 6
   },
