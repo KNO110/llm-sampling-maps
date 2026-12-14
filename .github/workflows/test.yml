@@ -33,6 +33,7 @@ jobs:
         working-directory: viewer
       - run: python -m pip install ".[test]"
       - run: python -m pytest -q
+      - run: python benchmarks/preflight.py --cpu --reserve-mib 64
       - run: python benchmarks/report.py --check
       - run: python benchmarks/long_report.py --check
       - run: python benchmarks/verify_witness.py

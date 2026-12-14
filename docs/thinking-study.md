@@ -4,7 +4,15 @@ Read the [study design](../research/thinking-protocol.md) and [operating guide](
 
 ## Inputs
 
-Fetch `nanbeige` with the model manifest and the pinned HumanEval test file with the dataset manifest. For MATH-500 use the [specific test revision](https://huggingface.co/datasets/HuggingFaceH4/MATH-500/tree/6e4ed1a2a79af7d8630a6b768ec859cb5af4d3be), storing test.jsonl as `datasets/math500.jsonl`. Verify its SHA-256, `35dc41080a3680858b27fa7e0533d2d547825316fc5dafe5d316f4ccc5a06132`. Check data terms before reuse. No MATH-500 content is redistributed. The two original programming questions are in [thinking.py](../experiments/thinking.py).
+The input manifests pin Nanbeige, HumanEval and [MATH-500](https://huggingface.co/datasets/HuggingFaceH4/MATH-500/tree/6e4ed1a2a79af7d8630a6b768ec859cb5af4d3be). The MATH-500 revision has no license identifier in its card metadata. Check applicable terms before reuse. No MATH-500 content is redistributed. The two original programming questions are in [thinking.py](../experiments/thinking.py).
+
+~~~sh
+python benchmarks/fetch.py models nanbeige
+python benchmarks/fetch.py datasets humaneval math500
+python benchmarks/preflight.py --model nanbeige --dataset humaneval math500 --scan
+~~~
+
+The preflight checks digests, free storage, numerical support and device visibility. Add `--probe` to load each selected model, render a thinking prompt and compare a short grid against independent host-sampler runs, including the raw ordered score bits. Use this option only on models with the required chat template. Use `--cpu` for the CPU profile. The check never creates or stops a remote instance.
 
 The two historically compared templates received the same system and user content. New runs default to Nanbeige alone. The [Nanbeige](https://huggingface.co/Nanbeige/Nanbeige4.3-3B) and [Qwen3](https://huggingface.co/Qwen/Qwen3-1.7B) templates encode thinking mode differently. The output opening delimiter may already be part of the prompt. The anchor setting is T=0.6, top-p=0.95 and min-p=0. Top-k is 20 and the seed is 42.
 
@@ -77,3 +85,21 @@ python experiments/expansion.py runs/replayplain --offline runs/plaingrid
 ~~~
 
 The native strip control uses the two fresh continuations and the unmodified host samplers. A mismatch on any token is an error. The two comparison formulas use different arithmetic at the shared fork. Only the original formula is part of the strict profile. The expansion test rebuilds a window selected from the measured wide map and checks equality after replay on the parent domain. Use the offline command on grids collected with head recording enabled.
+
+## Paired template and process controls
+
+Once both groups have been graded, run these commands to regenerate the paired data. The diagnostic executes a fresh load-only test followed by the full suite for each previously failing submission in separate disposable containers. It never uses the inference process as a code runner.
+
+~~~sh
+python experiments/paired_grids.py runs/graded research/data/thinking/paired-grids.jsonl
+python experiments/code_diagnose.py runs/datasets runs/graded research/data/thinking/failed-programs.jsonl --context desktop-linux
+python benchmarks/long_report.py
+python benchmarks/long_report.py --check
+~~~
+
+For the [single-path KV and concurrent worker study](../research/state-protocol.md), use a dedicated GPU and keep the original deadline. The KV check requires the private partial HumanEval map. The worker control needs four private reference traces.
+
+~~~sh
+python experiments/kv_snapshots.py runs/snapshots --until "$STOP"
+python experiments/processes.py runs/processes.jsonl --until "$STOP"
+~~~

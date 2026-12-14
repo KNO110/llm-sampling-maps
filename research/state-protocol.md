@@ -32,6 +32,12 @@ The [simulation](../experiments/layers.py) compresses unary chains in each compl
 
 On the 192 earlier arithmetic tasks, measure mean complete centered volume after spending 25%, 50%, 75% and 100% of the unique-prefix count in modeled forward work. Include replay in the work spent. Compare remaining work and full completion costs. Do not treat simulated head counts as measured GPU latency. The original task set was used to develop this comparison.
 
+## 4. Independent processes on one GPU
+
+Conditional on the original allocation leaving at least 1,200 seconds, test whether multiple independent instances can improve throughput while preserving the original single-sequence shapes. Keep up to four workers resident, using the observed allocation of the preceding process to check available memory before loading another. Do not change GPU scheduling services or driver settings.
+
+Take four earlier 1,024-token prefixes from HumanEval 129, HumanEval 115, scheduling and MATH 50. Keep each trajectory's own context length, fixed seed and prompt. Warm each process, then activate 1, 2, 4, 4, 2 and 1 workers in this order on the same four tasks. Skip infeasible widths. Measure wall time including coordination, prompt evaluation and verification against the saved native trace. Record device memory and startup separately. Stop on any token or ordered score mismatch. This is a process-level control on independent trajectories. It does not test a different batched kernel or imply a general bound on concurrent execution. For related work on sharing a device, see [LLMStation](https://www.usenix.org/conference/atc25/presentation/he-yongjun).
+
 ## Prior work
 
 The scheduling and cache mechanisms are related to [RadixAttention](https://arxiv.org/abs/2312.07104), [prefix reuse under latency constraints](https://arxiv.org/abs/2502.04677), [queue-informed eviction](https://arxiv.org/abs/2607.02525) and [persistent context structures](https://arxiv.org/abs/2610.16144). The runtime already offers [sequence state serialization](https://github.com/ggml-org/llama.cpp/blob/88405c1afe4557e6e90e078650d94d61a3a568aa/include/llama.h). The experimental question here is whether exact parameter-region scheduling with a single active context benefits from saving and restoring serialized states. We make no general cache-management priority claim.

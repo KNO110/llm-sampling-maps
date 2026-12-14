@@ -71,7 +71,7 @@ def fetch(kind, keys, output, range_mib=0):
         revision = v["rev"] if is_model else v["revision"]
         expected = v["sha"] if is_model else v["sha256"]
         prefix = "" if is_model else "datasets/"
-        path = output / (key + (".gguf" if is_model else ".parquet"))
+        path = output / (key + (".gguf" if is_model else Path(filename).suffix))
         if path.exists():
             if digest(path) != expected:
                 raise ValueError(f"{path} exists with different contents")
