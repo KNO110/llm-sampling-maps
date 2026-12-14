@@ -52,6 +52,8 @@ The [HumanEval 129 case study](interaction.md) includes the observed failure loc
 
 ![Joint failure and fine temperature structure](../docs/interaction.svg)
 
+The [prefix evidence experiment](frontier.md) compressed the unfinished histories to 808 bytes of additional metadata. It recovered a further 30 exact token-stability results among 98 geometric queries. The [state management follow-up](state-protocol.md) specifies how we test execution cost.
+
 ## Limits
 
 Every interpretation of answer quality depends on the checker and the slice of parameter space. A function can pass the included tests while failing other inputs. A final integer can fail the required format even if the body contains the right number. Exact token changes establish neither a semantic change nor a grade change. Switching the thinking template changes the input tokens. Equal seeds do not force equal outputs across those inputs.
