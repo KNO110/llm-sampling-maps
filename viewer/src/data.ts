@@ -40,7 +40,16 @@ export type Meta = {
   };
   example?: { alias: string; question: string; task: string; target?: number };
   prompt_sha256?: string;
-  stats?: { nodes?: number; seconds?: number; reason?: string };
+  window?: unknown;
+  source_domain?: unknown;
+  stats?: {
+    attempts?: number;
+    nodes?: number;
+    seconds?: number;
+    reason?: string;
+    depths?: Record<string, number>;
+    last_backend?: { replayed_tokens?: number };
+  };
 };
 export type Parsed = {
   axes: Axis[];

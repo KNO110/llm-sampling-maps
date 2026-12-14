@@ -87,12 +87,20 @@ def transform(files):
             const int nblocks_total = per_row * parallel_blocks_test;""",
     )
     files["fattn-common.cuh"] = attn
-    for name in ("lsm_mode.cuh", "lsm_rows.cuh", "lsm_routes.cuh", "lsm_warp.cuh", "lsm_bench.cuh"):
+    for name in (
+        "lsm_mode.cuh",
+        "lsm_rows.cuh",
+        "lsm_routes.cuh",
+        "lsm_warp.cuh",
+        "lsm_bench.cuh",
+        "lsm_pairs.cuh",
+        "lsm_q6.cuh",
+    ):
         files[name] = (HERE / name).read_text(encoding="utf-8")
     return files
 
 
-def apply(tree, windows_sm86=False):
+def apply(tree, windows_sm86=False, gqa=False):
     def git(*args):
         return subprocess.check_output(["git", "-C", str(tree), *args]).decode("utf-8")
 
@@ -105,8 +113,16 @@ def apply(tree, windows_sm86=False):
     record = tree / ".lsm-lab.json"
     previous = json.loads(record.read_text()) if record.exists() else {}
     names = ("ggml-cuda.cu", "mmvq.cu", "fattn-common.cuh")
+    if gqa:
+        names += ("fattn-vec.cuh",)
     base = {k: git("show", REV + ":" + PARENT + k) for k in names}
     output = transform(base.copy())
+    if gqa:
+        from grouped import patch
+
+        patch(output)
+    elif "fattn-vec.cuh" in previous:
+        raise ValueError("use a separate clone or pass --gqa")
     if windows_sm86:
         # A separate laptop compatibility probe. This never changes the
         # architecture or compiler flags of the SM89 production experiment.
@@ -149,5 +165,6 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("tree", type=Path)
     p.add_argument("--windows-sm86", action="store_true")
+    p.add_argument("--gqa", action="store_true")
     args = p.parse_args()
-    apply(args.tree.resolve(), args.windows_sm86)
+    apply(args.tree.resolve(), args.windows_sm86, args.gqa)

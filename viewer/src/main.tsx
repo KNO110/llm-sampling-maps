@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { createRoot } from "react-dom/client";
+import { Execution } from "./Execution";
 import {
   Box,
   Layers,
@@ -1588,7 +1589,7 @@ function App() {
                 role="dialog"
                 aria-modal="true"
                 aria-label="Map metadata"
-                className="modal"
+                className="modal profile-modal"
               >
                 <div className="between">
                   <h3>Map metadata</h3>
@@ -1601,12 +1602,16 @@ function App() {
                     <X />
                   </button>
                 </div>
+                <Execution meta={meta} partial={map.counts[0] > 0n} />
                 <p>
                   Each region includes both listed end values. The share uses
                   numerical width for binary32 ranges and equal weights for grid
                   coordinates.
                 </p>
-                <pre>{JSON.stringify(meta, null, 2)}</pre>
+                <details open={!meta.stats?.depths}>
+                  <summary>Raw metadata</summary>
+                  <pre>{JSON.stringify(meta, null, 2)}</pre>
+                </details>
               </div>
             </div>
           )}

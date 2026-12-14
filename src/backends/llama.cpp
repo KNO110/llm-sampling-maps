@@ -278,34 +278,62 @@ class Model {
     // Recovery path after resume or a change to an unrelated subtree. The
     // warm path below uses integer parent rows instead of comparing histories.
     std::vector<Head> restart_streams(const std::vector<Tokens>& histories) {
-        std::vector<int> parents;
-        Tokens tokens;
-        active.clear();
+        const int n = int(histories.size());
+        std::vector<int> parents(n), pool(slots.size()), source(n);
+        std::vector<size_t> lengths(n);
+        Tokens tokens(n);
+        std::iota(parents.begin(), parents.end(), 0);
+        std::iota(pool.begin(), pool.end(), 0);
         const auto depth = histories[0].size();
         check(depth > 0 && prompt.size() + depth <= size_t(window), "bad stream depth");
-        for (size_t i = 0; i < histories.size(); ++i) {
+        const auto mem = llama_get_memory(ctx.get());
+        for (int i = 0; i < n; ++i) {
             const auto& ids = histories[i];
             check(ids.size() == depth, "stream batch needs equal-length histories");
-            const int dst = int(i) + 1;
-            auto& current = slots[dst];
-            if (llama_memory_seq_pos_max(llama_get_memory(ctx.get()), dst) < 0)
-                copy(dst, 0, 0);
-            size_t len = std::min(common(current, ids), depth - 1);
-            if (current.size() > len)
-                rollback(dst, len);
-            while (current.size() + 1 < depth) {
-                const auto token = ids[current.size()];
+            tokens[i] = ids.back();
+            for (int s = 1; s <= capacity; ++s) {
+                if (llama_memory_seq_pos_max(mem, s) < 0)
+                    continue;
+                const auto len = std::min(common(slots[s], ids), depth - 1);
+                if (len > lengths[i] || (len == lengths[i] && s == i + 1)) {
+                    lengths[i] = len;
+                    source[i] = s;
+                }
+            }
+        }
+        // Make every clone before truncating a source needed by a sibling.
+        llama_backend::LanePlan plan(pool, source, capacity);
+        for (int i = 0; i < n; ++i)
+            if (plan.slot[i] != source[i])
+                copy(plan.slot[i], source[i], slots[source[i]].size());
+        for (int i = 0; i < n; ++i)
+            if (slots[plan.slot[i]].size() > lengths[i])
+                rollback(plan.slot[i], lengths[i]);
+
+        // Recreate only missing suffixes. Each physical batch contains
+        // contiguous streams, one token per stream at an identical position.
+        for (size_t pos = *std::min_element(lengths.begin(), lengths.end()); pos + 1 < depth;
+             ++pos) {
+            for (int s = 1; s <= n;) {
+                if (slots[s].size() != pos) {
+                    ++s;
+                    continue;
+                }
+                const int start = s;
                 llama_batch_ext_clear(batch.get());
-                append(dst, int(prompt.size() + current.size()), token, true);
-                forward(1);
-                current.push_back(token);
-                counters["replayed_tokens"]++;
+                while (s <= n && s - start < stream_width && slots[s].size() == pos) {
+                    const auto token = histories[plan.row[s]][pos];
+                    append(s, int(prompt.size() + pos), token, true);
+                    slots[s].push_back(token);
+                    ++s;
+                }
+                forward(s - start);
+                counters["replayed_tokens"] += s - start;
                 counters["replay_calls"]++;
             }
-            active.push_back(dst);
-            parents.push_back(int(i));
-            tokens.push_back(ids.back());
         }
+        active = std::move(plan.slot);
+        counters["stream_restarts"]++;
         return advance_rows(parents, tokens, depth);
     }
 

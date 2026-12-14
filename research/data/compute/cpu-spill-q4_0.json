@@ -1,0 +1,111 @@
+{
+  "profile": {
+    "backend": "llama.cpp",
+    "device_top_k": false,
+    "revision": "88405c1afe4557e6e90e078650d94d61a3a568aa",
+    "model_sha256": "13e6af49c47760a4f05cb438ca6d0828ff351f937e9f3fd78ae87a54b23c67d8",
+    "adapter": "a45466cc91f2f8b58cf896073912882f1355eb6d054188b29d3ec770ce12f6b5",
+    "system": {
+      "os": "Linux",
+      "machine": "x86_64",
+      "libc": [
+        "glibc",
+        "2.39"
+      ],
+      "cpu": "x86_64",
+      "cuda": "NVIDIA GeForce RTX 4090, 610.57.04, 8.9"
+    },
+    "context": 512,
+    "threads": 3,
+    "parallel": 3,
+    "kv": "q4_0",
+    "gpu_layers": 0,
+    "add_special": false,
+    "batch": 64,
+    "flash_attention": true,
+    "stream_kv": true,
+    "stream_width": 1,
+    "guarded_top_k": true,
+    "libraries": {
+      "libllama.so.1.1.1": "54f3742b94c80dd8b48255992f37135404a786e53f62c5f4e2907cffb3fe13f7",
+      "libggml-base.so.1.2.0": "caef335655095585590b8a788341e36c371fe6aefac56bfc676749afe6bd71b7",
+      "libggml.so.1.2.0": "d3fb054e87e0bd7083d0ae832debfa71d710d17ab23128673fcede6cbeb086c2",
+      "libggml-cpu.so.1.2.0": "21c078d6c9c05382fffbfe024511b38495ee633a807693e9114ef92f17851453",
+      "libm.so.6": "9f251faba7797b5ff70da47a84169d1d1d3f31516660f55cf301bb5647222416",
+      "libggml-cuda.so.1.2.0": "34408c050a7ed5c03eb01873612634bb2cc938c91013bc6689720b9862dfad7e"
+    }
+  },
+  "original": {
+    "backend": "llama.cpp",
+    "device_top_k": false,
+    "revision": "88405c1afe4557e6e90e078650d94d61a3a568aa",
+    "model_sha256": "13e6af49c47760a4f05cb438ca6d0828ff351f937e9f3fd78ae87a54b23c67d8",
+    "adapter": "a45466cc91f2f8b58cf896073912882f1355eb6d054188b29d3ec770ce12f6b5",
+    "system": {
+      "os": "Linux",
+      "machine": "x86_64",
+      "libc": [
+        "glibc",
+        "2.39"
+      ],
+      "cpu": "x86_64",
+      "cuda": "NVIDIA GeForce RTX 4090, 610.57.04, 8.9"
+    },
+    "context": 512,
+    "threads": 3,
+    "parallel": 1,
+    "kv": "q4_0",
+    "gpu_layers": 0,
+    "add_special": false,
+    "batch": 64,
+    "flash_attention": true,
+    "libraries": {
+      "libllama.so.1.1.1": "54f3742b94c80dd8b48255992f37135404a786e53f62c5f4e2907cffb3fe13f7",
+      "libggml-base.so.1.2.0": "caef335655095585590b8a788341e36c371fe6aefac56bfc676749afe6bd71b7",
+      "libggml.so.1.2.0": "d3fb054e87e0bd7083d0ae832debfa71d710d17ab23128673fcede6cbeb086c2",
+      "libggml-cpu.so.1.2.0": "21c078d6c9c05382fffbfe024511b38495ee633a807693e9114ef92f17851453",
+      "libm.so.6": "9f251faba7797b5ff70da47a84169d1d1d3f31516660f55cf301bb5647222416",
+      "libggml-cuda.so.1.2.0": "34408c050a7ed5c03eb01873612634bb2cc938c91013bc6689720b9862dfad7e"
+    }
+  },
+  "flags": -1,
+  "requests": 23,
+  "distinct": 17,
+  "control_sha256": "398e740042316229c48c2cb39099dde4f085bbea3624cadbc3ee862d8a22b943",
+  "differences": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "stats": {
+    "load_s": 2.253681673988467,
+    "peak_device_bytes": null,
+    "device_budget_bytes": null,
+    "copies": 9.0,
+    "copy_s": 0.0009697689999999999,
+    "decode_calls": 63.0,
+    "decode_s": 12.416839404999997,
+    "decode_tokens": 63.0,
+    "guarded_heads": 24.0,
+    "prefill_calls": 8.0,
+    "prefill_s": 32.33066336,
+    "prefill_tokens": 479.0,
+    "replay_calls": 40.0,
+    "replayed_tokens": 40.0,
+    "rollback_s": 3.4710999999999993e-05,
+    "rollbacks": 10.0,
+    "stream_restarts": 9.0,
+    "stream_steps": 9.0,
+    "stream_tokens": 23.0,
+    "top_k_s": 0.0007792019999999999,
+    "width_1": 1.0,
+    "width_2": 2.0,
+    "width_3": 6.0
+  }
+}

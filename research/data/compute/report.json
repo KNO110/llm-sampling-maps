@@ -1,4 +1,12 @@
 {
+  "audit": {
+    "q4": {
+      "checked_probes": 2,
+      "observations": 5146,
+      "seconds": 35.77627227798803,
+      "verified_heads": 2937
+    }
+  },
   "controls": {
     "cpu-f16": {
       "different": 59,
@@ -282,6 +290,72 @@
         "8": 1.107883817427386
       },
       "unbounded_round_ratio": 1.107883817427386
+    }
+  },
+  "processes": {
+    "1": {
+      "median_ids_s": 149.50343526411004,
+      "median_s": 27.397384145486285,
+      "peak_resident": 15996485632
+    },
+    "2": {
+      "median_ids_s": 114.69760255334258,
+      "median_s": 35.711789364009746,
+      "peak_resident": 15996485632
+    },
+    "4": {
+      "median_ids_s": 118.84460672797776,
+      "median_s": 34.46525898149412,
+      "peak_resident": 15996485632
+    }
+  },
+  "restores": {
+    "cpu-spill-f16": {
+      "copies": 9.0,
+      "distinct": 17,
+      "replay_calls": 40.0,
+      "replayed": 40.0,
+      "requests": 23,
+      "rollbacks": 10.0
+    },
+    "cpu-spill-q4_0": {
+      "copies": 9.0,
+      "distinct": 17,
+      "replay_calls": 40.0,
+      "replayed": 40.0,
+      "requests": 23,
+      "rollbacks": 10.0
+    },
+    "win-spill": {
+      "copies": 9.0,
+      "distinct": 17,
+      "replay_calls": 28.0,
+      "replayed": 40.0,
+      "requests": 23,
+      "rollbacks": 10.0
+    }
+  },
+  "temperatures": {
+    "mixed": {
+      "answers": 15,
+      "nodes": 116,
+      "reference_checks": 21,
+      "regions": 24,
+      "settings": "90"
+    },
+    "wide": {
+      "answers": 1196,
+      "nodes": 3014,
+      "reference_checks": 17,
+      "regions": 30284,
+      "settings": "102144874118459272011450"
+    },
+    "zero": {
+      "answers": 1,
+      "nodes": 16,
+      "reference_checks": 5,
+      "regions": 1,
+      "settings": "1134977475906895872"
     }
   }
 }

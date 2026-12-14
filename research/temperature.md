@@ -40,3 +40,15 @@ c++ -O3 -std=c++20 -I llama/include -I llama/ggml/include tests/native_control.c
 ~~~
 
 Use the [long-task instructions](../docs/thinking-study.md) for private trace generation. On a new machine the RNG implementation and math library affect challenge generation. The quantitative identity here is conditional on the specified arithmetic. [Blanchard, Higham and Higham](https://arxiv.org/abs/1909.03469) analyze the rounding behavior of log-sum-exp and softmax formulas. Preserving the reference expression requires its exact sequence of divisions and subtractions, even when a different formula is attractive for numerical accuracy.
+
+## Complete maps at extended temperatures
+
+On the RTX 4090, the [short generation control](../experiments/temperature_maps.py) used Nanbeige4.3-3B Q4_K_M, seed 42, top-k 20, a 16-token limit and the notebooks arithmetic prompt. The 43 native point checks all reproduced the stored token sequence and end condition. This count includes repeated anchor checks. The integer checker is a separate outcome. The greedy and mixed cases had no passing answers within the cap.
+
+| Temperature design | Settings | Visited prefixes | Answers | Regions | Construction, s | Direct checks |
+|---|---:|---:|---:|---:|---:|---:|
+| Zero, full supported threshold ranges | 1,134,977,475,906,895,872 | 16 | 1 | 1 | 0.125 | 5 |
+| 10 temperatures including zero, two three-point grids | 90 | 116 | 15 | 24 | 0.778 | 21 |
+| Every binary32 from 0.03125 to 4, original full threshold ranges | 102,144,874,118,459,272,011,450 | 3,014 | 1,196 | 30,284 | 48.150 | 17 |
+
+This last job used progressive traversal and replayed 4,520 additional tokens. It spent 46.28 s in model decode and 0.34 s on interval splits. For speed comparisons use a fresh depth-first control to avoid crediting redundant replay to a faster kernel. The experiment demonstrates high branching over a short horizon. It supplies no bound on full coverage for a long reasoning trace. [Raw metrics and binary32 endpoints](data/compute/temperatures.jsonl)

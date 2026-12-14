@@ -1,172 +1,196 @@
 {
   "extension": {
-    "anchor_grades": {},
-    "attempts": 0,
+    "anchor_grades": {
+      "pass": 12
+    },
+    "attempts": 12,
     "axis_observed": [
-      0,
-      0,
-      0
+      10,
+      1,
+      5
     ],
     "boxes": {
-      "1/2": 0,
-      "1/4": 0,
-      "1/8": 0
+      "1/2": 12,
+      "1/4": 12,
+      "1/8": 12
     },
-    "complete": 0,
-    "completion_rate": null,
+    "complete": 12,
+    "completion_rate": {
+      "interval": null,
+      "mean": 1.0,
+      "tasks": 2
+    },
     "control": {
       "grid-3": {
-        "complete_map_prefixes": 0,
-        "direct_ids": 0,
-        "grid_prefixes": 0,
-        "token": {},
-        "verdict": {}
+        "complete_map_prefixes": 67503,
+        "direct_ids": 613023,
+        "grid_prefixes": 49721,
+        "token": {
+          "farther": 10,
+          "unchanged": 2
+        },
+        "verdict": {
+          "unchanged": 12
+        }
       },
       "grid-5": {
-        "complete_map_prefixes": 0,
-        "direct_ids": 0,
-        "grid_prefixes": 0,
-        "token": {},
-        "verdict": {}
+        "complete_map_prefixes": 67503,
+        "direct_ids": 2836527,
+        "grid_prefixes": 56467,
+        "token": {
+          "farther": 10,
+          "unchanged": 2
+        },
+        "verdict": {
+          "unchanged": 12
+        }
       },
       "grid-9": {
-        "complete_map_prefixes": 0,
-        "direct_ids": 0,
-        "grid_prefixes": 0,
-        "token": {},
-        "verdict": {}
+        "complete_map_prefixes": 67503,
+        "direct_ids": 16469233,
+        "grid_prefixes": 63059,
+        "token": {
+          "farther": 10,
+          "unchanged": 2
+        },
+        "verdict": {
+          "unchanged": 12
+        }
       },
       "random-3": {
-        "complete_map_prefixes": 0,
-        "direct_ids": 0,
-        "grid_prefixes": 0,
-        "token": {},
-        "verdict": {}
+        "complete_map_prefixes": 67503,
+        "direct_ids": 626852,
+        "grid_prefixes": 50696,
+        "token": {
+          "farther": 10,
+          "unchanged": 2
+        },
+        "verdict": {
+          "unchanged": 12
+        }
       },
       "random-5": {
-        "complete_map_prefixes": 0,
-        "direct_ids": 0,
-        "grid_prefixes": 0,
-        "token": {},
-        "verdict": {}
+        "complete_map_prefixes": 67503,
+        "direct_ids": 2888444,
+        "grid_prefixes": 58968,
+        "token": {
+          "farther": 10,
+          "unchanged": 2
+        },
+        "verdict": {
+          "unchanged": 12
+        }
       },
       "random-9": {
-        "complete_map_prefixes": 0,
-        "direct_ids": 0,
-        "grid_prefixes": 0,
-        "token": {},
-        "verdict": {}
+        "complete_map_prefixes": 67503,
+        "direct_ids": 16770099,
+        "grid_prefixes": 66294,
+        "token": {
+          "farther": 10,
+          "unchanged": 2
+        },
+        "verdict": {
+          "unchanged": 12
+        }
       },
       "sobol-3": {
-        "complete_map_prefixes": 0,
-        "direct_ids": 0,
-        "grid_prefixes": 0,
-        "token": {},
-        "verdict": {}
+        "complete_map_prefixes": 67503,
+        "direct_ids": 620270,
+        "grid_prefixes": 61711,
+        "token": {
+          "farther": 10,
+          "unchanged": 2
+        },
+        "verdict": {
+          "unchanged": 12
+        }
       },
       "sobol-5": {
-        "complete_map_prefixes": 0,
-        "direct_ids": 0,
-        "grid_prefixes": 0,
-        "token": {},
-        "verdict": {}
+        "complete_map_prefixes": 67503,
+        "direct_ids": 2878149,
+        "grid_prefixes": 64844,
+        "token": {
+          "farther": 10,
+          "unchanged": 2
+        },
+        "verdict": {
+          "unchanged": 12
+        }
       },
       "sobol-9": {
-        "complete_map_prefixes": 0,
-        "direct_ids": 0,
-        "grid_prefixes": 0,
-        "token": {},
-        "verdict": {}
+        "complete_map_prefixes": 67503,
+        "direct_ids": 16779647,
+        "grid_prefixes": 67238,
+        "token": {
+          "farther": 10,
+          "unchanged": 2
+        },
+        "verdict": {
+          "unchanged": 12
+        }
       }
     },
     "cost": {
-      "checked_heads": 0,
-      "construction_s": 0,
-      "direct_s": 0,
-      "map_bytes": 0,
-      "nodes": 0,
-      "replay": 0,
-      "wall_s": 0,
-      "work_bytes": 0
+      "checked_heads": 24091,
+      "construction_s": 506.25312084393227,
+      "direct_s": 163.5720431340451,
+      "map_bytes": 184407,
+      "nodes": 67503,
+      "replay": 5842.0,
+      "wall_s": 670.7146523809351,
+      "work_bytes": 20226048
     },
     "errors": 0,
-    "grades": {},
-    "known_numeric": null,
-    "lengths": {},
-    "sequences": 0,
+    "grades": {
+      "pass": 49
+    },
+    "known_numeric": {
+      "interval": null,
+      "mean": 1.0,
+      "tasks": 2
+    },
+    "lengths": {
+      "max": 4044,
+      "median": 2364,
+      "min": 1072
+    },
+    "sequences": 49,
     "stability": {
       "final_text": {
-        "cases": {},
-        "cases_with_a_witness": 0,
-        "tasks_with_exact_changes": 0
+        "cases": {
+          "exact": 10,
+          "unchanged": 2
+        },
+        "cases_with_a_witness": 10,
+        "tasks_with_exact_changes": 2
       },
       "token": {
-        "cases": {},
-        "cases_with_a_witness": 0,
-        "tasks_with_exact_changes": 0
+        "cases": {
+          "exact": 10,
+          "unchanged": 2
+        },
+        "cases_with_a_witness": 10,
+        "tasks_with_exact_changes": 2
       },
       "verdict": {
-        "cases": {},
+        "cases": {
+          "unchanged": 12
+        },
         "cases_with_a_witness": 0,
         "tasks_with_exact_changes": 0
       }
     },
-    "tasks": 0,
-    "terminations": {},
-    "thinking": {},
-    "three_observed": 0
+    "tasks": 2,
+    "terminations": {
+      "eog": 49
+    },
+    "thinking": {
+      "active": 49
+    },
+    "three_observed": 1
   },
   "model": "nanbeige",
-  "not_run": [
-    [
-      96,
-      42
-    ],
-    [
-      37,
-      42
-    ],
-    [
-      96,
-      2027
-    ],
-    [
-      37,
-      2027
-    ],
-    [
-      96,
-      8191
-    ],
-    [
-      37,
-      8191
-    ],
-    [
-      96,
-      65537
-    ],
-    [
-      37,
-      65537
-    ],
-    [
-      96,
-      409013
-    ],
-    [
-      37,
-      409013
-    ],
-    [
-      96,
-      104729
-    ],
-    [
-      37,
-      104729
-    ]
-  ],
+  "not_run": [],
   "primary": {
     "anchor_grades": {
       "pass": 16

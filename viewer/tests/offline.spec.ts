@@ -14,6 +14,19 @@ test("offline map collections switch files and compare compatible axes", async (
   await page.goto(pathToFileURL(file).href);
   await expect(page.getByLabel("Active map")).toHaveValue("0");
   await expect(page.locator(".filename span")).toHaveText("ratio-71.lsmap");
+  await page.getByLabel("Run metadata").click();
+  const profile = page.getByRole("region", { name: "Prefix profile" });
+  await expect(profile).toBeVisible();
+  await profile.getByLabel("Batch capacity").selectOption("1");
+  await expect(profile.getByTestId("rounds")).toHaveText("41");
+  await profile.getByLabel("Batch capacity").selectOption("64");
+  await expect(profile.getByTestId("rounds")).toHaveText("16");
+  await profile.getByLabel("Inspect prefix depth").press("End");
+  await expect(profile.getByLabel("Inspect prefix depth")).toHaveAttribute(
+    "aria-valuenow",
+    "15",
+  );
+  await page.getByLabel("Close metadata").click();
   await page.getByLabel("Compare with another map").selectOption("1");
   await expect(page.locator(".versus")).toContainText("ratio-42.lsmap");
   await page.getByTitle("Next map").click();
@@ -42,6 +55,35 @@ test("offline map collections switch files and compare compatible axes", async (
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(320);
+});
+test("Qwen4 programming collection tracks partial coverage and seed-dependent grades", async ({
+  page,
+}) => {
+  const file = resolve("../out/collections/12-qwen4-code.html");
+  test.skip(!existsSync(file), "Optional local programming cohort");
+  await page.context().setOffline(true);
+  await page.goto(pathToFileURL(file).href);
+  await page.getByLabel("Browse maps").click();
+  const modal = page.getByRole("dialog", { name: "Map library" });
+  await expect(modal.locator(".library-foot")).toContainText("Select a row", {
+    timeout: 30000,
+  });
+  await modal.getByLabel("Map filter").selectOption("Partial");
+  await expect(modal.locator(".library-row")).toHaveCount(1);
+  await expect(modal.locator(".library-title strong")).toContainText(
+    "he154-137",
+  );
+  await modal.getByLabel("Map filter").selectOption("Complete");
+  await expect(modal.locator(".library-row")).toHaveCount(15);
+  await modal.getByLabel("Find a map").fill("he96-71");
+  await modal.locator(".library-row .library-grid").click();
+  await expect(page.locator(".filename span")).toHaveText("he96-71.lsmap");
+  await expect(page.locator(".badge").first()).toHaveText("fail");
+  await page.getByLabel("Browse maps").click();
+  await modal.getByLabel("Find a map").fill("he96-137");
+  await modal.locator(".library-row .library-grid").click();
+  await expect(page.locator(".filename span")).toHaveText("he96-137.lsmap");
+  await expect(page.locator(".badge").first()).toHaveText("pass");
 });
 test("private research library supports study, coverage and length filters offline", async ({
   page,

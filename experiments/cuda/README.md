@@ -27,6 +27,9 @@ Set `LD_LIBRARY_PATH` before starting Python. Confirm the shared objects resolve
 | 1 | Dense quantized matrix-vector products over several independent prefix columns using the singleton reduction layout |
 | 2 | Determine the vector attention split count using one sequence for equal-length single queries |
 | 4 | When bit 1 is active, assign each output row to one warp and accumulate four separate partial sums per lane |
+| 8, 16, 24 | With the optional `--gqa` build, process two, three or six query heads per shared KV head tile |
+| 32 | Process two output rows per block, reusing activation reads when the row count is even |
+| 64 | Center signed six-bit weights before the loop over columns |
 | 8–12 (bit positions) | Optional fixed number of columns per tile, encoded as `pack << 8` |
 
 The first two bits together give 3. Packs may be 1, 2, 3, 4, 6, 8, 12 or 16. Zero uses a width-dependent tile. The implementation delegates unhandled operations and single-column forwards to the upstream path. It leaves prompt processing in the original dispatch. The Qwen4 observer is activated separately by `routes.py`, which never enables the dense experiment.
@@ -61,3 +64,9 @@ python experiments/stream_map.py nan-he4 runs/batchhe4 --reference runs/refhe4 \
 In the tested 128-thread SM89 reference for the four supported weight types, let q be the number of threads covering a quantized block. Lane t receives block indices floor(t/q) + i(128/q) in increasing i. The new implementation gives each independent output column exactly this index sequence and calls the same block dot primitive. All four warp partials are combined in the original order at a fixed lane. Lane zero uses the same final warp shuffle reduction. The alternate implementation computes four independent partials before combining them with round-to-nearest addition.
 
 The reduction argument assumes identical quantized inputs, effective floating-point instructions and initial states. It does not cover changes to instruction contraction, activation fusion, KV layout, attention reduction, operand scaling or unrelated operations in the graph. Those obligations are why we keep independent prefix comparisons and separate experimental metadata.
+
+### Additional variants
+
+For Q6_K, a packed byte contains an unsigned code u in [0,63]. We need the signed byte representing u − 32. Add 96 in each byte and flip bit seven. No byte can exceed 159 before the flip, so a four-byte add has no cross-byte carry. For u below 32 the result represents a negative number, and for u at least 32 the result lies in [0,31]. Integer products and partial sums fit in int32. This removes the constant correction dot product inside the column loop while preserving the original per-lane scale operations. The two-row kernel shares activation reads and keeps two independent reductions. Bit 64 takes priority on Q6_K and bit 32 takes priority over bit 4 on even row counts.
+
+To try the grouped attention variant, use a second checkout and add `--gqa` to the patch command. It modifies the vector kernel for dimension 128, q4_0 keys and values, 48 query heads, eight KV heads and one query per sequence. Heads in a tile refer to the same KV rows and mask. Each has a separate query, softmax maximum, denominator and result. The host chooses the split using the original kernel's occupancy before reducing the number of thread blocks for the grouped launch. Unsupported biases, indexed KV rows, attention sinks and softcaps bypass grouping.

@@ -1,5 +1,7 @@
 #pragma once
 #include "lsm_warp.cuh"
+#include "lsm_pairs.cuh"
+#include "lsm_q6.cuh"
 
 // Compiled in the pinned mmvq.cu translation unit. Reuse its quantized block
 // primitives so each lane consumes exactly the singleton block sequence.
@@ -60,7 +62,23 @@ void lsm_prefix_rows(const void * __restrict__ w, const block_q8_1 * __restrict_
 template <ggml_type T, int Pack>
 static void lsm_launch_rows(const void * w, const block_q8_1 * x, float * out, int inner,
                             int rows, int cols, int ws, int xs, int os, cudaStream_t stream) {
-    if (lsm_flags() & 4) {
+    const int flags = lsm_flags();
+    if constexpr (T == GGML_TYPE_Q6_K) {
+        if (flags & 64) {
+            const dim3 shape(rows,(cols+Pack-1)/Pack);
+            const ggml_cuda_kernel_launch_params args(shape, dim3(128), 0, stream);
+            ggml_cuda_kernel_launch(lsm_centered_q6<Pack>, args, static_cast<const block_q6_K *>(w),
+                                    x, out, inner, cols, ws, xs, os);
+            return;
+        }
+    }
+    if ((flags & 32) && rows % 2 == 0) {
+        const dim3 shape(rows/2,(cols+Pack-1)/Pack);
+        const ggml_cuda_kernel_launch_params args(shape, dim3(128), 0, stream);
+        ggml_cuda_kernel_launch(lsm_pair_rows<T, Pack>, args, w, x, out, inner, rows, cols, ws, xs, os);
+        return;
+    }
+    if (flags & 4) {
         const dim3 shape((rows+3)/4,(cols+Pack-1)/Pack);
         const ggml_cuda_kernel_launch_params args(shape, dim3(128), 0, stream);
         ggml_cuda_kernel_launch(lsm_warp_rows<T, Pack>, args, w, x, out, inner, rows, cols, ws, xs, os);

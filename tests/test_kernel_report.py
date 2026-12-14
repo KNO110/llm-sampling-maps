@@ -40,6 +40,18 @@ def test_per_layer_route_counts():
     assert list(distinct) == [2, 3]
 
 
+def test_q6_centering_all_four_byte_inputs():
+    # Check every 24-bit tuple of four independent unsigned six-bit codes.
+    # Keep one byte fixed per iteration to bound scratch storage.
+    x = np.arange(64**3, dtype=np.uint32)
+    lo = (x & 63) | (((x >> 6) & 63) << 8) | (((x >> 12) & 63) << 16)
+    for top in range(64):
+        codes = lo | np.uint32(top << 24)
+        actual = (codes + np.uint32(0x60606060)) ^ np.uint32(0x80808080)
+        expected = codes.view(np.int8) - np.int8(32)
+        assert np.array_equal(actual.view(np.int8), expected)
+
+
 @pytest.mark.parametrize("kind", ["q4_K", "q5_K", "q6_K", "q8_0"])
 def test_inputs_are_reproducible(kind):
     w, x = inputs(kind, 256, 8, 2, 112)

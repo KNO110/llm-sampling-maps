@@ -69,3 +69,7 @@ On six longer disabled-template programming and mathematics grids, exact offline
 - The reported timings are from a single rented host and local development machines. Package compilation, VM activity, CPU scheduling and concurrent non-inference work can affect wall-clock observations. Process-local calibration is excluded from warmed comparisons. It can dominate a short one-off job.
 - MOE-specific state handling, general speculative decoding, penalties, grammar changes, unbounded temperature ranges, portable correctly rounded libm and guaranteed fast-mode invariance have not been established. No custom fused CUDA classifier or universal service-speed claim is made.
 - A public release, dependency license review for every distribution target and independent external replication remain separate decisions.
+
+## Parallel execution without operator changes
+
+On four fixed 1,024-token trajectories the tested two- and four-process configurations took longer than a single active process on the RTX 4090, with all four models resident. The isolated-stream CPU and RTX 3050 controls also show that a successful KV transfer test does not guarantee bitwise agreement when several rows are processed in the same forward. [Counts and timings](batch-results.md) · [Study design](batch-protocol.md)

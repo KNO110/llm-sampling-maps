@@ -13,13 +13,14 @@ import time
 from pathlib import Path
 
 from kv_snapshots import compare_heads
-from sampling_maps import LlamaCpp, MapBuilder, SamplingMap, _core
+from sampling_maps import Checker, LlamaCpp, MapBuilder, SamplingMap, _core
 from sampling_maps.backends import file_hash
 from sampling_maps.checkpoint import CheckpointStore
 from sampling_maps.storage import require
 from stream_probe import mode_switch
 
 CASES = {
+    "nan-wide16": "temperatures/nanbeige-wide",
     "nan-window": "reconstruct/nanbeige-he129",
     "nan-he4": "holdout/he4-71",
     "nan-he37": "holdout/he37-71",
@@ -60,15 +61,19 @@ def reusable_heads(source):
 
 def trial(args):
     q4 = args.case.startswith("q4-")
+    short = args.case == "nan-wide16"
     model_path = args.models / ("qwen4_35b" if q4 else "nanbeige.gguf")
     base = args.runs / CASES[args.case]
     source = base.with_name("window") if args.case == "nan-window" else base
+    if short:
+        source = base.with_name("wide")
     tree = source.with_suffix(".lsmwork")
     task = CheckpointStore.read_manifest(tree)["task"]
     old = SamplingMap.open(base.with_suffix(".lsmap"))
     require(old.complete and old.metadata["mode"] == "strict", "expected a complete reference")
     require(
-        task["max_tokens"] == old.metadata["max_tokens"] == 16384 and task["top_k"] == 20,
+        task["max_tokens"] == old.metadata["max_tokens"] == (16 if short else 16384)
+        and task["top_k"] == 20,
         "different target",
     )
     require(task["seed"] == old.metadata["seed"], "different seed")
@@ -93,6 +98,8 @@ def trial(args):
     started = time.perf_counter()
     _core.calibrate(False)
     _core.calibrate(True)
+    if short:
+        _core.calibrate_tail()
     calibrated = time.perf_counter()
     engine = (
         LabModel(model_path, flags=args.flags, **options)
@@ -114,7 +121,15 @@ def trial(args):
         engine.reference(task["prompt"], task["seed"], 20, 16, task["anchor"] or (0.6, 0.95, 0))
     mode = "fast" if engine.experimental or args.width > 1 else "strict"
     strategy = "frontier" if args.width > 1 else "dfs"
-    builder = MapBuilder(engine, old.domain, mode=mode, strategy=strategy, thinking=True)
+    checker = Checker(**old.metadata["checker"]) if short else None
+    builder = MapBuilder(
+        engine,
+        old.domain,
+        mode=mode,
+        strategy=strategy,
+        thinking=old.metadata.get("thinking"),
+        checker=checker,
+    )
     last = 0
 
     def progress(stats):
@@ -167,6 +182,10 @@ def trial(args):
         prior = file_hash(args.reference / "run.lsmap")
         require(m.compare(ref, allow_different_profiles=True) == match, "reference disagreement")
     labels_equal = m.complete and str(m.domain.count) == match["same"]
+    if short:
+        labels_equal = (
+            labels_equal and match["verdict_different"] == "0" and match["graded"] == match["same"]
+        )
     head_equal = bool(
         heads
         and m.complete

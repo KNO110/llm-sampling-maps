@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import statistics
+from math import prod
 from pathlib import Path
 
 DATA = Path(__file__).resolve().parents[1] / "research/data"
@@ -104,8 +106,121 @@ def controls():
     return result
 
 
+def restores():
+    result = {}
+    for label in ("cpu-spill-f16", "cpu-spill-q4_0", "win-spill"):
+        row = json.loads((ROOT / (label + ".json")).read_text())
+        stats = row["stats"]
+        require(
+            row["requests"] == stats["stream_tokens"] == 23
+            and len(row["differences"]) == stats["stream_restarts"] == 9
+            and not any(row["differences"]),
+            "unexpected result after restoration",
+        )
+        result[label] = {
+            "requests": row["requests"],
+            "distinct": row["distinct"],
+            "replayed": stats["replayed_tokens"],
+            "replay_calls": stats["replay_calls"],
+            "copies": stats["copies"],
+            "rollbacks": stats["rollbacks"],
+        }
+    return result
+
+
+def independent_workers():
+    trials = [r for r in rows(ROOT / "processes.jsonl") if r["event"] == "trial"]
+    require([r["workers"] for r in trials] == [1, 2, 4, 4, 2, 1], "worker order or missing trials")
+    for r in trials:
+        require(
+            r["all_match"] and r["resident"] == 4 and len(r["items"]) == 4,
+            "incomplete worker comparison",
+        )
+        require(
+            {t["task"] for t in r["items"]} == {"he129", "he115", "schedule", "math50"},
+            "different task set",
+        )
+        for item in r["items"]:
+            require(
+                item["tokens"] == 1024 and item["token_mismatch"] == item["head_mismatch"] == 0,
+                "worker changed a reference",
+            )
+    result = {}
+    for w in (1, 2, 4):
+        subset = [r for r in trials if r["workers"] == w]
+        result[str(w)] = {
+            "median_s": statistics.median(r["elapsed"] for r in subset),
+            "median_ids_s": statistics.median(r["ids_s"] for r in subset),
+            "peak_resident": max(r["resident_device"] for r in subset),
+        }
+    return result
+
+
+def temperature_controls():
+    controls = rows(ROOT / "temperatures.jsonl")
+    require([v["kind"] for v in controls] == ["zero", "mixed", "wide"], "temperature controls")
+    result = {}
+    for item in controls:
+        sizes = []
+        for axis in item["domain"].values():
+            if "range" in axis:
+                lo, hi = axis["range"]
+                sizes.append(hi - lo + 1)
+            else:
+                sizes.append(len(axis["grid"]))
+        require(
+            item["complete"]
+            and item["unknown"] == "0"
+            and item["unresolved_probes"] == 0
+            and prod(sizes) == int(item["settings"]) == sum(map(int, item["verdicts"].values())),
+            "incomplete temperature control",
+        )
+        result[item["kind"]] = {
+            k: item[k] for k in ("answers", "reference_checks", "settings", "nodes", "regions")
+        }
+    return result
+
+
+def audits():
+    result = {}
+    for stem, n in [("q4", 2937), ("window", 47792)]:
+        path = ROOT / f"audit-{stem}.jsonl"
+        if not path.exists():
+            continue
+        (item,) = rows(path)
+        probes = item["probes"]
+        require(
+            item["status"] == "verified"
+            and item["source_complete"]
+            and len(probes) == item["checked_probes"] == item["planned_probes"],
+            "missing native probes",
+        )
+        require(
+            n == item["heads"] == item["verified_heads"] == probes[-1]["new_total"],
+            "incomplete native head cover",
+        )
+        require(
+            sum(p["native_ids"] for p in probes)
+            == item["observations"]
+            == item["planned_observations"]
+            and all(p["terminal"] and p["native_ids"] == p["prefix_length"] for p in probes),
+            "short probe",
+        )
+        result[stem] = {
+            k: item[k] for k in ("verified_heads", "observations", "checked_probes", "seconds")
+        }
+    return result
+
+
 def report():
-    return {"opportunities": opportunities(), "controls": controls()}
+    return {
+        "opportunities": opportunities(),
+        "controls": controls(),
+        "restores": restores(),
+        "processes": independent_workers(),
+        "temperatures": temperature_controls(),
+        "audit": audits(),
+    }
 
 
 if __name__ == "__main__":

@@ -29,6 +29,10 @@ At 729 grid points, the extra cost of covering the entire box was 5,231 distinct
 
 [Per-run measurements](data/code/trials.jsonl) · [Aggregates](data/code/report.json) · [Recomputation](../benchmarks/code_report.py)
 
+### Nanbeige seed extension
+
+The six supplementary seeds for tasks 96 and 37 produced 12 complete maps. All 24,091 anchor heads matched. Construction took 506.25 s for 67,503 prefixes and the direct controls took 163.57 s. Ten maps contained changes to both the tokens and the final text. Two were constant. All 49 histories reached an end token after active reasoning and passed the tests. Including the two primary seeds per task, task 96 had between two and eleven histories per seed and task 37 had between one and five. There is no grade variation in these two tasks from which to estimate a relationship between token stability and correctness.
+
 ## Qwen4-35B-A3B
 
 All 16 primary runs had a separately generated anchor. All 18,973 anchor heads matched the corresponding map paths bit for bit. Construction took 420.95 s in total, including the 300 s partial attempt. The single-trajectory controls took another 127.55 s. There were 43,005 visited prefixes and 20,161 repeated decode steps. These figures exclude model load and the separate test containers.
