@@ -1,0 +1,31 @@
+# Related work
+
+## Sampling parameters and shared prefixes
+
+A complete map assigns the terminal token sequence under one specified sampling procedure to every covered triple of representable parameters. Its precision claim depends on the draw-to-token mapping and the exact numerical environment. A prefix certificate answers a smaller question about the nearest change. Comparing distributions, changing the coupling, rescoring an existing trajectory and generating alternatives all have distinct contracts.
+
+| Source | Relevant contribution | Relationship to sampling maps |
+|---|---|---|
+| [Truncation Samplers Are Nested](https://arxiv.org/abs/2610.15570) and [code](https://github.com/KurbanIntelligenceLab/truncation-samplers/blob/dc48f37ae5212eb212402af0459a137f4d90856a/code/generate_estimator_arms.py#L114-L152) | Nested retained prefixes, shared generation until disagreement, paired measurement | The coupling determines which outcomes share a prefix. A fixed engine draw must be preserved at every point here. |
+| [Same Noise, Different Step](https://arxiv.org/abs/2612.10605) | Counterfactual continuations using shared Gumbel randomness | Estimates intervention effects for branches. This project also varies filter cutoffs and preserves inverse-CDF arithmetic. |
+| [Arithmetic Sampling](https://proceedings.mlr.press/v202/vilnis23a.html) | Arithmetic coding of generation trajectories and diverse sampling | The varying domain here consists of filter parameters with a fixed draw sequence. |
+| [Sampling Without Replacement](https://proceedings.mlr.press/v119/shi20a.html) | Incremental tree exploration and exclusion of visited outcomes | Our groups are sets of settings that must have the same particular token history. |
+| [SGLang](https://arxiv.org/abs/2312.07104), [PagedAttention](https://arxiv.org/abs/2309.06180), [SpecInfer](https://arxiv.org/abs/2305.09781) | Prefix reuse, KV management and tree execution | These mechanisms are established implementation techniques. They do not by themselves determine the parameter sets for an output. |
+| [Symbolic Execution for Randomized Programs](https://arxiv.org/abs/2209.08046) and [Parameter Synthesis for Markov Models](https://arxiv.org/abs/1903.07993) | Path conditions and subdivision of a parameter space | These supply general precedents for region construction. The sampler-specific issue is exact classification of rounded operations and native thresholds. |
+| [Bagnara et al.](https://air.unipr.it/retrieve/e177fbc6-d9b4-50b0-e053-d805fe0adaee/main_full.pdf) and [IEEE arithmetic verification](https://arxiv.org/abs/1903.06119) | Floating-point constraints and departures from monotonicity in math functions | The present scans and enclosures are applied to concrete scalar functions and tied to the executing process. |
+| [Robustness Verification of Tree-based Models](https://papers.neurips.cc/paper/9399-robustness-verification-of-tree-based-models.pdf) | Geometric reasoning about changes of class and intersections of axis-aligned sets | The classifier here is generated on demand through prefix-dependent conditional distributions. |
+| [Vosti](https://arxiv.org/abs/2609.38981), [BlockLock](https://arxiv.org/abs/2611.06977) and [Detent](https://arxiv.org/abs/2611.10611) | Determinism, fixed batch geometry and batch invariance | The map proof assumes a stable prefix oracle. None of the batch-size measurements establishes universal invariance. |
+
+Additional implementation controls include [Affine](https://github.com/AffineFoundation/affine/blob/58ba246da35d852c2761fad5c1215bab47cf240b/subnet/forced_sampling.py), [LLM Sampling Lab](https://github.com/Buljic/llm-sampling-lab/blob/35a5221a59ef317e61e053c865ee868da09881cd/sampling_lab.py#L77-L90) and the [pinned sampler](https://github.com/ggml-org/llama.cpp/blob/88405c1afe4557e6e90e078650d94d61a3a568aa/src/llama-sampler.cpp#L1157-L1228). The native implementation defines the reference, including its non-mathematical edge cases.
+
+## Attribution of performance
+
+Separate the following effects in any comparison.
+
+1. Prompt prefill reuse.
+2. Reuse of exact token histories.
+3. Grouping and compression of parameter regions.
+4. Reducing the question to the nearest change.
+5. Altering arithmetic or the random coupling.
+
+Only compare end-to-end speed when answer requirements, domain, termination and execution profile match. Report different methods' narrower questions, memory requirements and observed disagreements separately.
