@@ -38,6 +38,10 @@ A strict traversal uses the same fixed single-sequence context for every branch.
 
 Leave `max_nodes` unset for an unrestricted prefix count. Set an elapsed time and explicit resource budgets. The node count is a diagnostic. When work is interrupted, resuming may require recomputing a prefix to restore its KV state. The writer stores internal nodes as parent links and token IDs, avoiding a complete copy of the sequence per archived step. A direct single-child transition sends only the next token and its depth across the Python/C++ boundary.
 
+Use [recorded heads](replay.md) to expand a finite grid or a completed window onto a larger domain. With a matching numerical environment, `lsm replay` reads the last transaction without any model calls. The resulting map records every unresolved area.
+
+In the viewer, choose the scan icon next to **Verdict** to inspect a magnified slice. A and B select the full reference and alternative settings. For a joint change, the remaining buttons modify one coordinate of A at a time. Use ↑ and ↓ in a coordinate field to move by one binary32 step or one element of a grid. The distance shown in this view uses the axes of the loaded map. A separately saved window has its own normalization.
+
 ## Three different observables
 
 A generated token difference may occur inside a thinking block. The final visible answers may be identical, and distinct answers may still pass the same tests. The viewer reports token, final-text and verdict changes separately for marked thinking maps. Newlines and leading/trailing whitespace are stripped at the outer boundary of a final response. Internal whitespace is preserved.

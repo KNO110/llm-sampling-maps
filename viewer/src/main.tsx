@@ -38,6 +38,7 @@ import {
   ChartNoAxesColumn,
   CheckCircle2,
   AlertCircle,
+  ScanSearch,
 } from "lucide-react";
 import "@fontsource-variable/manrope/index.css";
 import "@fontsource/ibm-plex-mono/latin-400.css";
@@ -84,6 +85,14 @@ import {
 } from "./plot";
 import { Volume } from "./Volume";
 import { Slice } from "./Slice";
+import {
+  type Boundary,
+  BoundaryBar,
+  distancePercent,
+  inside,
+  kinds,
+  zoomBoundary,
+} from "./Boundary";
 import Reader from "./reader.worker?worker&inline";
 import demoURL from "../../examples/ratio-71.lsmap?inline";
 import "./style.css";
@@ -471,6 +480,7 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [q, setQ] = useState<Point>([0, 0, 0]);
+  const [boundary, setBoundary] = useState<Boundary>();
   const [mode, setMode] = useState<Mode>("Answers");
   const [view, setView] = useState<"3D" | "2D" | "1D">("3D");
   const [axis, setAxis] = useState(2);
@@ -582,8 +592,25 @@ function App() {
   );
   const choose = useCallback((point: Point) => {
     setQ(point);
+    setBoundary((b) => (b && inside(b, point) ? b : undefined));
     setError("");
   }, []);
+  function inspectBoundary(
+    data: MapData,
+    ref: Point,
+    kind: number,
+    s: ReturnType<typeof nearest>,
+  ) {
+    if (!s?.best?.label || s.upper === null || !labelOf(data, ref)) return;
+    const probe = zoomBoundary(data, ref, s.best.q, kind, s.exact, s.upper);
+    setView("2D");
+    setMode(kind === 1 ? "Correctness" : "Answers");
+    setAxis(probe.fixed);
+    setBoundary(probe);
+    isolate(false);
+    setOrdinal(false);
+    panel(null);
+  }
   const fallback = useCallback(() => {
     setWebgl(false);
     setView("2D");
@@ -594,6 +621,7 @@ function App() {
     choose(next);
   }
   function resetView() {
+    setBoundary(undefined);
     if (map) choose(anchor(map.axes, map.metadata.anchor));
     home((x) => x + 1);
     setClip([false, false, false]);
@@ -610,6 +638,7 @@ function App() {
       const data = await read(buf, name);
       if (request !== ticket.current) return false;
       pin(undefined);
+      setBoundary(undefined);
       if (comparison && map) {
         if (!compatible(map, data))
           throw Error("Comparison requires identical axes.");
@@ -617,7 +646,8 @@ function App() {
         setMode("Comparison");
       } else {
         setMap(data);
-        setQ(anchor(data.axes, data.metadata.anchor));
+        const origin = anchor(data.axes, data.metadata.anchor);
+        setQ(origin);
         setMode("Answers");
         compare(undefined);
         setCompared(-1);
@@ -626,6 +656,11 @@ function App() {
         setClip([false, false, false]);
         isolate(false);
         home((x) => x + 1);
+        if (data.counts[0] * 100n > 99n * data.total && labelOf(data, origin)) {
+          const grade = nearest(data, origin, true);
+          if (grade?.best?.label) inspectBoundary(data, origin, 1, grade);
+          else inspectBoundary(data, origin, 0, nearest(data, origin));
+        }
       }
       return true;
     } catch (e) {
@@ -729,6 +764,14 @@ function App() {
       token: stable[0],
       verdict: stable[1],
       finalText: stable[2],
+      boundary: boundary && {
+        kind: kinds[boundary.kind],
+        reference: coord(map, boundary.ref),
+        change: coord(map, boundary.alt),
+        distance: boundary.upper,
+        exact: boundary.exact,
+        firstDifference: boundary.first,
+      },
     });
   };
   const sliceAxes = names.filter((_, k) => k !== axis);
@@ -1021,6 +1064,7 @@ function App() {
                       aria-pressed={v === view}
                       onClick={() => {
                         setView(v);
+                        setBoundary(undefined);
                         isolate(false);
                       }}
                     >
@@ -1074,7 +1118,10 @@ function App() {
                     <select
                       aria-label="Slice axis"
                       value={axis}
-                      onChange={(e) => setAxis(+e.target.value)}
+                      onChange={(e) => {
+                        setBoundary(undefined);
+                        setAxis(+e.target.value);
+                      }}
                     >
                       {names.map((n, i) => (
                         <option key={i} value={i}>
@@ -1100,11 +1147,21 @@ function App() {
                     onFallback={fallback}
                   />
                 )}
+                {view === "2D" && boundary && (
+                  <BoundaryBar
+                    entry={boundary}
+                    map={map}
+                    q={q}
+                    choose={choose}
+                    close={() => setBoundary(undefined)}
+                  />
+                )}
                 {view === "2D" && (
                   <Slice
                     plot={plot}
                     boxes={boxes}
                     fixed={axis}
+                    boundary={boundary}
                     onSelect={choose}
                   />
                 )}
@@ -1235,38 +1292,51 @@ function App() {
                 />
                 <div className="between subhead">
                   Nearest change{" "}
-                  <span title="Maximum change relative to each axis span. The two rows measure different events.">
+                  <span title="Distances use the original map axes, including when a slice is magnified. Inspect a change to compare neighboring settings.">
                     <Info size={13} />
                   </span>
                 </div>
                 {stable.map((s, i) => (
-                  <button
-                    className="distance"
-                    key={i}
-                    disabled={!s?.best}
-                    title={
-                      s?.best
-                        ? "Go to the nearest observed change"
-                        : "No witness available"
-                    }
-                    onClick={() => {
-                      if (s?.best) choose(s.best.q);
-                    }}
-                  >
-                    <span>
-                      {["Token sequence", "Verdict", "Final text"][i]}
-                    </span>
-                    <strong>
-                      {!s
-                        ? "Unrated"
-                        : s.upper === null
-                          ? s.exact
-                            ? "Unchanged"
-                            : "Unknown"
-                          : (s.exact ? "" : "≤ ") + pct(s.upper)}
-                    </strong>
-                    <ArrowUpRight size={14} />
-                  </button>
+                  <div className="distance-row" key={i}>
+                    <button
+                      className="distance"
+                      disabled={!s?.best}
+                      title={
+                        s?.best
+                          ? "Go to the nearest observed change"
+                          : "No witness available"
+                      }
+                      onClick={() => {
+                        if (s?.best) choose(s.best.q);
+                      }}
+                    >
+                      <span>{kinds[i]}</span>
+                      <strong>
+                        {!s
+                          ? "Unrated"
+                          : s.upper === null
+                            ? s.exact
+                              ? "Unchanged"
+                              : "Unknown"
+                            : (s.exact ? "" : "≤ ") +
+                              (s.upper < 0.01
+                                ? distancePercent(s.upper)
+                                : pct(s.upper))}
+                      </strong>
+                      <ArrowUpRight size={14} />
+                    </button>
+                    {s?.best?.label ? (
+                      <button
+                        className="probe-trigger"
+                        title={
+                          "Inspect " + kinds[i].toLowerCase() + " boundary"
+                        }
+                        onClick={() => inspectBoundary(map, q, i, s)}
+                      >
+                        <ScanSearch size={15} />
+                      </button>
+                    ) : null}
+                  </div>
                 ))}
                 <details className="more">
                   <summary>Change coordinates</summary>
@@ -1376,7 +1446,19 @@ function App() {
                         {a.verdict === "pass" && (
                           <CheckCircle2 size={13} color={valid} />
                         )}
-                        <span className="weight">{pct(weights.shares[i])}</span>
+                        <span
+                          className="weight"
+                          title={
+                            format(map.counts[i]) +
+                            " settings · " +
+                            distancePercent(weights.shares[i]) +
+                            " by numeric volume, with uniform grid weights"
+                          }
+                        >
+                          {weights.shares[i] > 0 && weights.shares[i] < 0.0001
+                            ? (weights.shares[i] * 100).toExponential(1) + "%"
+                            : pct(weights.shares[i])}
+                        </span>
                       </button>
                     );
                   })}
@@ -1406,7 +1488,9 @@ function App() {
             >
               {format(map.total)} settings
             </span>
-            {map.counts[0] > 0n && <span>{format(map.counts[0])} unknown</span>}
+            {map.counts[0] > 0n && (
+              <span className="remaining">{format(map.counts[0])} unknown</span>
+            )}
             <span className="local">Offline viewer</span>
           </footer>
           {info && (

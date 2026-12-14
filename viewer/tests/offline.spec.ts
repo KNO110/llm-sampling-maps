@@ -187,6 +187,59 @@ test("software slice fallback without WebGL", async ({ page }) => {
   await expect(page.locator(".response").first()).toBeVisible();
 });
 
+test("boundary magnification preserves the parent coordinates", async ({
+  page,
+}) => {
+  await ready(page);
+  const temperature = page.getByRole("textbox", { name: "Temperature" });
+  const previous = await temperature.inputValue();
+  await page.getByTitle("Inspect verdict boundary").click();
+  const boundary = page.getByRole("region", { name: "Boundary inspection" });
+  await expect(boundary).toContainText("Verdict change");
+  await expect(page.locator("canvas.slice")).toBeVisible();
+  await boundary.getByRole("button", { name: /B · Change/ }).click();
+  await expect(page.locator(".badge").first()).toHaveText("pass");
+  await boundary.getByRole("button", { name: /A · Reference/ }).click();
+  await expect(temperature).toHaveValue(previous);
+  await expect(page.locator(".badge").first()).toHaveText("fail");
+  await page.getByTitle("Return to full slice").click();
+  await expect(boundary).toHaveCount(0);
+});
+
+test("joint change on the long HumanEval map", async ({ page }) => {
+  const file = resolve("../runs/graded/wide/nanbeige-he129.lsmap");
+  test.skip(!existsSync(file), "Optional local research data");
+  await ready(page);
+  await page.getByLabel("Select map file").setInputFiles(file);
+  const boundary = page.getByRole("region", { name: "Boundary inspection" });
+  await expect(boundary).toContainText("0.0449836%");
+  await expect(boundary).toContainText("346");
+  await expect(page.getByLabel("Slice axis")).toHaveValue("2");
+  await expect(page.getByLabel("Color by")).toHaveValue("Correctness");
+  await page.screenshot({ path: resolve(shots, "boundary.png") });
+  const change = boundary.getByRole("button", { name: /B · Change/ });
+  await change.click();
+  await expect(page.locator(".badge").first()).toHaveText("fail");
+  await page.getByRole("textbox", { name: "Temperature" }).press("ArrowUp");
+  await expect(page.locator(".badge").first()).toHaveText("pass");
+  await change.click();
+  await page.getByRole("textbox", { name: "Top-p" }).press("ArrowDown");
+  await expect(page.locator(".badge").first()).toHaveText("pass");
+  for (const name of [/T only/, /Top-p only/]) {
+    await boundary.getByRole("button", { name }).click();
+    await expect(page.locator(".badge").first()).toHaveText("pass");
+  }
+  await page.locator("canvas.slice").click({ position: { x: 110, y: 43 } });
+  await expect(page.locator(".badge").first()).toHaveText("fail");
+  await page.getByLabel("Axis scale").selectOption("ordinal");
+  await boundary.getByRole("button", { name: /A · Reference/ }).click();
+  await expect(page.getByRole("textbox", { name: "Temperature" })).toHaveValue(
+    "0.6",
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: resolve(shots, "boundary-mobile.png") });
+});
+
 test("long maps separate token sequences and final answers", async ({
   page,
 }) => {

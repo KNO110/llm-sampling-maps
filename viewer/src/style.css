@@ -134,6 +134,22 @@ footer span,
 .search,
 .legend span,
 .interval-row span,
+.distance-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.probe-trigger {
+  flex: none;
+  width: 23px;
+  height: 23px;
+  border-radius: 5px;
+  color: #60738b;
+}
+.probe-trigger:hover,
+.boundary button:hover {
+  background: #e6effc;
+}
 .distance {
   display: flex;
   align-items: center;
@@ -881,6 +897,7 @@ main {
 }
 .weight {
   font: 400 11px var(--mono);
+  white-space: nowrap;
   color: #495e79;
 }
 .muted {
@@ -955,6 +972,81 @@ footer .incomplete {
   gap: 10px;
   padding: 5px 25px 10px;
   color: #455e78;
+}
+.boundary {
+  border: 1px solid #d6e0ed;
+  background: #fff;
+  margin: 0 24px;
+  padding: 9px 13px 11px;
+  border-radius: 8px;
+}
+.boundary-head,
+.boundary-probes {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 15px;
+}
+.boundary-head {
+  color: #576c85;
+  font-size: 11px;
+}
+.boundary-head strong {
+  color: var(--text);
+  font-size: 13px;
+}
+.boundary-head b {
+  color: #223b59;
+  font: 500 11px var(--mono);
+}
+.boundary-head .icon {
+  width: 22px;
+  height: 22px;
+  margin-left: auto;
+}
+.boundary-probes {
+  margin-top: 6px;
+  gap: 6px;
+}
+.boundary-probes button {
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 4px 7px;
+  font-size: 11px;
+  font-weight: 650;
+  color: #344a66;
+}
+.boundary-probes button[aria-pressed="true"] {
+  background: #edf4ff;
+  border-color: #80aeef;
+  color: #1958ad;
+}
+.boundary-probes span {
+  font: 500 10px var(--mono);
+  color: #466389;
+}
+.boundary-probes .pass {
+  color: #006a59;
+}
+.boundary-probes .fail {
+  color: #ac3927;
+}
+@media (max-width: 700px) {
+  .boundary {
+    margin: 0 10px;
+    padding: 7px 10px;
+  }
+  .boundary-head {
+    gap: 3px 8px;
+  }
+  .boundary-head > span:nth-child(3) {
+    display: none;
+  }
+  .boundary-probes button {
+    font-size: 10px;
+    gap: 4px;
+    padding: 3px 5px;
+  }
 }
 .slice {
   width: 100%;
@@ -1395,12 +1487,27 @@ footer .incomplete {
     gap: 12px;
     padding: 0 10px;
     font-size: 10px;
+    overflow-x: auto;
+    scrollbar-width: thin;
   }
   .cardinality {
     font-size: 9px;
   }
   footer .local {
     display: none;
+  }
+  footer:has(.remaining) {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    height: 40px;
+    gap: 0 10px;
+    align-content: center;
+  }
+  footer:has(.remaining) .incomplete {
+    grid-row: span 2;
+  }
+  footer .remaining {
+    font: 9px var(--mono);
   }
   .intervals {
     padding: 12px;
