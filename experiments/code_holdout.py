@@ -14,6 +14,7 @@ from sampling_maps import Domain, LlamaCpp, MapBuilder, SamplingMap, _core
 from sampling_maps.backends import file_hash
 from sampling_maps.checkpoint import head_checksum, progress
 from sampling_maps.domain import Metric, volume
+from sampling_maps.llama import model_files
 from sampling_maps.storage import require
 from thinking import CENTER, CONTEXT, LIMIT, render, report, template
 
@@ -81,7 +82,7 @@ def central_boxes(m):
     return rows
 
 
-def run(engine, fmt, fmt_hash, data, root, number, seed, group):
+def run(engine, fmt, fmt_hash, data, root, number, seed, group, alias):
     task = "he" + str(number)
     key = f"{task}-{seed}"
     checkpoint = root / (key + ".lsmwork")
@@ -133,7 +134,7 @@ def run(engine, fmt, fmt_hash, data, root, number, seed, group):
             progress=notify,
         )
     construction = time.perf_counter() - stamp
-    m.metadata.update(example={"task": task, "alias": "nanbeige"}, template_sha256=fmt_hash)
+    m.metadata.update(example={"task": task, "alias": alias}, template_sha256=fmt_hash)
     path = root / (key + ".lsmap")
     stamp = time.perf_counter()
     m.save(path)
@@ -155,7 +156,9 @@ def run(engine, fmt, fmt_hash, data, root, number, seed, group):
         "group": group,
         "index": number,
         "seed": seed,
-        "alias": "nanbeige",
+        "alias": alias,
+        "model_sha256": engine.id["model_sha256"],
+        "template_sha256": fmt_hash,
         "direct": direct,
         "direct_s": cost,
         "checked_heads": len(ids),
@@ -202,10 +205,26 @@ def main(args):
         if file.exists()
         else set()
     )
-    fmt, digest = template(args.model)
+    spec = json.loads(
+        (Path(__file__).resolve().parents[1] / "benchmarks" / "models.json").read_text()
+    )[args.alias]
+    model = model_files(
+        args.model or Path("models") / (args.alias if "shards" in spec else args.alias + ".gguf")
+    )[0]
+    fmt, digest = template(model)
     _core.calibrate(False)
     _core.calibrate(True)
-    engine = LlamaCpp(args.model, context=CONTEXT)
+    engine = LlamaCpp(
+        model, context=CONTEXT, kv=args.kv, gpu_layers=args.layers, profile=args.profile
+    )
+    require(engine.id["model_sha256"] == spec["sha"], "model digest differs")
+    if file.exists():
+        require(
+            all(
+                r.get("alias") == args.alias for r in map(json.loads, file.read_text().splitlines())
+            ),
+            "use a separate folder for each model",
+        )
     engine.reference("One, two,", 35183, 20, 8, CENTER)
     (args.out / "profile.json").write_text(json.dumps(engine.id, indent=2))
     with file.open("a") as sink:
@@ -217,12 +236,13 @@ def main(args):
             if key in observed:
                 continue
             try:
-                result = run(engine, fmt, digest, args.data, args.out, i, seed, cohort)
+                result = run(engine, fmt, digest, args.data, args.out, i, seed, cohort, args.alias)
             except Exception as e:
                 print(
                     json.dumps(
                         {
                             "name": key,
+                            "alias": args.alias,
                             "group": cohort,
                             "index": i,
                             "seed": seed,
@@ -248,7 +268,11 @@ def main(args):
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("out", type=Path)
-    p.add_argument("--model", type=Path, default=Path("models/nanbeige.gguf"))
+    p.add_argument("--alias", choices=("nanbeige", "qwen4_35b"), default="nanbeige")
+    p.add_argument("--model", type=Path)
+    p.add_argument("--profile", default="llama-b13171")
+    p.add_argument("--kv", default="q4_0")
+    p.add_argument("--layers", type=int, default=99)
     p.add_argument("--data", type=Path, default=Path("datasets"))
     p.add_argument("--until", type=int, required=True)
     p.add_argument("--extended", action="store_true")

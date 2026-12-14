@@ -27,3 +27,11 @@ Extract final answers and evaluate each different program against the correspond
 4. Compare the number of unique nonterminal prefixes needed by the complete map and by an ideal trie evaluation of the finite grid. These counts measure work when constructing distinct sets of labels. Do not treat them as equivalent tasks or wall-time speedups.
 
 The primary sampling units are the eight task IDs. Summarize nested seeds within tasks, keep all attempted cases in the denominator of completion rates and disclose the smaller denominator for conditional accuracy or search results. The sample is too small to recommend a universal sampler setting. If there are no grade changes, preserve this negative outcome and report the applicable domain.
+
+## Cohort amendment before programming validation
+
+The large mixture-of-experts model for new experiments is [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B). The original Qwen3-30B-A3B pilot ended before this change. Its [historical record](data/thinking/historical-moe.json) is excluded from new experiments and aggregate tables.
+
+Apply the **same eight tasks and two primary seeds** to Qwen4 in a separate series, keeping the local domain and sampler fixed. Use [the pinned UD-IQ4_XS split GGUF](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/3260a77d6f04ad2a5b227b1915b6a1d148140fad/UD-IQ4_XS) with its full Engram table, thinking enabled and the template's default high effort. Verify both shards. Record any placement change explicitly and compare to that single-sequence execution. If the short probe cannot establish the profile, keep the failure and diagnose it before commissioning the series.
+
+Prioritize the two primary series ahead of the optional six extra seeds on two tasks. The two cohorts can finish different amounts of work in the same time. Report them separately and retain every observed cutoff. Cross-model differences can reflect weights, tokenizer, template, quantization and execution. This is a feasibility study of two deployment profiles.

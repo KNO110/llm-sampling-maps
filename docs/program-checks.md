@@ -37,6 +37,7 @@ The [prospective protocol](../research/code-holdout-protocol.md) specifies the t
 
 ~~~sh
 python experiments/code_holdout.py runs/holdout --until "$STOP" --extended
+python experiments/code_holdout.py runs/q4holdout --alias qwen4_35b --until "$STOP"
 ~~~
 
 Transfer the raw results into a private `runs/long/holdout` folder. Use a new directory for changed checker settings. The following commands run on the grading host. The last two aggregate the text-free evidence.
@@ -45,6 +46,9 @@ Transfer the raw results into a private `runs/long/holdout` folder. Use a new di
 python experiments/code_review.py runs/datasets runs/long/holdout runs/graded/holdout research/data/code/trials.jsonl --cache runs/grade-cache.sqlite3
 python benchmarks/code_report.py
 python benchmarks/code_report.py --check
+python experiments/code_review.py runs/datasets runs/long/q4holdout runs/graded/q4holdout research/data/code-qwen4/trials.jsonl --cache runs/grade-cache.sqlite3
+python benchmarks/code_report.py --root research/data/code-qwen4
+python benchmarks/code_report.py --root research/data/code-qwen4 --check
 ~~~
 
 The command with `--extended` adds the second set of seeds if time remains. The `--partial` review option is for intermediate analysis while files are still being transferred. Omit it for final validation. Preserve the list of missing and incomplete tasks. Do not infer independence from the number of grid points.

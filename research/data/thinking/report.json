@@ -1,5 +1,38 @@
 {
+  "architectures": {
+    "aliases": [
+      "qwen4",
+      "qwen8",
+      "qwen35hybrid"
+    ],
+    "alternates": 3,
+    "ordered_heads": 32850,
+    "short_points": 9
+  },
   "maps": {
+    "arch": {
+      "active": 6,
+      "answers": 6,
+      "cases": 3,
+      "changed_verdict": 0,
+      "checked_heads": 32850,
+      "complete": 3,
+      "coverage_points": null,
+      "distinct_finals": 4,
+      "distinct_programs": 4,
+      "elapsed_s": 257.37069511204027,
+      "extra_checks": 3,
+      "finished": 4,
+      "independent_output_ids": "217867125554775952346",
+      "longest": 16384,
+      "nodes": 57597,
+      "output_ids": 67596,
+      "regions": 10,
+      "verdicts": {
+        "pass": 4,
+        "ungraded": 2
+      }
+    },
     "longgrid": {
       "active": 91,
       "answers": 114,

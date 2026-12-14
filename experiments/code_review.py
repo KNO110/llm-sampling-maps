@@ -126,6 +126,15 @@ def axis_changes(m):
 
 
 def review(m, r, task, evaluator):
+    models = json.loads(
+        (Path(__file__).resolve().parents[1] / "benchmarks" / "models.json").read_text()
+    )
+    require(
+        m.metadata["example"]["alias"] == r["alias"]
+        and m.metadata["profile"]["model_sha256"] == models[r["alias"]]["sha"]
+        and m.metadata["template_sha256"] == r["template_sha256"],
+        "different model or chat profile",
+    )
     fn = task["entry_point"]
     test = task["test"] + "\ncheck(" + fn + ")\n"
     if evaluator.execute(task["prompt"] + task["canonical_solution"], test) != "pass":

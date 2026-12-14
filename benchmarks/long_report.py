@@ -247,6 +247,40 @@ def paired_results():
     }
 
 
+def architecture_results():
+    pinned = json.loads((ROOT.parents[2] / "benchmarks" / "models.json").read_text())
+    profiles = {r["alias"]: r for r in rows("arch-profiles")}
+    direct = {r["alias"]: r for r in rows("arch-anchors")}
+    maps = {r["alias"]: r for r in rows("arch-verified")}
+    require(profiles.keys() == direct.keys() == maps.keys(), "architecture cohorts differ")
+    for name, p in profiles.items():
+        m = maps[name]
+        a = direct[name]
+        require(
+            p["model_sha256"] == pinned[name]["sha"] and p["map_sha"] == m["raw_digest"],
+            "architecture digest differs",
+        )
+        require(
+            a["tokens"] == m["checked_heads"] == m["anchor_length"] and m["known_anchor"],
+            "missing direct path",
+        )
+        require(
+            p["native_checks"] == m["short_control"]["points"] == 3
+            and p["extra"] == m["extra_checks"],
+            "control count changed",
+        )
+        require(
+            a["task"] == m["task"] == "he129" and m["seed"] == a["seed"] == 42,
+            "different task or seed",
+        )
+    return {
+        "aliases": list(profiles),
+        "ordered_heads": sum(r["tokens"] for r in direct.values()),
+        "short_points": sum(r["native_checks"] for r in profiles.values()),
+        "alternates": sum(r["extra"] for r in profiles.values()),
+    }
+
+
 def report():
     result = {"thinking": anchors(True), "plain": anchors(False), "maps": {}}
     for path in sorted(ROOT.glob("*-verified.jsonl")):
@@ -257,6 +291,8 @@ def report():
             result["maps"][name]["horizons"] = growth_summary(data)
     if "plaingrid" in result["maps"]:
         result["paired_grids"] = paired_results()
+    if "arch" in result["maps"]:
+        result["architectures"] = architecture_results()
     if "maxlength" in result["maps"]:
         r = rows("maxlength-verified")[0]
         shorter = r["shorter_run"]

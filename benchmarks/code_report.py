@@ -159,13 +159,20 @@ def group(rows):
 
 
 def summarize(rows):
+    models = {r["alias"] for r in rows}
+    require(len(models) == 1 and models <= {"nanbeige", "qwen4_35b"}, "mixed or retired cohort")
     ids = [(r["index"], r["seed"], r["group"]) for r in rows]
     require(len(set(ids)) == len(ids) and all(t in plan() for t in ids), "unexpected study cohort")
     for r in rows:
         check(r)
-    return {
-        label: group([r for r in rows if r["group"] == label]) for label in ("primary", "extension")
-    } | {"not_run": [[i, s] for i, s, g in plan() if (i, s, g) not in ids]}
+    return (
+        {"model": next(iter(models))}
+        | {
+            label: group([r for r in rows if r["group"] == label])
+            for label in ("primary", "extension")
+        }
+        | {"not_run": [[i, s] for i, s, g in plan() if (i, s, g) not in ids]}
+    )
 
 
 if __name__ == "__main__":

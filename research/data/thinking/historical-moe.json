@@ -1,0 +1,310 @@
+{
+  "arch-anchors": {
+    "alias": "qwen30moe",
+    "task": "he129",
+    "enabled": true,
+    "limit": 16384,
+    "seed": 42,
+    "template": "5da44855ab7e0641774d5ed0ff0b4f89671d01df7d316e54d06557a962211cb4",
+    "prompt_sha": "4d9c1126e8d567a7ef3b76d108975782d4142d58622209dceb378f1698674f10",
+    "trace": "4b3a3f9075933b32a74a51a9fe2b1705c446cd5f968e95783bf8a9a8fe4ab614",
+    "seconds": 56.11723503502435,
+    "tokens": 10888,
+    "eog": true,
+    "closed": true,
+    "through_close": 10287,
+    "final_chars": 2451,
+    "sequence": "f400050357450f514d766d45fb26c95877aa6afa70857eb7612baa50d741be7b",
+    "final_sha": "dac1195a632d6f97218a89ad5d0aea427449af54465bbbea4808d19391cd6f82"
+  },
+  "arch-profiles": {
+    "revision": "88405c1afe4557e6e90e078650d94d61a3a568aa",
+    "model_sha256": "9f1a24700a339b09c06009b729b5c809e0b64c213b8af5b711b3dbdfd0c5ba48",
+    "context": 18432,
+    "kv": "q4_0",
+    "parallel": 1,
+    "adapter": "4541ee14cdb31c9fb84ff06e9b6df0396f9a8904213be297ea11e58cd154a0ef",
+    "batch": 64,
+    "alias": "qwen30moe",
+    "nearest": "1509/4194304",
+    "first": 1595,
+    "peak": 5,
+    "native_checks": 3,
+    "extra": 1,
+    "map_sha": "4d8b1f8dfa2f5bc4da9a0f2113747a9349e64449915aa363355fefe9892ef7a8"
+  },
+  "arch-verified": {
+    "alias": "qwen30moe",
+    "task": "he129",
+    "enabled": true,
+    "kind": "local",
+    "limit": 16384,
+    "seed": 42,
+    "area": {
+      "temperature": {
+        "range": [
+          1058634785,
+          1058649875
+        ]
+      },
+      "top_p": {
+        "range": [
+          1064513601,
+          1064515109
+        ]
+      },
+      "min_p": {
+        "range": [
+          0,
+          943497216
+        ]
+      }
+    },
+    "points": "21485619601136223",
+    "covered": "21485619601136223",
+    "unknown": "0",
+    "complete": true,
+    "nodes": 31830,
+    "pending": 0,
+    "reason": "complete",
+    "elapsed_s": 178.2528407589998,
+    "total_s": 178.23399730300298,
+    "split_s": 0.303712822496891,
+    "backend": {
+      "load_s": 18.378751191979973,
+      "peak_device_bytes": 19913965568,
+      "device_budget_bytes": 23229235200,
+      "decode_calls": 33854.0,
+      "decode_s": 167.57742170400144,
+      "decode_tokens": 33854.0,
+      "incremental_steps": 31826.0,
+      "prefill_calls": 7.0,
+      "prefill_s": 0.144794355,
+      "prefill_tokens": 442.0,
+      "replay_calls": 2025.0,
+      "replayed_tokens": 2025.0,
+      "rollback_s": 0.004192779,
+      "rollbacks": 3.0,
+      "top_k_s": 7.150795651000013
+    },
+    "peak_rss": 1073045504,
+    "regions": 16,
+    "recorded_heads": true,
+    "window": {
+      "points": "21485619601136223",
+      "answers": 4,
+      "regions": 16,
+      "domain": {
+        "temperature": {
+          "range": [
+            1058634785,
+            1058649875
+          ]
+        },
+        "top_p": {
+          "range": [
+            1064513601,
+            1064515109
+          ]
+        },
+        "min_p": {
+          "range": [
+            0,
+            943497216
+          ]
+        }
+      },
+      "first_unknown": null
+    },
+    "checked_heads": 10888,
+    "extra_checks": 1,
+    "checked_points": [
+      [
+        0.6003597974777222,
+        0.9499550461769104,
+        0.0
+      ]
+    ],
+    "answers": 4,
+    "known_anchor": true,
+    "short_control": {
+      "points": 3,
+      "nodes": 16,
+      "answers": 1
+    },
+    "growth": [
+      {
+        "limit": 16,
+        "answers": 1,
+        "prefixes": 16,
+        "continuing": 1,
+        "eog_points": "0",
+        "limit_points": "21485619601136223"
+      },
+      {
+        "limit": 32,
+        "answers": 1,
+        "prefixes": 32,
+        "continuing": 1,
+        "eog_points": "0",
+        "limit_points": "21485619601136223"
+      },
+      {
+        "limit": 64,
+        "answers": 1,
+        "prefixes": 64,
+        "continuing": 1,
+        "eog_points": "0",
+        "limit_points": "21485619601136223"
+      },
+      {
+        "limit": 128,
+        "answers": 1,
+        "prefixes": 128,
+        "continuing": 1,
+        "eog_points": "0",
+        "limit_points": "21485619601136223"
+      },
+      {
+        "limit": 256,
+        "answers": 1,
+        "prefixes": 256,
+        "continuing": 1,
+        "eog_points": "0",
+        "limit_points": "21485619601136223"
+      },
+      {
+        "limit": 512,
+        "answers": 1,
+        "prefixes": 512,
+        "continuing": 1,
+        "eog_points": "0",
+        "limit_points": "21485619601136223"
+      },
+      {
+        "limit": 1024,
+        "answers": 1,
+        "prefixes": 1024,
+        "continuing": 1,
+        "eog_points": "0",
+        "limit_points": "21485619601136223"
+      },
+      {
+        "limit": 2048,
+        "answers": 2,
+        "prefixes": 2500,
+        "continuing": 2,
+        "eog_points": "0",
+        "limit_points": "21485619601136223"
+      },
+      {
+        "limit": 4096,
+        "answers": 3,
+        "prefixes": 8333,
+        "continuing": 3,
+        "eog_points": "0",
+        "limit_points": "21485619601136223"
+      },
+      {
+        "limit": 8192,
+        "answers": 4,
+        "prefixes": 24429,
+        "continuing": 4,
+        "eog_points": "0",
+        "limit_points": "21485619601136223"
+      },
+      {
+        "limit": 16384,
+        "answers": 4,
+        "prefixes": 31830,
+        "continuing": 0,
+        "eog_points": "21485619601136223",
+        "limit_points": "0"
+      }
+    ],
+    "anchor_grade": "pass",
+    "states": {
+      "active": 4
+    },
+    "finished": 4,
+    "active": 4,
+    "distinct_finals": 4,
+    "distinct_programs": 4,
+    "grades": {
+      "pass": 4
+    },
+    "counts": {
+      "pass": "21485619601136223"
+    },
+    "details": [
+      {
+        "settings": "19352861125057629",
+        "tokens": 10888,
+        "stop": "eog",
+        "thinking": "active",
+        "verdict": "pass",
+        "through_close": 10287,
+        "first": null,
+        "final_chars": 2451
+      },
+      {
+        "settings": "1862806939344988",
+        "tokens": 10464,
+        "stop": "eog",
+        "thinking": "active",
+        "verdict": "pass",
+        "through_close": 9780,
+        "first": 1595,
+        "final_chars": 2931
+      },
+      {
+        "settings": "199283595180306",
+        "tokens": 9361,
+        "stop": "eog",
+        "thinking": "active",
+        "verdict": "pass",
+        "through_close": 8750,
+        "first": 1595,
+        "final_chars": 2574
+      },
+      {
+        "settings": "70667941553300",
+        "tokens": 9456,
+        "stop": "eog",
+        "thinking": "active",
+        "verdict": "pass",
+        "through_close": 8846,
+        "first": 1595,
+        "final_chars": 2562
+      }
+    ],
+    "anchor_length": 10888,
+    "answer_lengths": [
+      10888,
+      10464,
+      9361,
+      9456
+    ],
+    "earliest": {
+      "token": {
+        "status": "exact",
+        "first": 1595,
+        "lower": "2/5",
+        "upper": "2/5"
+      },
+      "final_text": {
+        "status": "exact",
+        "first": 1595,
+        "lower": "2/5",
+        "upper": "2/5"
+      },
+      "verdict": {
+        "status": "unchanged",
+        "first": null,
+        "lower": null,
+        "upper": null
+      }
+    },
+    "raw_digest": "4d8b1f8dfa2f5bc4da9a0f2113747a9349e64449915aa363355fefe9892ef7a8"
+  }
+}
