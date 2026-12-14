@@ -1,0 +1,29 @@
+{
+  "model": "nanbeige",
+  "depth": 128,
+  "steps": 64,
+  "trace": "c6153f4e9cc66531549cea410965e8f3422b7e9a49cff864ca8f30b6e6b97cf8",
+  "payloads": 193,
+  "different": 0,
+  "captured": true,
+  "elapsed": 0.457770298991818,
+  "stats": {
+    "decode_calls": 64.0,
+    "decode_s": 0.4403819459999999,
+    "decode_tokens": 64.0,
+    "prefill_calls": 0.0,
+    "prefill_s": 0.0,
+    "prefill_tokens": 0.0,
+    "top_k_s": 0.016160372000000006
+  },
+  "library": {
+    "libllama.so.1.1.1": "54f3742b94c80dd8b48255992f37135404a786e53f62c5f4e2907cffb3fe13f7",
+    "libggml.so.1.2.0": "d3fb054e87e0bd7083d0ae832debfa71d710d17ab23128673fcede6cbeb086c2",
+    "libm.so.6": "9f251faba7797b5ff70da47a84169d1d1d3f31516660f55cf301bb5647222416",
+    "libggml-cpu.so.1.2.0": "21c078d6c9c05382fffbfe024511b38495ee633a807693e9114ef92f17851453",
+    "libggml-cuda.so.1.2.0": "34408c050a7ed5c03eb01873612634bb2cc938c91013bc6689720b9862dfad7e",
+    "libggml-base.so.1.2.0": "caef335655095585590b8a788341e36c371fe6aefac56bfc676749afe6bd71b7"
+  },
+  "weights": "13e6af49c47760a4f05cb438ca6d0828ff351f937e9f3fd78ae87a54b23c67d8",
+  "peak_device_bytes": 4388814848
+}

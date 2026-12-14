@@ -144,10 +144,13 @@ class LlamaCpp(ModelBackend):
         branch_slots=0,
         stream_kv=False,
         stream_width=None,
+        reuse_prompt_slot=False,
         guarded_top_k=False,
     ):
         if type(stream_kv) is not bool or type(guarded_top_k) is not bool:
             raise ValueError("stream_kv and guarded_top_k must be booleans")
+        if type(reuse_prompt_slot) is not bool or (reuse_prompt_slot and not stream_kv):
+            raise ValueError("reuse_prompt_slot requires independent KV streams")
         if stream_kv and (parallel < 2 or auto_batch):
             raise ValueError(
                 "separate KV streams require a fixed parallel capacity of at least two"
@@ -212,6 +215,11 @@ class LlamaCpp(ModelBackend):
         before = memory(allow_cli=True) if gpu_layers else None
         self.peak_vram = None
         self.vram_limit = None if not before else before[1] + int(before[0] * vram_fraction)
+        extra = (branch_slots,) if branch_slots else ()
+        if stream_kv or guarded_top_k:
+            extra = (branch_slots, stream_kv, guarded_top_k)
+            if reuse_prompt_slot:
+                extra += (True,)
         while True:
             try:
                 self.engine = _llama.Model(
@@ -223,13 +231,7 @@ class LlamaCpp(ModelBackend):
                     kv,
                     libdir,
                     device_top_k,
-                    *(
-                        (branch_slots, stream_kv, guarded_top_k)
-                        if stream_kv or guarded_top_k
-                        else (branch_slots,)
-                        if branch_slots
-                        else ()
-                    ),
+                    *extra,
                 )
                 after = memory(allow_cli=True) if before else None
                 if after:
@@ -251,6 +253,8 @@ class LlamaCpp(ModelBackend):
             width = stream_width or parallel
             self.engine.configure_streams(width)
             self.id.update(stream_kv=True, stream_width=width)
+            if reuse_prompt_slot:
+                self.id.update(reuse_prompt_slot=True)
             self.advance_rows = self._advance_rows
         if guarded_top_k:
             self.id["guarded_top_k"] = True
@@ -265,7 +269,7 @@ class LlamaCpp(ModelBackend):
                 snapshot_min_tokens=snapshot_min_tokens,
             )
         self.id["parallel"] = parallel
-        self.id["batch"] = 128 if parallel == 64 else 64
+        self.id["batch"] = 128 if parallel == 64 and not reuse_prompt_slot else 64
         self.id["libraries"] = library_digests()
         self.load_seconds = time.perf_counter() - begin
 

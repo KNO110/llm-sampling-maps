@@ -39,6 +39,7 @@ jobs:
       - run: python benchmarks/verify_witness.py
       - run: python benchmarks/state_report.py --check
       - run: python benchmarks/batch_report.py --check
+      - run: python benchmarks/throughput.py --check
       - run: python benchmarks/code_report.py --root research/data/code-qwen4 --check
       - run: python benchmarks/code_report.py --check
       - run: lsm build examples/demo.toml

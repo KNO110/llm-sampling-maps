@@ -73,3 +73,7 @@ On six longer disabled-template programming and mathematics grids, exact offline
 ## Parallel execution without operator changes
 
 On four fixed 1,024-token trajectories the tested two- and four-process configurations took longer than a single active process on the RTX 4090, with all four models resident. The isolated-stream CPU and RTX 3050 controls also show that a successful KV transfer test does not guarantee bitwise agreement when several rows are processed in the same forward. [Counts and timings](batch-results.md) · [Study design](batch-protocol.md)
+
+## Reordering the activation fragments
+
+The [144 MiB projection sweep](data/compute/proj24.jsonl) isolated a failure in the optional Q4_K activation-fragment path (bit 128). It was excluded from full-map measurements. For the 3,072-wide product with eight columns the variant changed 424,279 output values on its first trial, with a maximum absolute error of 0.00390625. The two-row implementation without the reorder changed zero and took less time. The compiler-generated PTX of the first reordering path rounded the high component's product first and fused the low product with that result. The original loop accumulated the low component first. This difference is testable by explicitly selecting the order of fused operations.

@@ -5,6 +5,12 @@
       "observations": 5146,
       "seconds": 35.77627227798803,
       "verified_heads": 2937
+    },
+    "window": {
+      "checked_probes": 14,
+      "observations": 77809,
+      "seconds": 566.8654259500036,
+      "verified_heads": 47792
     }
   },
   "controls": {
@@ -47,6 +53,48 @@
       "different": 0,
       "first": null,
       "microbatch": 2,
+      "payloads": 199,
+      "top": 0
+    },
+    "win-patched-0": {
+      "different": 57,
+      "first": 6,
+      "microbatch": 6,
+      "payloads": 64,
+      "top": 4
+    },
+    "win-patched-1": {
+      "different": 0,
+      "first": null,
+      "microbatch": 6,
+      "payloads": 64,
+      "top": 0
+    },
+    "win-patched-2": {
+      "different": 57,
+      "first": 6,
+      "microbatch": 6,
+      "payloads": 64,
+      "top": 4
+    },
+    "win-patched-259": {
+      "different": 0,
+      "first": null,
+      "microbatch": 6,
+      "payloads": 64,
+      "top": 0
+    },
+    "win-patched-3": {
+      "different": 0,
+      "first": null,
+      "microbatch": 6,
+      "payloads": 64,
+      "top": 0
+    },
+    "win-patchedlong-3": {
+      "different": 0,
+      "first": null,
+      "microbatch": 3,
       "payloads": 199,
       "top": 0
     },
@@ -335,6 +383,155 @@
       "rollbacks": 10.0
     }
   },
+  "sm89": {
+    "lab-0": {
+      "different": 215,
+      "first": 5,
+      "microbatch": 12,
+      "payloads": 220,
+      "top": 11
+    },
+    "lab-1": {
+      "different": 215,
+      "first": 5,
+      "microbatch": 12,
+      "payloads": 220,
+      "top": 10
+    },
+    "lab-1027": {
+      "different": 0,
+      "first": null,
+      "microbatch": 12,
+      "payloads": 220,
+      "top": 0
+    },
+    "lab-2": {
+      "different": 213,
+      "first": 6,
+      "microbatch": 12,
+      "payloads": 220,
+      "top": 10
+    },
+    "lab-2051": {
+      "different": 0,
+      "first": null,
+      "microbatch": 12,
+      "payloads": 220,
+      "top": 0
+    },
+    "lab-259": {
+      "different": 0,
+      "first": null,
+      "microbatch": 12,
+      "payloads": 220,
+      "top": 0
+    },
+    "lab-3": {
+      "different": 0,
+      "first": null,
+      "microbatch": 12,
+      "payloads": 220,
+      "top": 0
+    },
+    "lab-3075": {
+      "different": 0,
+      "first": null,
+      "microbatch": 12,
+      "payloads": 220,
+      "top": 0
+    },
+    "packs-107": {
+      "different": 0,
+      "first": null,
+      "microbatch": 12,
+      "payloads": 220,
+      "top": 0
+    },
+    "packs-11": {
+      "different": 0,
+      "first": null,
+      "microbatch": 12,
+      "payloads": 220,
+      "top": 0
+    },
+    "packs-115": {
+      "different": 0,
+      "first": null,
+      "microbatch": 12,
+      "payloads": 220,
+      "top": 0
+    },
+    "packs-123": {
+      "different": 0,
+      "first": null,
+      "microbatch": 12,
+      "payloads": 220,
+      "top": 0
+    },
+    "packs-19": {
+      "different": 0,
+      "first": null,
+      "microbatch": 12,
+      "payloads": 220,
+      "top": 0
+    },
+    "packs-27": {
+      "different": 0,
+      "first": null,
+      "microbatch": 12,
+      "payloads": 220,
+      "top": 0
+    },
+    "packs-3": {
+      "different": 0,
+      "first": null,
+      "microbatch": 12,
+      "payloads": 220,
+      "top": 0
+    },
+    "packs-35": {
+      "different": 0,
+      "first": null,
+      "microbatch": 12,
+      "payloads": 220,
+      "top": 0
+    },
+    "packs-67": {
+      "different": 0,
+      "first": null,
+      "microbatch": 12,
+      "payloads": 220,
+      "top": 0
+    },
+    "packs-7": {
+      "different": 0,
+      "first": null,
+      "microbatch": 12,
+      "payloads": 220,
+      "top": 0
+    },
+    "packs-99": {
+      "different": 0,
+      "first": null,
+      "microbatch": 12,
+      "payloads": 220,
+      "top": 0
+    },
+    "serial": {
+      "different": 0,
+      "first": null,
+      "microbatch": 1,
+      "payloads": 220,
+      "top": 0
+    },
+    "stock": {
+      "different": 215,
+      "first": 5,
+      "microbatch": 12,
+      "payloads": 220,
+      "top": 11
+    }
+  },
   "temperatures": {
     "mixed": {
       "answers": 15,
@@ -356,6 +553,80 @@
       "reference_checks": 5,
       "regions": 1,
       "settings": "1134977475906895872"
+    }
+  },
+  "traces": {
+    "nanbeige-128": {
+      "eight_channel_share": 0.0,
+      "plain_ms": 6.587196921827854,
+      "profile_ms": 7.152660921747156,
+      "q4_k_share": 0.4869562671267429,
+      "time_in_activity": 0.8855155222972303,
+      "work_share": {
+        "attention": 0.06582612515525026,
+        "cuda_copy": 0.006271642752727402,
+        "indexing": 0.023905991403238708,
+        "mmvq": 0.7897481991878421,
+        "normalization": 0.04130455844113617,
+        "other": 0.030046554936823157,
+        "quantize": 0.042896928122982146
+      }
+    },
+    "nanbeige-2048": {
+      "eight_channel_share": 0.0,
+      "plain_ms": 7.170269937432749,
+      "profile_ms": 7.751134171940066,
+      "q4_k_share": 0.4503397325476646,
+      "time_in_activity": 0.8865063186386942,
+      "work_share": {
+        "attention": 0.13223221343147393,
+        "cuda_copy": 0.009907454726694525,
+        "indexing": 0.022065212401236985,
+        "mmvq": 0.730451163347705,
+        "normalization": 0.0382116469569748,
+        "other": 0.027604764520493274,
+        "quantize": 0.0395275446154215
+      }
+    },
+    "qwen4_35b-128": {
+      "eight_channel_share": 0.12920823011238144,
+      "plain_ms": 6.6057252965947555,
+      "profile_ms": 7.332352046887536,
+      "q4_k_share": 0.044355480649463985,
+      "time_in_activity": 0.8494571402209923,
+      "work_share": {
+        "attention": 0.02616326955664633,
+        "cuda_copy": 0.019820146000762484,
+        "indexing": 0.017606759819587932,
+        "mmvf": 0.053040213361583585,
+        "mmvq": 0.56963830872037,
+        "normalization": 0.03994041675993755,
+        "other": 0.11085126892514742,
+        "position": 0.0020526276686752085,
+        "quantize": 0.07486424652508301,
+        "recurrent": 0.02861867270963532,
+        "routing": 0.057404069952571066
+      }
+    },
+    "qwen4_35b-2048": {
+      "eight_channel_share": 0.12603219667167964,
+      "plain_ms": 7.027072562323156,
+      "profile_ms": 8.357057250123034,
+      "q4_k_share": 0.043280181407459865,
+      "time_in_activity": 0.7650558941026877,
+      "work_share": {
+        "attention": 0.02566566928436966,
+        "cuda_copy": 0.02065379889632974,
+        "indexing": 0.017587722204561555,
+        "mmvf": 0.051736779236375895,
+        "mmvq": 0.5551947829671356,
+        "normalization": 0.03897864391081545,
+        "other": 0.12712011106436163,
+        "position": 0.002003239463667446,
+        "quantize": 0.07309628169486046,
+        "recurrent": 0.027942846614383857,
+        "routing": 0.060020124663138615
+      }
     }
   }
 }

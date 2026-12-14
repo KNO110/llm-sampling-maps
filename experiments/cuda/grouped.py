@@ -94,4 +94,61 @@ def patch(files):
         + marker[:-2]
         + ", WARP_SIZE, false, alternate, group);"
     )
-    files["fattn-vec.cuh"] = one(vec, marker, replacement)
+    vec = one(vec, marker, replacement)
+    vec = one(
+        vec,
+        '#include "fattn-common.cuh"',
+        '#include "fattn-common.cuh"\n#include "lsm_key_reduce.cuh"',
+    )
+    vec = one(vec, "bool lsm_heads = false>", "bool lsm_heads = false, bool lsm_fold = false>")
+    marker = "    const int k_VKQ_max = KV_max ?"
+    vec = one(
+        vec,
+        marker,
+        """
+    lsm_query_fragments<ncols> query_parts;
+    if constexpr(lsm_fold)
+        query_parts.expand(Q_i32,Q_ds);
+"""
+        + marker,
+    )
+    start = vec.index(
+        "#pragma unroll\n        for (int i_KQ_0 = 0; i_KQ_0 < nthreads_KQ; ++i_KQ_0)"
+    )
+    end = vec.index(
+        "#pragma unroll\n        for (int j = 0; j < ncols; ++j) {\n            if constexpr (bias_indexed)",
+        start,
+    )
+    vec = (
+        vec[:start]
+        + """
+        if constexpr(lsm_fold) {
+            query_parts.run(K,s11,mask ? maskh : nullptr,slope,KQ_reg,KQ_max_new);
+        } else {
+"""
+        + vec[start:end]
+        + "        }\n"
+        + vec[end:]
+    )
+    marker = "            switch ((lsm_flags() >> 3) & 3) {"
+    vec = one(
+        vec,
+        marker,
+        """            if (lsm_flags() & 16384) {
+                switch ((lsm_flags() >> 3) & 3) {
+                    case 1:
+                        group=2;
+                        alternate=flash_attn_ext_vec<D,2,type_K,type_V,false,false,false,true,true>;
+                        break;
+                    case 2:
+                        group=3;
+                        alternate=flash_attn_ext_vec<D,3,type_K,type_V,false,false,false,true,true>;
+                        break;
+                    default:
+                        group=1;
+                        alternate=flash_attn_ext_vec<D,1,type_K,type_V,false,false,false,true,true>;
+                        break;
+                }
+            } else switch ((lsm_flags() >> 3) & 3) {""",
+    )
+    files["fattn-vec.cuh"] = vec

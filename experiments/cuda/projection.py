@@ -131,16 +131,24 @@ def run(args):
     ]
     if not 1 <= args.reps <= 100 or not 1 <= args.repeat <= 8:
         raise ValueError("invalid repetition count")
+    if not 0 <= args.weight_mib <= 320:
+        raise ValueError("invalid weight size")
     for mode in args.modes:
-        if mode < 1 or (mode >> 8) not in (0, 1, 2, 3, 4, 6, 8, 12, 16):
+        if mode < 1 or ((mode >> 8) & 31) not in (0, 1, 2, 3, 4, 6, 8, 12, 16):
             raise ValueError("invalid pack")
     with args.out.open("x") as f:
         for i, (kind, k) in enumerate(cases):
+            if kind not in args.types:
+                continue
             for n in args.sizes:
                 if time.time() > args.until - 15:
                     print("deadline", flush=True)
                     return
                 rows = args.rows or max(4096, 32768 * 3072 // k // 256 * 256)
+                if args.weight_mib:
+                    _, group, size, _, _ = BLOCKS[kind]
+                    chunk = 256 * k // group * size
+                    rows = ((args.weight_mib << 20) + chunk - 1) // chunk * 256
                 compare(device, f, kind, k, rows, n, args.modes, args.reps, 41009 + i, args.repeat)
 
 
@@ -152,7 +160,10 @@ if __name__ == "__main__":
         "--modes", type=int, nargs="+", default=[3, 7, 1027, 1031, 2051, 2055, 3075, 4099]
     )
     p.add_argument("--sizes", type=int, nargs="+", default=[2, 4, 6, 8, 12, 16])
-    p.add_argument("--rows", type=int)
+    m = p.add_mutually_exclusive_group()
+    m.add_argument("--rows", type=int)
+    m.add_argument("--weight-mib", type=int, default=0)
+    p.add_argument("--types", choices=BLOCKS, nargs="+", default=list(BLOCKS))
     p.add_argument("--reps", type=int, default=5)
     p.add_argument("--repeat", type=int, default=2)
     run(p.parse_args())

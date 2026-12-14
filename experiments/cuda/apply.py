@@ -34,6 +34,10 @@ DISPATCH = (
     if (!ids && !fusion && lsm_dense(src0, src1, dst)) {
         GGML_ASSERT(ggml_cuda_info().devices[ctx.device].cc == GGML_CUDA_CC_ADA_LOVELACE);
         const auto * xx = reinterpret_cast<const block_q8_1 *>(src1_q8_1.get());
+        if (src0->type == GGML_TYPE_Q4_K && (lsm_flags() & 128)) {
+            ggml_cuda_pool_alloc<char> temp(ctx.pool(), ne11*(ne00/16)*(sizeof(int4)+sizeof(lsm_aux8)));
+            return lsm_tile_product(src0->data, xx, dst_d, ne00, ne01, ne11, s01, s11, s1, temp.get(), stream);
+        }
         switch (src0->type) {
 """
     + "".join(
@@ -71,7 +75,8 @@ def transform(files):
     vec = replace(
         vec,
         marker,
-        '#include "lsm_mode.cuh"\n#include "lsm_rows.cuh"\n#include "lsm_bench.cuh"\n\n' + marker,
+        '#include "lsm_mode.cuh"\n#include "lsm_rows.cuh"\n#include "lsm_tile.cuh"\n#include "lsm_bench.cuh"\n\n'
+        + marker,
     )
     marker = "    mul_mat_vec_q_switch_type(\n        src0->data, src0->type, src1_q8_1.get(),"
     files["mmvq.cu"] = replace(vec, marker, DISPATCH + marker)
@@ -95,6 +100,7 @@ def transform(files):
         "lsm_bench.cuh",
         "lsm_pairs.cuh",
         "lsm_q6.cuh",
+        "lsm_tile.cuh",
     ):
         files[name] = (HERE / name).read_text(encoding="utf-8")
     return files
@@ -121,6 +127,7 @@ def apply(tree, windows_sm86=False, gqa=False):
         from grouped import patch
 
         patch(output)
+        output["lsm_key_reduce.cuh"] = (HERE / "lsm_key_reduce.cuh").read_text(encoding="utf-8")
     elif "fattn-vec.cuh" in previous:
         raise ValueError("use a separate clone or pass --gqa")
     if windows_sm86:

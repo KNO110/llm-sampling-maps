@@ -1,0 +1,1314 @@
+{
+  "span_ns": 468637869,
+  "busy_ns": 398087784,
+  "kernel_busy_ns": 390197626,
+  "sum_activity_ns": 398087784,
+  "categories_ns": {
+    "mmvq": 226766052,
+    "other": 44128536,
+    "quantize": 29802542,
+    "routing": 22851859,
+    "mmvf": 21114661,
+    "normalization": 15899792,
+    "recurrent": 11392744,
+    "attention": 10415278,
+    "cuda_copy": 7890158,
+    "indexing": 7009036,
+    "position": 817126
+  },
+  "counts": {
+    "other": 40576,
+    "normalization": 9856,
+    "quantize": 28992,
+    "mmvq": 28992,
+    "recurrent": 3840,
+    "mmvf": 6528,
+    "routing": 7040,
+    "indexing": 4736,
+    "position": 640,
+    "attention": 1920,
+    "cuda_copy": 2368
+  },
+  "kernels_ns": {
+    "mul_mat_vec_q": 226766052,
+    "quantize_q8_1": 29802542,
+    "mul_mat_vec_f": 21114661,
+    "rms_norm_f32": 12330891,
+    "k_bin_bcast": 8485666,
+    "flash_attn_ext_vec": 8200024,
+    "gated_delta_net_cuda": 8083771,
+    "unary_op_kernel": 6927501,
+    "topk_moe_cuda": 6854195,
+    "top_k_rows_kernel": 6845331,
+    "dsv4_hc_post": 6191962,
+    "dsv4_hc_pre": 6127688,
+    "scale_f32": 5316915,
+    "k_argsort_f32_i32": 5064208,
+    "moe_weighted_reduction_f32": 4088125,
+    "k_set_rows_quant": 3929865,
+    "rms_norm_mul_rope_f32": 3568901,
+    "ssm_conv_state_f32": 3308973,
+    "fwht_cuda": 2853766,
+    "unary_gated_op_kernel": 2580222,
+    "lightning_indexer_kernel_vec": 2422755,
+    "k_get_rows": 1808509,
+    "fill_kernel": 1340406,
+    "flash_attn_combine_results": 1186340,
+    "flash_attn_mask_to_KV_max": 1028914,
+    "cpy_scalar": 1026885,
+    "concat_cont": 923426,
+    "rope_multi": 817126,
+    "pad_f32": 725845,
+    "k_get_rows_float": 243777,
+    "conv2d_dw_kernel": 98848,
+    "reduce_rows_f32": 76032,
+    "op_clamp_kernel": 57504
+  },
+  "launches": [
+    {
+      "symbol": "void mul_mat_vec_q<(ggml_type)13, (int)1, (bool)0, (bool)0, (bool)0",
+      "grid": [
+        12288,
+        1,
+        1
+      ],
+      "block": [
+        32,
+        4,
+        1
+      ],
+      "count": 1920,
+      "ns": 37950552
+    },
+    {
+      "symbol": "void mul_mat_vec_q<(ggml_type)23, (int)1, (bool)1, (bool)1, (bool)0",
+      "grid": [
+        128,
+        8,
+        1
+      ],
+      "block": [
+        32,
+        4,
+        1
+      ],
+      "count": 2560,
+      "ns": 33778843
+    },
+    {
+      "symbol": "void mul_mat_vec_q<(ggml_type)8, (int)1, (bool)0, (bool)0, (bool)0",
+      "grid": [
+        2048,
+        1,
+        1
+      ],
+      "block": [
+        32,
+        4,
+        1
+      ],
+      "count": 2560,
+      "ns": 29368740
+    },
+    {
+      "symbol": "void mul_mat_vec_q<(ggml_type)14, (int)1, (bool)0, (bool)0, (bool)0",
+      "grid": [
+        248320,
+        1,
+        1
+      ],
+      "block": [
+        32,
+        4,
+        1
+      ],
+      "count": 64,
+      "ns": 28283435
+    },
+    {
+      "symbol": "void mul_mat_vec_q<(ggml_type)14, (int)1, (bool)0, (bool)1, (bool)0",
+      "grid": [
+        2048,
+        1,
+        1
+      ],
+      "block": [
+        32,
+        4,
+        1
+      ],
+      "count": 5120,
+      "ns": 21784838
+    },
+    {
+      "symbol": "void mul_mat_vec_q<(ggml_type)8, (int)1, (bool)0, (bool)0, (bool)0",
+      "grid": [
+        260,
+        1,
+        1
+      ],
+      "block": [
+        32,
+        4,
+        1
+      ],
+      "count": 5120,
+      "ns": 20532315
+    },
+    {
+      "symbol": "void mul_mat_vec_q<(ggml_type)12, (int)1, (bool)0, (bool)1, (bool)0",
+      "grid": [
+        512,
+        8,
+        1
+      ],
+      "block": [
+        32,
+        4,
+        1
+      ],
+      "count": 2560,
+      "ns": 17657375
+    },
+    {
+      "symbol": "void mul_mat_vec_q<(ggml_type)8, (int)1, (bool)0, (bool)0, (bool)0",
+      "grid": [
+        8192,
+        1,
+        1
+      ],
+      "block": [
+        32,
+        4,
+        1
+      ],
+      "count": 640,
+      "ns": 13074824
+    },
+    {
+      "symbol": "void quantize_q8_1<float",
+      "grid": [
+        8,
+        1,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 10944,
+      "ns": 11257919
+    },
+    {
+      "symbol": "void mul_mat_vec_q<(ggml_type)8, (int)1, (bool)1, (bool)0, (bool)0",
+      "grid": [
+        512,
+        1,
+        1
+      ],
+      "block": [
+        32,
+        4,
+        1
+      ],
+      "count": 2560,
+      "ns": 10618637
+    },
+    {
+      "symbol": "void mul_mat_vec_f<float, float, (int)1, (int)256, (bool)0, (bool)0, float",
+      "grid": [
+        256,
+        1,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 2560,
+      "ns": 10166365
+    },
+    {
+      "symbol": "void rms_norm_f32<float, (int)512, (int)1, (bool)1, (bool)1, (bool)0, (bool)0, float",
+      "grid": [
+        4,
+        1,
+        1
+      ],
+      "block": [
+        512,
+        1,
+        1
+      ],
+      "count": 5376,
+      "ns": 8961019
+    },
+    {
+      "symbol": "void flash_attn_ext_vec<(int)256, (int)1, (ggml_type)2, (ggml_type)2, (bool)0, (bool)0, (bool)1",
+      "grid": [
+        1,
+        4,
+        16
+      ],
+      "block": [
+        32,
+        4,
+        1
+      ],
+      "count": 640,
+      "ns": 8200024
+    },
+    {
+      "symbol": "void gated_delta_net_cuda<(int)128, (bool)0, (bool)0, (bool)0, (int)4, (bool)1",
+      "grid": [
+        32,
+        1,
+        8
+      ],
+      "block": [
+        32,
+        4,
+        1
+      ],
+      "count": 1920,
+      "ns": 8083771
+    },
+    {
+      "symbol": "void quantize_q8_1<float",
+      "grid": [
+        2,
+        1,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 7744,
+      "ns": 7846516
+    },
+    {
+      "symbol": "void topk_moe_cuda<(int)256, (bool)0",
+      "grid": [
+        1,
+        1,
+        1
+      ],
+      "block": [
+        32,
+        8,
+        1
+      ],
+      "count": 2560,
+      "ns": 6854195
+    },
+    {
+      "symbol": "void mul_mat_vec_q<(ggml_type)8, (int)1, (bool)0, (bool)1, (bool)0",
+      "grid": [
+        512,
+        1,
+        1
+      ],
+      "block": [
+        32,
+        4,
+        1
+      ],
+      "count": 2560,
+      "ns": 6794803
+    },
+    {
+      "symbol": "void dsv4_hc_post<(bool)0, (bool)1, float",
+      "grid": [
+        32,
+        1,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 5120,
+      "ns": 6191962
+    },
+    {
+      "symbol": "void dsv4_hc_pre<(bool)1, float",
+      "grid": [
+        8,
+        1,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 5120,
+      "ns": 6127688
+    },
+    {
+      "symbol": "void quantize_q8_1<float",
+      "grid": [
+        32,
+        1,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 5184,
+      "ns": 5410670
+    },
+    {
+      "symbol": "void k_argsort_f32_i32<(ggml_sort_order)1",
+      "grid": [
+        1,
+        1,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 640,
+      "ns": 5064208
+    },
+    {
+      "symbol": "void scale_f32<float",
+      "grid": [
+        2,
+        1,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 5120,
+      "ns": 4572528
+    },
+    {
+      "symbol": "void unary_op_kernel<&op_silu, float",
+      "grid": [
+        1,
+        1,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 5184,
+      "ns": 4455844
+    },
+    {
+      "symbol": "moe_weighted_reduction_f32(const float *, const float *, const float *, float *, long, int)",
+      "grid": [
+        1,
+        8,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 2560,
+      "ns": 4088125
+    },
+    {
+      "symbol": "void k_set_rows_quant<float, long, block_q4_0, (int)32, &quantize_f32_q4_0_block",
+      "grid": [
+        1,
+        1,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 2560,
+      "ns": 3929865
+    },
+    {
+      "symbol": "void mul_mat_vec_f<float, float, (int)1, (int)256, (bool)0, (bool)0, float",
+      "grid": [
+        1,
+        1,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 2560,
+      "ns": 3845705
+    },
+    {
+      "symbol": "void top_k_rows_kernel<int",
+      "grid": [
+        1,
+        4,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 640,
+      "ns": 3576166
+    },
+    {
+      "symbol": "void ssm_conv_state_f32<(unsigned long)128, (unsigned long)4>(ggml_cuda_ssm_conv_state, const float *, int, float *, int, int, long)",
+      "grid": [
+        1,
+        64,
+        1
+      ],
+      "block": [
+        128,
+        1,
+        1
+      ],
+      "count": 1920,
+      "ns": 3308973
+    },
+    {
+      "symbol": "void top_k_rows_kernel<__half",
+      "grid": [
+        1,
+        4,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 640,
+      "ns": 3269165
+    },
+    {
+      "symbol": "void mul_mat_vec_q<(ggml_type)8, (int)1, (bool)0, (bool)0, (bool)0",
+      "grid": [
+        512,
+        1,
+        1
+      ],
+      "block": [
+        32,
+        4,
+        1
+      ],
+      "count": 1280,
+      "ns": 3236593
+    },
+    {
+      "symbol": "void mul_mat_vec_q<(ggml_type)8, (int)1, (bool)0, (bool)0, (bool)0",
+      "grid": [
+        64,
+        1,
+        1
+      ],
+      "block": [
+        32,
+        4,
+        1
+      ],
+      "count": 1920,
+      "ns": 3191783
+    },
+    {
+      "symbol": "void k_bin_bcast<&op_add, float, float, float, const float *",
+      "grid": [
+        8,
+        1,
+        1
+      ],
+      "block": [
+        128,
+        1,
+        1
+      ],
+      "count": 2752,
+      "ns": 3058351
+    },
+    {
+      "symbol": "void k_bin_bcast<&op_mul, float, float, float, const float *",
+      "grid": [
+        8,
+        1,
+        1
+      ],
+      "block": [
+        128,
+        1,
+        1
+      ],
+      "count": 2560,
+      "ns": 2805419
+    },
+    {
+      "symbol": "void quantize_q8_1<float",
+      "grid": [
+        16,
+        1,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 2560,
+      "ns": 2662566
+    },
+    {
+      "symbol": "void quantize_q8_1<float",
+      "grid": [
+        2,
+        8,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 2560,
+      "ns": 2624871
+    },
+    {
+      "symbol": "void mul_mat_vec_f<__nv_bfloat16, float, (int)1, (int)256, (bool)0, (bool)0, float",
+      "grid": [
+        512,
+        1,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 640,
+      "ns": 2547658
+    },
+    {
+      "symbol": "void unary_gated_op_kernel<&op_sigmoid, float",
+      "grid": [
+        16,
+        1,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 2560,
+      "ns": 2517054
+    },
+    {
+      "symbol": "void rms_norm_f32<float, (int)32, (int)1, (bool)1, (bool)1, (bool)0, (bool)0, float",
+      "grid": [
+        32,
+        1,
+        1
+      ],
+      "block": [
+        32,
+        1,
+        1
+      ],
+      "count": 1920,
+      "ns": 2468457
+    },
+    {
+      "symbol": "void mul_mat_vec_f<__nv_bfloat16, float, (int)1, (int)256, (bool)0, (bool)0, float",
+      "grid": [
+        8192,
+        1,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 64,
+      "ns": 2468207
+    },
+    {
+      "symbol": "void lightning_indexer_kernel_vec<(int)8, (int)64, (long)128, (long)4, (ggml_type)0",
+      "grid": [
+        3,
+        1,
+        1
+      ],
+      "block": [
+        32,
+        8,
+        1
+      ],
+      "count": 640,
+      "ns": 2422755
+    },
+    {
+      "symbol": "void unary_op_kernel<&op_sigmoid, float",
+      "grid": [
+        1,
+        1,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 2624,
+      "ns": 2253320
+    },
+    {
+      "symbol": "void k_bin_bcast<&op_add, float, float, float, const float *",
+      "grid": [
+        1,
+        1,
+        1
+      ],
+      "block": [
+        64,
+        1,
+        1
+      ],
+      "count": 1920,
+      "ns": 2116006
+    },
+    {
+      "symbol": "void mul_mat_vec_f<__nv_bfloat16, float, (int)1, (int)256, (bool)0, (bool)0, float",
+      "grid": [
+        128,
+        1,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 640,
+      "ns": 1420515
+    },
+    {
+      "symbol": "void fill_kernel<float>(T1 *, long, T1)",
+      "grid": [
+        1,
+        1,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 1280,
+      "ns": 1340406
+    },
+    {
+      "symbol": "void rms_norm_mul_rope_f32<(int)64, (bool)0, float, (bool)1",
+      "grid": [
+        4,
+        1,
+        1
+      ],
+      "block": [
+        64,
+        1,
+        1
+      ],
+      "count": 640,
+      "ns": 1222147
+    },
+    {
+      "symbol": "void rms_norm_mul_rope_f32<(int)256, (bool)0, float, (bool)1",
+      "grid": [
+        16,
+        1,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 640,
+      "ns": 1216546
+    },
+    {
+      "symbol": "void flash_attn_combine_results<(int)256",
+      "grid": [
+        1,
+        16,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 640,
+      "ns": 1186340
+    },
+    {
+      "symbol": "void rms_norm_mul_rope_f32<(int)256, (bool)0, float, (bool)1",
+      "grid": [
+        2,
+        1,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 640,
+      "ns": 1130208
+    },
+    {
+      "symbol": "void flash_attn_mask_to_KV_max<(int)1",
+      "grid": [
+        1,
+        1,
+        1
+      ],
+      "block": [
+        128,
+        1,
+        1
+      ],
+      "count": 640,
+      "ns": 1028914
+    },
+    {
+      "symbol": "void k_get_rows<(int)32, (int)2, &dequantize_q4_0, float",
+      "grid": [
+        192,
+        1,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 640,
+      "ns": 969629
+    },
+    {
+      "symbol": "void fwht_cuda<(int)64, float",
+      "grid": [
+        16,
+        1,
+        1
+      ],
+      "block": [
+        32,
+        4,
+        1
+      ],
+      "count": 640,
+      "ns": 966403
+    },
+    {
+      "symbol": "void rms_norm_f32<float, (int)32, (int)1, (bool)1, (bool)1, (bool)0, (bool)0, float",
+      "grid": [
+        1,
+        1,
+        1
+      ],
+      "block": [
+        32,
+        1,
+        1
+      ],
+      "count": 640,
+      "ns": 901415
+    },
+    {
+      "symbol": "void cpy_scalar<&cpy_1_scalar<float, float>",
+      "grid": [
+        64,
+        1,
+        1
+      ],
+      "block": [
+        64,
+        1,
+        1
+      ],
+      "count": 640,
+      "ns": 896101
+    },
+    {
+      "symbol": "void k_get_rows<(int)32, (int)2, &dequantize_q4_0, float",
+      "grid": [
+        4,
+        1,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 640,
+      "ns": 838880
+    },
+    {
+      "symbol": "void rope_multi<(bool)1, (bool)0, float, float",
+      "grid": [
+        1,
+        1,
+        1
+      ],
+      "block": [
+        1,
+        256,
+        1
+      ],
+      "count": 640,
+      "ns": 817126
+    },
+    {
+      "symbol": "void concat_cont<unsigned int, (int)0",
+      "grid": [
+        1,
+        1,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 640,
+      "ns": 802498
+    },
+    {
+      "symbol": "pad_f32(const float *, unsigned long, unsigned long, unsigned long, unsigned long, float *, int, int, int, int, int, int, int, int, int, int",
+      "grid": [
+        1,
+        16,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 640,
+      "ns": 725845
+    },
+    {
+      "symbol": "void scale_f32<float",
+      "grid": [
+        1,
+        1,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 768,
+      "ns": 687202
+    },
+    {
+      "symbol": "void mul_mat_vec_f<__nv_bfloat16, float, (int)1, (int)256, (bool)0, (bool)0, float",
+      "grid": [
+        2048,
+        1,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 64,
+      "ns": 666211
+    },
+    {
+      "symbol": "void fwht_cuda<(int)256, float",
+      "grid": [
+        4,
+        1,
+        1
+      ],
+      "block": [
+        32,
+        4,
+        1
+      ],
+      "count": 640,
+      "ns": 666017
+    },
+    {
+      "symbol": "void fwht_cuda<(int)256, float",
+      "grid": [
+        1,
+        1,
+        1
+      ],
+      "block": [
+        32,
+        4,
+        1
+      ],
+      "count": 640,
+      "ns": 630753
+    },
+    {
+      "symbol": "void fwht_cuda<(int)64, float",
+      "grid": [
+        2,
+        1,
+        1
+      ],
+      "block": [
+        32,
+        4,
+        1
+      ],
+      "count": 640,
+      "ns": 590593
+    },
+    {
+      "symbol": "void mul_mat_vec_q<(ggml_type)8, (int)1, (bool)0, (bool)0, (bool)0",
+      "grid": [
+        256,
+        1,
+        1
+      ],
+      "block": [
+        32,
+        4,
+        1
+      ],
+      "count": 64,
+      "ns": 251906
+    },
+    {
+      "symbol": "void mul_mat_vec_q<(ggml_type)8, (int)1, (bool)0, (bool)1, (bool)0",
+      "grid": [
+        2048,
+        1,
+        1
+      ],
+      "block": [
+        32,
+        4,
+        1
+      ],
+      "count": 64,
+      "ns": 241408
+    },
+    {
+      "symbol": "void k_bin_bcast<&op_repeat, float, float, float, ",
+      "grid": [
+        8,
+        4,
+        1
+      ],
+      "block": [
+        128,
+        1,
+        1
+      ],
+      "count": 128,
+      "ns": 158849
+    },
+    {
+      "symbol": "void k_bin_bcast<&op_add, float, float, float, const float *",
+      "grid": [
+        32,
+        1,
+        1
+      ],
+      "block": [
+        128,
+        1,
+        1
+      ],
+      "count": 128,
+      "ns": 141345
+    },
+    {
+      "symbol": "void cpy_scalar<&cpy_1_scalar<float, float>",
+      "grid": [
+        1152,
+        1,
+        1
+      ],
+      "block": [
+        64,
+        1,
+        1
+      ],
+      "count": 64,
+      "ns": 130784
+    },
+    {
+      "symbol": "void concat_cont<unsigned int, (int)0",
+      "grid": [
+        320,
+        1,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 64,
+      "ns": 120928
+    },
+    {
+      "symbol": "void conv2d_dw_kernel<__half, whcn_layout",
+      "grid": [
+        32,
+        1,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 64,
+      "ns": 98848
+    },
+    {
+      "symbol": "void k_get_rows_float<float, float",
+      "grid": [
+        1,
+        8,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 64,
+      "ns": 83008
+    },
+    {
+      "symbol": "void k_get_rows_float<float, float",
+      "grid": [
+        1,
+        1,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 64,
+      "ns": 82464
+    },
+    {
+      "symbol": "void k_get_rows_float<float, float",
+      "grid": [
+        1,
+        32,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 64,
+      "ns": 78305
+    },
+    {
+      "symbol": "void reduce_rows_f32<(bool)0",
+      "grid": [
+        4,
+        1,
+        1
+      ],
+      "block": [
+        512,
+        1,
+        1
+      ],
+      "count": 64,
+      "ns": 76032
+    },
+    {
+      "symbol": "void k_bin_bcast<&op_mul, float, float, float, const float *",
+      "grid": [
+        32,
+        1,
+        1
+      ],
+      "block": [
+        128,
+        1,
+        1
+      ],
+      "count": 64,
+      "ns": 70720
+    },
+    {
+      "symbol": "void k_bin_bcast<&op_mul, float, float, float, const float *",
+      "grid": [
+        8,
+        4,
+        1
+      ],
+      "block": [
+        128,
+        1,
+        1
+      ],
+      "count": 64,
+      "ns": 70624
+    },
+    {
+      "symbol": "void k_bin_bcast<&op_mul, float, float, float, const float *",
+      "grid": [
+        1,
+        1,
+        1
+      ],
+      "block": [
+        2,
+        1,
+        1
+      ],
+      "count": 64,
+      "ns": 64352
+    },
+    {
+      "symbol": "void unary_gated_op_kernel<&op_sigmoid, float",
+      "grid": [
+        32,
+        1,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 64,
+      "ns": 63168
+    },
+    {
+      "symbol": "void op_clamp_kernel<float",
+      "grid": [
+        1,
+        1,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 64,
+      "ns": 57504
+    },
+    {
+      "symbol": "void scale_f32<float",
+      "grid": [
+        8,
+        1,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 64,
+      "ns": 57185
+    },
+    {
+      "symbol": "void unary_op_kernel<&op_silu, float",
+      "grid": [
+        32,
+        1,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 64,
+      "ns": 56577
+    },
+    {
+      "symbol": "void unary_op_kernel<&op_sqrt, float",
+      "grid": [
+        1,
+        1,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 64,
+      "ns": 54208
+    },
+    {
+      "symbol": "void unary_op_kernel<&op_sgn, float",
+      "grid": [
+        1,
+        1,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 64,
+      "ns": 53984
+    },
+    {
+      "symbol": "void unary_op_kernel<&op_abs, float",
+      "grid": [
+        1,
+        1,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 64,
+      "ns": 53568
+    }
+  ]
+}

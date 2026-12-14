@@ -98,6 +98,7 @@ class Model {
     int vocab_size = 0, k = 0, capacity, window;
     bool recurrent = false;
     bool stream_kv = false;
+    bool reuse_prompt_slot = false;
     int stream_width = 64;
     bool guarded = false;
     std::vector<int> active;
@@ -109,11 +110,14 @@ class Model {
     std::map<std::string, double> counters;
     llama_backend::SequenceCache snapshots;
     Head root;
+    // Logical lane zero represents a prompt-only source. With reclamation
+    // every physical lane starts at zero and the first also holds the prompt.
+    int physical(int slot) const { return slot - int(reuse_prompt_slot && slot > 0); }
     void append(int slot, int pos, llama_token token, bool logits) {
         check(token >= 0 && token < vocab_size && pos >= 0 && pos < window,
               "invalid input token or position");
         auto b = batch.get();
-        int i = llama_batch_ext_add_token(b, slot, token);
+        int i = llama_batch_ext_add_token(b, physical(slot), token);
         llama_pos p = pos;
         check(i >= 0 && llama_batch_ext_set_pos(b, i, &p) &&
                   llama_batch_ext_set_output_logits(b, i, logits),
@@ -199,7 +203,7 @@ class Model {
             h.clear();
         std::fill(branch_age.begin(), branch_age.end(), 0);
         generation = 0;
-        active = {0};
+        active = {int(reuse_prompt_slot)};
         int n = int(prompt.size());
         for (int pos = 0; pos < n; pos += 64) {
             llama_batch_ext_clear(batch.get());
@@ -215,8 +219,8 @@ class Model {
         auto t = Clock::now();
         auto mem = llama_get_memory(ctx.get());
         int pos = int(prompt.size() + len);
-        if (recurrent || !llama_memory_seq_rm(mem, slot, pos, -1) ||
-            llama_memory_seq_pos_max(mem, slot) != pos - 1) {
+        if (recurrent || !llama_memory_seq_rm(mem, physical(slot), pos, -1) ||
+            llama_memory_seq_pos_max(mem, physical(slot)) != pos - 1) {
             check(capacity == 1, "unsupported partial KV removal");
             prefill();
         } else
@@ -228,11 +232,12 @@ class Model {
         auto mem = llama_get_memory(ctx.get());
         auto t = Clock::now();
         check(dst != src && len <= slots[src].size(), "invalid KV copy");
-        check(llama_memory_seq_rm(mem, dst, -1, -1), "KV eviction failed");
+        check(physical(src) != physical(dst) && llama_memory_seq_rm(mem, physical(dst), -1, -1),
+              "KV eviction failed");
         int end = int(prompt.size() + len);
         check(!stream_kv || len == slots[src].size(), "cross-stream copy needs a whole path");
-        llama_memory_seq_cp(mem, src, dst, 0, stream_kv ? -1 : end);
-        check(llama_memory_seq_pos_max(mem, dst) == end - 1, "KV copy failed");
+        llama_memory_seq_cp(mem, physical(src), physical(dst), 0, stream_kv ? -1 : end);
+        check(llama_memory_seq_pos_max(mem, physical(dst)) == end - 1, "KV copy failed");
         slots[dst].assign(slots[src].begin(), slots[src].begin() + len);
         counters["copy_s"] += elapsed(t);
         counters["copies"]++;
@@ -279,7 +284,7 @@ class Model {
     // warm path below uses integer parent rows instead of comparing histories.
     std::vector<Head> restart_streams(const std::vector<Tokens>& histories) {
         const int n = int(histories.size());
-        std::vector<int> parents(n), pool(slots.size()), source(n);
+        std::vector<int> parents(n), pool(slots.size()), source(n, int(reuse_prompt_slot));
         std::vector<size_t> lengths(n);
         Tokens tokens(n);
         std::iota(parents.begin(), parents.end(), 0);
@@ -292,7 +297,7 @@ class Model {
             check(ids.size() == depth, "stream batch needs equal-length histories");
             tokens[i] = ids.back();
             for (int s = 1; s <= capacity; ++s) {
-                if (llama_memory_seq_pos_max(mem, s) < 0)
+                if (llama_memory_seq_pos_max(mem, physical(s)) < 0)
                     continue;
                 const auto len = std::min(common(slots[s], ids), depth - 1);
                 if (len > lengths[i] || (len == lengths[i] && s == i + 1)) {
@@ -340,9 +345,11 @@ class Model {
   public:
     Model(const std::string& file, int layers, int context, int threads, int parallel,
           const std::string& kv, const std::string& libdir, bool device, int branches = 0,
-          bool streams = false, bool guarded_top = false)
-        : capacity(parallel), window(context), stream_kv(streams), guarded(guarded_top) {
+          bool streams = false, bool guarded_top = false, bool reclaim = false)
+        : capacity(parallel), window(context), stream_kv(streams), reuse_prompt_slot(reclaim),
+          guarded(guarded_top) {
         NumericEnvironment::validate();
+        check(!reclaim || streams, "prompt reclamation needs separate KV streams");
         check(!streams || (parallel >= 2 && !branches && !device),
               "invalid KV stream configuration");
         check(!guarded || !device, "host selection requires host logits");
@@ -368,8 +375,8 @@ class Model {
                   (!branches || (capacity == 1 && recurrent && !device)),
               "extra branch slots require singleton hybrid or recurrent execution");
         auto cp = llama_context_default_params();
-        int sequences = capacity == 1 ? 1 + branches : capacity + 1;
-        slots.resize(sequences);
+        int sequences = capacity == 1 ? 1 + branches : capacity + 1 - int(reclaim);
+        slots.resize(sequences + int(reclaim));
         if (branches)
             branch_age.resize(sequences);
         cp.n_ctx = U(window) * sequences;
@@ -449,7 +456,9 @@ class Model {
         check(!prompt.empty() && !histories.empty() && histories.size() <= size_t(capacity),
               "invalid batch");
         if (histories.size() == 1 && histories[0].empty()) {
-            active = {0};
+            if (reuse_prompt_slot && !slots[1].empty())
+                rollback(1, 0);
+            active = {int(reuse_prompt_slot)};
             return {root};
         }
         if (stream_kv)
@@ -630,6 +639,8 @@ PYBIND11_MODULE(_llama, m) {
                       const std::string&, bool, int>())
         .def(py::init<const std::string&, int, int, int, int, const std::string&,
                       const std::string&, bool, int, bool, bool>())
+        .def(py::init<const std::string&, int, int, int, int, const std::string&,
+                      const std::string&, bool, int, bool, bool, bool>())
         .def("advance_rows", &Model::advance_rows)
         .def("configure_streams", &Model::configure_streams)
         .def("retain_branch", &Model::retain_branch)

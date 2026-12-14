@@ -22,7 +22,12 @@ extern "C" __attribute__((visibility("default"))) int lsm_projection(
     CUDA_CHECK(cudaStreamCreateWithFlags(&stream, cudaStreamNonBlocking));
     CUDA_CHECK(cudaEventCreate(&a));
     CUDA_CHECK(cudaEventCreate(&b));
+    void * temp = nullptr;
+    if (method > 0 && (method & 128) && type == GGML_TYPE_Q4_K)
+        CUDA_CHECK(cudaMalloc(&temp, size_t(cols)*(inner/16)*(sizeof(int4)+sizeof(lsm_aux8))));
     auto launch = [&]() {
+        if (temp)
+            return lsm_tile_product(w,x,result,inner,rows,cols,ws,xs,rows,temp,stream);
         if (method <= 0) {
             // Pass the same layout as the original dense 2D dispatcher.
             const int stride = method == 0 ? 1 : cols;
@@ -51,6 +56,8 @@ extern "C" __attribute__((visibility("default"))) int lsm_projection(
     CUDA_CHECK(cudaEventDestroy(a));
     CUDA_CHECK(cudaEventDestroy(b));
     CUDA_CHECK(cudaStreamDestroy(stream));
+    if (temp)
+        CUDA_CHECK(cudaFree(temp));
     lsm_lab_mode(saved);
     return 0;
 }

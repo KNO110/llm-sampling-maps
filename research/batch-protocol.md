@@ -43,3 +43,13 @@ A draft can use a previous occurrence of the last n generated IDs. The simulator
 A two-token key with three proposed tokens reduced rounds by a factor of 1.50–1.65 across the six grids. It requested 1.97–2.33 times as many forward rows as the original tree. The 4-token and 8-token keys were more selective but saved fewer rounds. These results disfavor using this particular draft alone for a 5× goal. The estimates impose no bound on stronger draft models.
 
 [Machine-readable counts](data/thinking/parallelism.jsonl) · [Earlier state experiments](state-results.md) · [Independent references](related-work.md)
+
+## Engineering extensions
+
+After examining the short width and kernel diagnostics, add three checks that address different failure modes.
+
+* Repeat the high-branching 16-token extended-temperature map. Use the same input, complete binary32 box and integer checker. Compare to a new depth-first singleton, since the archived progressive order required 4,520 extra forwards.
+* Run a three-answer Qwen4 HumanEval/76 map at seed 137. Compare fresh single-sequence replay to a pair of whole-prefix slots. Keep its numerical outcome separate from that of the dense model.
+* Attempt fresh completion of the previously censored Nanbeige HumanEval/76 job at seed 71. Preserve the original outcome at 300 seconds. Give the new strict traversal up to 900 seconds and retain all failures. Before using it as a new control, check every prefix and every already known setting of the original partial result. A successful expansion is a separate engineering case and does not change the initial cohort's completion rate.
+
+Use the same method for other previously censored targets if resources permit. The additional tasks are selected because their prefix trees or failure cases are informative. They do not form a random sample. The [paired verifier](../benchmarks/throughput.py) reports a speed ratio only when the explicit reference is a fresh complete singleton, the problem settings and model profile match and the counts, bit comparisons and pointwise labels all agree.

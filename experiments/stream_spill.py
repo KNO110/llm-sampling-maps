@@ -52,6 +52,7 @@ def run(args):
         args.model,
         parallel=3,
         stream_kv=True,
+        reuse_prompt_slot=args.reclaim,
         stream_width=args.microbatch,
         guarded_top_k=True,
         **opts,
@@ -84,6 +85,7 @@ if __name__ == "__main__":
     p.add_argument("--model", type=Path, default=Path("models/nanbeige.gguf"))
     p.add_argument("--runs", type=Path, default=Path("runs"))
     p.add_argument("--microbatch", type=int, default=1)
+    p.add_argument("--reclaim", action="store_true")
     p.add_argument("--cpu", action="store_true")
     p.add_argument("--kv", default="q4_0")
     p.add_argument("--flags", type=int, default=-1)

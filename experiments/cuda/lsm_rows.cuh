@@ -72,6 +72,14 @@ static void lsm_launch_rows(const void * w, const block_q8_1 * x, float * out, i
             return;
         }
     }
+    if constexpr(Pack <= 8) {
+        if ((flags & 8192) && rows % 4 == 0) {
+            const dim3 shape(rows/4,(cols+Pack-1)/Pack);
+            const ggml_cuda_kernel_launch_params args(shape, dim3(128), 0, stream);
+            ggml_cuda_kernel_launch(lsm_pair_rows<T, Pack,4>, args, w, x, out, inner, rows, cols, ws, xs, os);
+            return;
+        }
+    }
     if ((flags & 32) && rows % 2 == 0) {
         const dim3 shape(rows/2,(cols+Pack-1)/Pack);
         const ggml_cuda_kernel_launch_params args(shape, dim3(128), 0, stream);

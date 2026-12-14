@@ -103,6 +103,14 @@ def controls():
     ref, trial = rows(ROOT / "win-duolong.jsonl")
     require(ref["control_heads"] == trial["heads"] == 199, "incomplete extended probe")
     result["win-duolong"] = probe(trial)
+    for file, control in [("win-patched", "win-stock"), ("win-patchedlong", "win-duolong")]:
+        original = rows(ROOT / (control + ".jsonl"))[-1]
+        for r in rows(ROOT / (file + ".jsonl")):
+            require(
+                r["sha256"] == original["sha256"] and r["heads"] == original["heads"],
+                "patched diagnostic uses a different input",
+            )
+            result[file + "-" + str(r["mode"])] = probe(r)
     return result
 
 
@@ -212,6 +220,66 @@ def audits():
     return result
 
 
+def sm89():
+    ref, base = rows(ROOT / "sm89-stock.jsonl")
+    (serial,) = rows(ROOT / "sm89-serial.jsonl")
+    result = {"stock": probe(base), "serial": probe(serial)}
+    require(base["sha256"] == serial["sha256"] and ref["control_heads"] == 220, "SM89 coverage")
+    for label in ("lab", "packs", "tile"):
+        path = ROOT / f"sm89-{label}.jsonl"
+        if not path.exists():
+            continue
+        for r in rows(path):
+            require(r["sha256"] == base["sha256"] and r["heads"] == 220, "different SM89 trace")
+            result[f"{label}-{r['mode']}"] = probe(r)
+    return result
+
+
+def traces():
+    result = {}
+    for name in ("nanbeige", "qwen4_35b"):
+        for depth in (128, 2048):
+            stem = f"{name}-{depth}"
+            trace, control, detail = [
+                json.loads((ROOT / f"{stem}-{suffix}.json").read_text())
+                for suffix in ("trace", "control", "detail")
+            ]
+            require(trace["captured"] and not control["captured"], "incorrect capture")
+            require(
+                all(trace[k] == control[k] for k in ("library", "weights", "trace")),
+                "profile control mismatch",
+            )
+            for row in (trace, control):
+                require(
+                    row["steps"] == row["stats"]["decode_calls"] == 64
+                    and row["different"] == 0
+                    and row["payloads"] == depth + 65
+                    and row["model"] == name
+                    and row["depth"] == depth,
+                    "wrong profile depth or changed scores",
+                )
+            kernels = detail["launches"]
+            require(
+                sum(r["ns"] for r in kernels) == sum(detail["kernels_ns"].values())
+                and 0 < detail["kernel_busy_ns"] <= detail["busy_ns"] <= detail["span_ns"],
+                "profile accounting",
+            )
+            categories = detail["categories_ns"]
+            total = sum(categories.values())
+            require(total == detail["sum_activity_ns"], "invalid activity denominator")
+            mm = [r for r in kernels if r["symbol"].startswith("void mul_mat_vec_q<")]
+            require(sum(r["ns"] for r in mm) == categories["mmvq"], "incomplete matvec groups")
+            result[stem] = {
+                "plain_ms": control["elapsed"] * 1000 / control["steps"],
+                "profile_ms": trace["elapsed"] * 1000 / trace["steps"],
+                "work_share": {k: v / total for k, v in categories.items()},
+                "q4_k_share": sum(r["ns"] for r in mm if "(ggml_type)12," in r["symbol"]) / total,
+                "eight_channel_share": sum(r["ns"] for r in mm if r["grid"][1] == 8) / total,
+                "time_in_activity": detail["busy_ns"] / detail["span_ns"],
+            }
+    return result
+
+
 def report():
     return {
         "opportunities": opportunities(),
@@ -220,6 +288,8 @@ def report():
         "processes": independent_workers(),
         "temperatures": temperature_controls(),
         "audit": audits(),
+        "sm89": sm89(),
+        "traces": traces(),
     }
 
 

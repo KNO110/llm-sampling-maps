@@ -1,8 +1,8 @@
 #pragma once
 
-// Two adjacent output rows share each activation read. Both rows reduce on
+// Adjacent output rows share each activation read. Each row reduces on
 // lane zero. There is no reduction across histories or neighboring outputs.
-template <ggml_type T, int Pack>
+template <ggml_type T, int Pack, int R = 2>
 static __global__ __launch_bounds__(128,1)
 void lsm_pair_rows(const void * __restrict__ w, const block_q8_1 * __restrict__ x,
                    float * __restrict__ out, int inner, int rows, int cols, int ws, int xs, int os) {
@@ -13,12 +13,12 @@ void lsm_pair_rows(const void * __restrict__ w, const block_q8_1 * __restrict__ 
     const int tid = threadIdx.x;
     const int lane = tid & 31;
     const int warp = tid >> 5;
-    const int row = blockIdx.x * 2;
+    const int row = blockIdx.x * R;
     const int begin = blockIdx.y * Pack;
     const int quant = (tid % group) * step;
 
     ggml_cuda_pdl_sync();
-    float sums[Pack][2] = {};
+    float sums[Pack][R] = {};
     for (int b = tid/group; b < inner/qk; b += 128/group) {
         const int offset = b*(qk/QK8_1);
 #pragma unroll
@@ -26,17 +26,19 @@ void lsm_pair_rows(const void * __restrict__ w, const block_q8_1 * __restrict__ 
             if (begin + j >= cols)
                 break;
             const auto * a = x + (begin+j)*xs + offset;
-            sums[j][0] += dot(w,a,row*ws+b,quant);
-            sums[j][1] += dot(w,a,(row+1)*ws+b,quant);
+#pragma unroll
+            for(int i=0;i<R;++i)
+                sums[j][i] += dot(w,a,(row+i)*ws+b,quant);
         }
     }
 
-    __shared__ float buffer[3][Pack][2][32];
+    __shared__ float buffer[3][Pack][R][32];
     if (warp != 0) {
 #pragma unroll
         for (int j = 0; j < Pack; ++j) {
-            buffer[warp-1][j][0][lane] = sums[j][0];
-            buffer[warp-1][j][1][lane] = sums[j][1];
+#pragma unroll
+            for(int i=0;i<R;++i)
+                buffer[warp-1][j][i][lane] = sums[j][i];
         }
     }
     __syncthreads();
@@ -45,7 +47,7 @@ void lsm_pair_rows(const void * __restrict__ w, const block_q8_1 * __restrict__ 
 #pragma unroll
     for (int j = 0; j < Pack; ++j) {
 #pragma unroll
-        for (int i = 0; i < 2; ++i) {
+        for (int i = 0; i < R; ++i) {
 #pragma unroll
             for (int k = 0; k < 3; ++k)
                 sums[j][i] += buffer[k][j][i][lane];

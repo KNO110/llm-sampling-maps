@@ -24,7 +24,18 @@ def classify(name):
     key = name.lower()
     for category, terms in (
         ("attention", ("flash_attn", "fattn", "flash_attention")),
-        ("mmvq", ("mul_mat_vec_q", "mmvq")),
+        (
+            "mmvq",
+            (
+                "mul_mat_vec_q",
+                "mmvq",
+                "lsm_prefix_rows",
+                "lsm_centered_q6",
+                "lsm_pair_rows",
+                "lsm_warp_rows",
+                "lsm_tile_rows",
+            ),
+        ),
         ("mmq", ("mul_mat_q", "mmq")),
         ("mmvf", ("mul_mat_vec_f", "mmvf")),
         ("recurrent", ("gated_delta", "ssm_", "delta_net")),
@@ -45,6 +56,7 @@ def reduce(path):
     groups = collections.Counter()
     names = collections.Counter()
     spans = []
+    details = []
     with sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True) as db:
         db.execute("PRAGMA trusted_schema=OFF")
         tables = {x[0] for x in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
@@ -58,6 +70,24 @@ def reduce(path):
             counts[category] += 1
             groups[category] += b - a
         kernel_busy = union_ns(spans)
+        columns = {x[1] for x in db.execute("PRAGMA table_info(CUPTI_ACTIVITY_KIND_KERNEL)")}
+        if {"demangledName", "gridX", "gridY", "gridZ", "blockX", "blockY", "blockZ"} <= columns:
+            for name, gx, gy, gz, bx, by, bz, n, t in db.execute(
+                "SELECT s.value,gridX,gridY,gridZ,blockX,blockY,blockZ,count(*),sum(end-start) "
+                "FROM CUPTI_ACTIVITY_KIND_KERNEL k JOIN StringIds s ON s.id=k.demangledName "
+                "GROUP BY 1,2,3,4,5,6,7 ORDER BY 9 DESC,1,2,3,4,5,6,7"
+            ):
+                details.append(
+                    {
+                        "symbol": name.split(">(const ")[0].split("(const void")[0][:140],
+                        "grid": [gx, gy, gz],
+                        "block": [bx, by, bz],
+                        "count": n,
+                        "ns": t,
+                    }
+                )
+            if sum(v["ns"] for v in details) != sum(names.values()):
+                raise ValueError("unaccounted kernel time")
         if not spans:
             raise ValueError("no kernels collected")
         for table, label in (
@@ -78,6 +108,7 @@ def reduce(path):
         "categories_ns": dict(groups.most_common()),
         "counts": dict(counts),
         "kernels_ns": dict(names.most_common()),
+        "launches": details,
     }
 
 

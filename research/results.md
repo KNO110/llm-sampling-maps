@@ -130,6 +130,6 @@ The eight-row synthetic test compared 100,663,304 direct temperature decisions o
 - Isolated function tests passed on 19 of 23 HumanEval programs and 2 of 25 MBPP programs, drawn from four tasks per dataset and 27 settings per task. Three of the eight tasks had a grade transition. We checked each reference and an empty program separately. These are dependent alternatives, not estimates of pass@k. [Controls](data/code-references.jsonl) · [Grades](data/code-grades.jsonl)
 - A Ukrainian prompt reached 18,332 prefixes and 2,723 answers under a 32-token cap. Recovery preserved all previously covered settings. Five further point checks matched, and no completion passed the integer-only test. [First extension](data/uk-partial.json) · [Recovered map](data/uk-resumed.json)
 
-The [programming cohort](code-holdout-results.md) measures full domain completion, test changes and seed sensitivity with active reasoning. The [state experiments](state-results.md) compare whole-map times and every visited head under different cache policies.
+The [programming cohort](code-holdout-results.md) measures full domain completion, test changes and seed sensitivity with active reasoning. The [state experiments](state-results.md) compare whole-map times and every visited head under different cache policies. The [batching study](batch-results.md) separates operator costs, numerical controls, whole-map generation and possible expert-weight reuse.
 
 For limitations on accuracy, scheduling, batch arithmetic and hardware generalization, see [negative results](negative-results.md).

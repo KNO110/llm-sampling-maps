@@ -48,6 +48,8 @@ def test_incremental_batch_order_and_resume(tmp_path, order, width):
 
 
 def test_separate_stream_guardrails():
+    with pytest.raises(ValueError, match="independent KV"):
+        LlamaCpp("missing", reuse_prompt_slot=True, parallel=3)
     with pytest.raises(ValueError, match="fixed parallel"):
         LlamaCpp("missing", stream_kv=True, parallel=1)
     with pytest.raises(ValueError, match="fixed parallel"):

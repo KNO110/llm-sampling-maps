@@ -7,6 +7,7 @@ calls may consume only the input prompt and newly generated token histories.
 from __future__ import annotations
 
 import argparse
+import ctypes
 import json
 import sqlite3
 import time
@@ -25,28 +26,51 @@ CASES = {
     "nan-he4": "holdout/he4-71",
     "nan-he37": "holdout/he37-71",
     "nan-he96": "holdout/he96-71",
+    "nan-he76": "holdout/he76-71",
+    "nan-he117": "holdout/he117-137",
+    "nan-he154": "holdout/he154-71",
     "nan-he115": "longgrid/nanbeige-he115",
     "nan-he129": "longgrid/nanbeige-he129",
     "nan-math50": "longgrid/nanbeige-math50",
     "nan-ledger": "longgrid/nanbeige-ledger",
     "q4-window": "arch-repeat/qwen4_35b/qwen4_35b-he129",
     "q4-he76": "q4holdout/he76-137",
+    "q4-he154": "q4holdout/he154-137",
 }
 
 
 class LabModel(LlamaCpp):
     """The modified kernels are enabled only for decode in this process."""
 
-    def __init__(self, *args, flags, **options):
+    def __init__(self, *args, flags, physical_rows=0, **options):
         mode_switch(0)
-        super().__init__(*args, **options)
+        if physical_rows:
+            library = ctypes.CDLL("libllama.so.1")
+            configure = library.lsm_kv_capacity
+            configure.argtypes = [ctypes.c_int]
+            configure.restype = ctypes.c_int
+            configure(physical_rows)
+        try:
+            super().__init__(*args, **options)
+            if physical_rows:
+                require(configure(-1) == physical_rows, "cache size override was not applied")
+                self.id["physical_kv_rows"] = physical_rows
+        finally:
+            if physical_rows:
+                configure(0)
         self.flags = flags
+        self.capacity_rows = physical_rows
         self.id["cuda_lab_flags"] = flags
         self.experimental = True
 
-    def prepare(self, *args, **kwargs):
+    def prepare(self, prompt, top_k, max_tokens):
         mode_switch(0)
-        profile = super().prepare(*args, **kwargs)
+        profile = super().prepare(prompt, top_k, max_tokens)
+        if self.capacity_rows:
+            require(
+                profile["prompt_token_count"] + max_tokens <= self.capacity_rows,
+                "KV buffer too short",
+            )
         mode_switch(self.flags)
         return profile
 
@@ -70,7 +94,13 @@ def trial(args):
     tree = source.with_suffix(".lsmwork")
     task = CheckpointStore.read_manifest(tree)["task"]
     old = SamplingMap.open(base.with_suffix(".lsmap"))
-    require(old.complete and old.metadata["mode"] == "strict", "expected a complete reference")
+    require(old.metadata["mode"] == "strict", "expected a strict source")
+    if not old.complete:
+        require(
+            args.reference
+            or (args.flags < 0 and args.width == 1 and not args.slots and not args.guarded),
+            "first obtain a full singleton run for the partial target",
+        )
     require(
         task["max_tokens"] == old.metadata["max_tokens"] == (16 if short else 16384)
         and task["top_k"] == 20,
@@ -91,6 +121,16 @@ def trial(args):
         "stream_width": args.microbatch,
         "branch_slots": args.slots,
     }
+    physical_rows = 0
+    if args.compact or args.reclaim:
+        require(
+            args.flags >= 0 and args.width > 1, "compact allocation requires the stream lab profile"
+        )
+    if args.reclaim:
+        options["reuse_prompt_slot"] = True
+    if args.compact:
+        required = old.metadata["profile"]["prompt_token_count"] + task["max_tokens"]
+        physical_rows = (required + 255) // 256 * 256
     out = args.out
     out.mkdir(exist_ok=False, parents=True)
     checkpoint = out / "run.lsmwork"
@@ -102,7 +142,7 @@ def trial(args):
         _core.calibrate_tail()
     calibrated = time.perf_counter()
     engine = (
-        LabModel(model_path, flags=args.flags, **options)
+        LabModel(model_path, flags=args.flags, physical_rows=physical_rows, **options)
         if args.flags >= 0
         else LlamaCpp(model_path, **options)
     )
@@ -171,17 +211,37 @@ def trial(args):
         "tokenization mismatch",
     )
     stats = m.metadata["stats"]
-    match = m.compare(old, allow_different_profiles=True)
+    original_labels = restored.compare(old, allow_different_profiles=True)
+    match = original_labels
     prior = None
     heads = None
     if tree:
         heads = compare_heads(tree, checkpoint)
+    target = old
     if args.reference:
         ref = SamplingMap.open(args.reference / "run.lsmap")
         require(ref.complete and ref.metadata["mode"] == "strict", "wrong reference")
+        for field in ("prompt_sha256", "draws_sha256", "seed", "top_k", "max_tokens"):
+            require(ref.metadata[field] == old.metadata[field], "different reference: " + field)
+        require(
+            ref.metadata["profile"]["model_sha256"] == engine.id["model_sha256"],
+            "different reference weights",
+        )
         prior = file_hash(args.reference / "run.lsmap")
-        require(m.compare(ref, allow_different_profiles=True) == match, "reference disagreement")
-    labels_equal = m.complete and str(m.domain.count) == match["same"]
+        match = restored.compare(ref, allow_different_profiles=True)
+        if old.complete:
+            require(original_labels == match, "reference disagreement")
+        target = ref
+    agrees_with_source = (
+        original_labels["different"] == "0"
+        and int(original_labels["same"]) == m.domain.count - old.counts[0]
+    )
+    labels_equal = (
+        target.complete
+        and m.complete
+        and agrees_with_source
+        and str(m.domain.count) == match["same"]
+    )
     if short:
         labels_equal = (
             labels_equal and match["verdict_different"] == "0" and match["graded"] == match["same"]
@@ -189,7 +249,8 @@ def trial(args):
     head_equal = bool(
         heads
         and m.complete
-        and heads["prefixes"] == stats["nodes"] == old.metadata["stats"]["nodes"]
+        and target.complete
+        and heads["prefixes"] == stats["nodes"] == target.metadata["stats"]["nodes"]
         and all(
             heads[k] == 0
             for k in (
@@ -203,6 +264,8 @@ def trial(args):
     row = {
         "case": args.case,
         "control": file_hash(base.with_suffix(".lsmap")),
+        "control_complete": old.complete,
+        "control_labels": original_labels,
         "reference": prior,
         "profile": engine.id,
         "mode": mode,
@@ -254,7 +317,17 @@ def trial(args):
         flush=True,
     )
     if mode == "strict" and m.complete:
-        require(labels_equal and (not tree or head_equal), "singleton control disagrees")
+        if target.complete:
+            require(labels_equal and (not tree or head_equal), "singleton control disagrees")
+        else:
+            require(
+                agrees_with_source
+                and heads
+                and heads["reference_only"] == 0
+                and heads["different_heads"] == 0
+                and heads["prefixes"] == old.metadata["stats"]["nodes"],
+                "strict extension changed the previously resolved part",
+            )
     return row
 
 
@@ -269,6 +342,8 @@ if __name__ == "__main__":
     p.add_argument("--width", type=int, default=1)
     p.add_argument("--microbatch", type=int)
     p.add_argument("--guarded", action="store_true")
+    p.add_argument("--compact", action="store_true")
+    p.add_argument("--reclaim", action="store_true")
     p.add_argument("--warmup", action="store_true")
     p.add_argument("--slots", type=int, default=0)
     p.add_argument("--seconds", type=int, default=1200)
