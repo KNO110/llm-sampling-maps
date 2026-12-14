@@ -372,6 +372,9 @@ class MapBuilder:
         nearest = {}
         previous_node = None
         advance = getattr(self.model, "advance", None) if self.model.batch_capacity == 1 else None
+        advance_rows = getattr(self.model, "advance_rows", None) if batch > 1 else None
+        previous_rows = {}
+        next_resource_check = stats["start_nodes"]
         retain = getattr(self.model, "retain_branch", None) if self.mode == "fast" else None
         matched_prefixes = set()
 
@@ -442,7 +445,8 @@ class MapBuilder:
                 if max_seconds is not None and time.perf_counter() - begin >= max_seconds:
                     reason = "time_limit"
                     break
-                if stats["nodes"] % 32 == 0 or stats["nodes"] == stats["start_nodes"]:
+                if stats["nodes"] >= next_resource_check:
+                    next_resource_check = stats["nodes"] + 32
                     update()
                     if (stats["last_backend"].get("peak_device_bytes") or 0) > (
                         stats["last_backend"].get("device_budget_bytes") or math.inf
@@ -461,14 +465,23 @@ class MapBuilder:
                     batch if max_nodes is None else min(batch, max_nodes - stats["nodes"])
                 )
                 try:
-                    if advance and len(todo) == 1 and todo[0].parent == previous_node:
+                    if advance_rows and all(n.parent in previous_rows for n in todo):
+                        heads = advance_rows(
+                            [previous_rows[n.parent] for n in todo],
+                            [n.prefix[-1] for n in todo],
+                            len(todo[0].prefix),
+                        )
+                    elif advance and len(todo) == 1 and todo[0].parent == previous_node:
                         prefix = todo[0].prefix
                         heads = [advance(prefix[-1], len(prefix))]
                     else:
                         heads = self.model.batch([node.prefix for node in todo])
                     previous_node = todo[0].id if len(todo) == 1 else None
+                    if advance_rows:
+                        previous_rows = {n.id: i for i, n in enumerate(todo)}
                 except MissingPrefix:
                     previous_node = None
+                    previous_rows.clear()
                     if len(todo) != 1:
                         raise
                     stats["missing"] += 1

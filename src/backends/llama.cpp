@@ -1,3 +1,5 @@
+#include "guarded_top.hpp"
+#include "lanes.hpp"
 #include "sampling_maps/core.hpp"
 #include "sequence_cache.hpp"
 #include <algorithm>
@@ -95,6 +97,10 @@ class Model {
     const llama_vocab* vocab = nullptr;
     int vocab_size = 0, k = 0, capacity, window;
     bool recurrent = false;
+    bool stream_kv = false;
+    int stream_width = 64;
+    bool guarded = false;
+    std::vector<int> active;
     Tokens prompt;
     std::vector<Tokens> slots;
     std::vector<uint64_t> branch_age;
@@ -157,6 +163,22 @@ class Model {
         }
         const float* z = llama_get_logits_ith(ctx.get(), i);
         check(z != nullptr, "no logits available");
+        if (guarded) {
+            llama_backend::GuardedTop<max_k> fast;
+            if (fast.select(z, vocab_size, k)) {
+                Head h;
+                h.first.reserve(k);
+                h.second.reserve(k);
+                for (int j = 0; j < k; ++j) {
+                    h.first.push_back(fast.data[j].id);
+                    h.second.push_back(fast.data[j].score);
+                }
+                counters["guarded_heads"]++;
+                counters["top_k_s"] += elapsed(t);
+                return h;
+            }
+            counters["guard_fallbacks"]++;
+        }
         for (int j = 0; j < vocab_size; ++j)
             candidates[j] = {j, z[j], 0};
         llama_token_data_array a{candidates.data(), candidates.size(), -1, false};
@@ -177,6 +199,7 @@ class Model {
             h.clear();
         std::fill(branch_age.begin(), branch_age.end(), 0);
         generation = 0;
+        active = {0};
         int n = int(prompt.size());
         for (int pos = 0; pos < n; pos += 64) {
             llama_batch_ext_clear(batch.get());
@@ -207,7 +230,8 @@ class Model {
         check(dst != src && len <= slots[src].size(), "invalid KV copy");
         check(llama_memory_seq_rm(mem, dst, -1, -1), "KV eviction failed");
         int end = int(prompt.size() + len);
-        llama_memory_seq_cp(mem, src, dst, 0, end);
+        check(!stream_kv || len == slots[src].size(), "cross-stream copy needs a whole path");
+        llama_memory_seq_cp(mem, src, dst, 0, stream_kv ? -1 : end);
         check(llama_memory_seq_pos_max(mem, dst) == end - 1, "KV copy failed");
         slots[dst].assign(slots[src].begin(), slots[src].begin() + len);
         counters["copy_s"] += elapsed(t);
@@ -251,11 +275,49 @@ class Model {
         }
     }
 
+    // Recovery path after resume or a change to an unrelated subtree. The
+    // warm path below uses integer parent rows instead of comparing histories.
+    std::vector<Head> restart_streams(const std::vector<Tokens>& histories) {
+        std::vector<int> parents;
+        Tokens tokens;
+        active.clear();
+        const auto depth = histories[0].size();
+        check(depth > 0 && prompt.size() + depth <= size_t(window), "bad stream depth");
+        for (size_t i = 0; i < histories.size(); ++i) {
+            const auto& ids = histories[i];
+            check(ids.size() == depth, "stream batch needs equal-length histories");
+            const int dst = int(i) + 1;
+            auto& current = slots[dst];
+            if (llama_memory_seq_pos_max(llama_get_memory(ctx.get()), dst) < 0)
+                copy(dst, 0, 0);
+            size_t len = std::min(common(current, ids), depth - 1);
+            if (current.size() > len)
+                rollback(dst, len);
+            while (current.size() + 1 < depth) {
+                const auto token = ids[current.size()];
+                llama_batch_ext_clear(batch.get());
+                append(dst, int(prompt.size() + current.size()), token, true);
+                forward(1);
+                current.push_back(token);
+                counters["replayed_tokens"]++;
+                counters["replay_calls"]++;
+            }
+            active.push_back(dst);
+            parents.push_back(int(i));
+            tokens.push_back(ids.back());
+        }
+        return advance_rows(parents, tokens, depth);
+    }
+
   public:
     Model(const std::string& file, int layers, int context, int threads, int parallel,
-          const std::string& kv, const std::string& libdir, bool device, int branches = 0)
-        : capacity(parallel), window(context) {
+          const std::string& kv, const std::string& libdir, bool device, int branches = 0,
+          bool streams = false, bool guarded_top = false)
+        : capacity(parallel), window(context), stream_kv(streams), guarded(guarded_top) {
         NumericEnvironment::validate();
+        check(!streams || (parallel >= 2 && !branches && !device),
+              "invalid KV stream configuration");
+        check(!guarded || !device, "host selection requires host logits");
         check(window >= 64 && window <= 1048576 && threads >= 1 && threads <= 256 &&
                   capacity >= 1 && capacity <= 64,
               "invalid context configuration");
@@ -296,7 +358,7 @@ class Model {
         cp.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED;
         cp.type_k = cp.type_v = type;
         if (capacity > 1 || branches)
-            cp.kv_unified = true;
+            cp.kv_unified = !stream_kv;
         if (llama_model_n_swa(model.get()) > 0)
             cp.swa_full = true;
         ctx.reset(llama_init_from_model(model.get(), cp));
@@ -310,6 +372,11 @@ class Model {
         check(capacity == 1 && !recurrent && !chain && prompt.empty(),
               "snapshots require a fresh single-sequence attention context and host sampler");
         snapshots.configure(mib, verify, min_tokens);
+    }
+    void configure_streams(int width) {
+        check(stream_kv && prompt.empty() && width >= 1 && width <= capacity,
+              "invalid stream microbatch width");
+        stream_width = width;
     }
     void retain_branch(const Tokens& prefix) {
         check(!branch_age.empty() && !prompt.empty() && slots[0] == prefix,
@@ -353,8 +420,12 @@ class Model {
     std::vector<Head> heads(const std::vector<Tokens>& histories) {
         check(!prompt.empty() && !histories.empty() && histories.size() <= size_t(capacity),
               "invalid batch");
-        if (histories.size() == 1 && histories[0].empty())
+        if (histories.size() == 1 && histories[0].empty()) {
+            active = {0};
             return {root};
+        }
+        if (stream_kv)
+            return restart_streams(histories);
         std::vector<int> assigned;
         std::vector<bool> used(slots.size(), false);
         for (const auto& ids : histories) {
@@ -434,6 +505,39 @@ class Model {
         }
         return result;
     }
+    std::vector<Head> advance_rows(const std::vector<int>& parents, const Tokens& tokens,
+                                   size_t depth) {
+        check(stream_kv && !prompt.empty() && parents.size() == tokens.size() && depth > 0 &&
+                  depth <= size_t(window) - prompt.size(),
+              "invalid incremental stream request");
+        const int n = int(parents.size());
+        llama_backend::LanePlan plan(active, parents, capacity);
+        for (int i = 0; i < n; ++i) {
+            check(slots[plan.source[i]].size() + 1 == depth, "wrong stream parent depth");
+            check(tokens[i] >= 0 && tokens[i] < vocab_size, "invalid stream token");
+        }
+        for (int i = 0; i < n; ++i)
+            if (plan.slot[i] != plan.source[i])
+                copy(plan.slot[i], plan.source[i], depth - 1);
+        std::vector<Head> result(n);
+        for (int first = 1; first <= n; first += stream_width) {
+            const int end = std::min(n + 1, first + stream_width);
+            llama_batch_ext_clear(batch.get());
+            for (int s = first; s < end; ++s)
+                append(s, int(prompt.size() + depth - 1), tokens[plan.row[s]], true);
+            forward(end - first);
+            for (int s = first; s < end; ++s) {
+                const int i = plan.row[s];
+                slots[s].push_back(tokens[i]);
+                result[i] = choose(s - first);
+            }
+        }
+        active = std::move(plan.slot);
+        counters["stream_steps"]++;
+        counters["stream_tokens"] += n;
+        counters["width_" + std::to_string(n)]++;
+        return result;
+    }
     Head advance(llama_token token, size_t depth) {
         check(capacity == 1 && !prompt.empty() && slots[0].size() + 1 == depth,
               "incremental step requires the current single-sequence parent");
@@ -496,6 +600,10 @@ PYBIND11_MODULE(_llama, m) {
                       const std::string&, bool>())
         .def(py::init<const std::string&, int, int, int, int, const std::string&,
                       const std::string&, bool, int>())
+        .def(py::init<const std::string&, int, int, int, int, const std::string&,
+                      const std::string&, bool, int, bool, bool>())
+        .def("advance_rows", &Model::advance_rows)
+        .def("configure_streams", &Model::configure_streams)
         .def("retain_branch", &Model::retain_branch)
         .def("prepare", &Model::prepare)
         .def("configure_snapshots", &Model::configure_snapshots)

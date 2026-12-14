@@ -142,7 +142,22 @@ class LlamaCpp(ModelBackend):
         snapshot_verify=True,
         snapshot_min_tokens=32,
         branch_slots=0,
+        stream_kv=False,
+        stream_width=None,
+        guarded_top_k=False,
     ):
+        if type(stream_kv) is not bool or type(guarded_top_k) is not bool:
+            raise ValueError("stream_kv and guarded_top_k must be booleans")
+        if stream_kv and (parallel < 2 or auto_batch):
+            raise ValueError(
+                "separate KV streams require a fixed parallel capacity of at least two"
+            )
+        if stream_width is not None and (
+            not stream_kv or type(stream_width) is not int or not 1 <= stream_width <= parallel
+        ):
+            raise ValueError("stream_width must be within the parallel stream capacity")
+        if (guarded_top_k or stream_kv) and device_top_k:
+            raise ValueError("the stream and guarded selection profiles require host logits")
         if type(branch_slots) is not int or not 0 <= branch_slots <= 8:
             raise ValueError("branch_slots must be an integer from zero through eight")
         if branch_slots and (parallel != 1 or snapshot_mib or device_top_k):
@@ -170,7 +185,9 @@ class LlamaCpp(ModelBackend):
         if REVISIONS.get(profile) != _llama.revision:
             raise ValueError(f"Adapter built for {_llama.revision}, incompatible profile {profile}")
         self.model_path = str(path)
-        self.experimental = bool(device_top_k or snapshot_mib or branch_slots)
+        self.experimental = bool(
+            device_top_k or snapshot_mib or branch_slots or stream_kv or guarded_top_k
+        )
         self.add_special = add_special
         begin = time.perf_counter()
         self.id = {
@@ -206,7 +223,13 @@ class LlamaCpp(ModelBackend):
                     kv,
                     libdir,
                     device_top_k,
-                    *((branch_slots,) if branch_slots else ()),
+                    *(
+                        (branch_slots, stream_kv, guarded_top_k)
+                        if stream_kv or guarded_top_k
+                        else (branch_slots,)
+                        if branch_slots
+                        else ()
+                    ),
                 )
                 after = memory(allow_cli=True) if before else None
                 if after:
@@ -224,6 +247,13 @@ class LlamaCpp(ModelBackend):
                     raise
                 parallel = max(1, parallel // 2)
         self.batch_capacity = parallel
+        if stream_kv:
+            width = stream_width or parallel
+            self.engine.configure_streams(width)
+            self.id.update(stream_kv=True, stream_width=width)
+            self.advance_rows = self._advance_rows
+        if guarded_top_k:
+            self.id["guarded_top_k"] = True
         if branch_slots:
             self.retain_branch = self.engine.retain_branch
             self.id["branch_slots"] = branch_slots
@@ -255,6 +285,9 @@ class LlamaCpp(ModelBackend):
 
     def advance(self, token, depth):
         return _head(self.engine.advance(token, depth))
+
+    def _advance_rows(self, parents, last_tokens, depth):
+        return [_head(h) for h in self.engine.advance_rows(parents, last_tokens, depth)]
 
     def render_chat(self, user, system=None, thinking=True, reasoning_effort=None):
         from .thinking import render_template

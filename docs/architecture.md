@@ -30,6 +30,10 @@ Two optional state policies are restricted to `mode="fast"`. They cannot be comb
 
 The [verification plan](head-audit.md) revisits all recorded strict prefixes. It deliberately rejects fast checkpoints and replay caches as independent reference providers.
 
+The experimental attention backend also offers `stream_kv=True` with a fixed parallel capacity. This uses one isolated KV stream per live branch plus the prompt slot. `stream_width` limits the number of simultaneous rows independently of the stream count. At a fork the first child can retain its parent's physical state. The remaining children receive whole-stream copies. Once all copies are scheduled, the adapter appends one new token per active row in physical stream order and restores logical result order. It falls back to history-based recovery when a requested parent was absent from the last batch. This can involve substantial replay for frontiers wider than memory permits.
+
+`guarded_top_k=True` uses an in-memory heap and a guard candidate. If any top score ties another or the cutoff ties the guard, selection restarts using the entire original host sampler. This is separate from the device sampler. Both the stream and guarded policies currently require `mode="fast"`. See [the numerical experiment](../research/batch-protocol.md).
+
 The default strict build uses depth first, and the default verdict search uses bounded DFS. Select `strategy="nearest"` for global distance priority. The experimental fast build uses the deepest active level by default. A strict map may resume with `resume_order="prefix_order"` to keep adjacent histories together. Every resumed attempt must still pass the original identity check.
 
 Prefix grading is opt-in. Set `prefix_pruning=True` in the builder or `prefix_pruning = true` under `[generation]` in TOML. Only discard a node when its definite grade equals the anchor's. The answer remains unknown, even when a verdict is proven. A backend must supply an immutable text prefix. See [checker exclusions](../research/proofs.md#5-checker-specific-exclusions).
@@ -43,6 +47,7 @@ Implement `ModelBackend` with these operations:
 | `eog(token)` | Return the exact terminal predicate used by the control. |
 | `decode(ids)` | Decode a full answer for display, omitting terminal EOG. |
 | `batch(prefixes)` | Optional. Return one head per complete history in input order. |
+| `advance_rows(parents, last_tokens, depth)` | Optional. Each parent is a zero-based result index from the immediately preceding batch. Return children at one depth in input order. |
 | `reference(...)` | Override the generic direct scalar control with the backend's native independent sampler where compatible. |
 
 History-dependent deterministic edits may be applied before the head only when the exact edited head is supplied to all decisions and controls. A text-only remote API cannot provide this interface. The optional Transformers provider uses local safetensors, full-prefix eager inference, CPU stable sorting with ID tie order and the explicit sampling policy. It provides no guarantee about other libraries' default samplers.

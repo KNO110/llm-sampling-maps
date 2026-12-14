@@ -1,8 +1,64 @@
 #include "sampling_maps/core.hpp"
+#include "../src/backends/guarded_top.hpp"
+#include "../src/backends/lanes.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <cmath>
 #include <random>
 using namespace lsm;
+TEST_CASE("stream slots keep every source alive until all copies complete") {
+    std::mt19937 gen(428);
+    for (int cap : {2, 4, 17, 64}) {
+        std::vector<int> active{0};
+        for (int step = 0; step < 300; ++step) {
+            std::vector<int> p(1 + gen() % cap);
+            for (auto& i : p)
+                i = int(gen() % active.size());
+            llama_backend::LanePlan plan(active, p, cap);
+            auto unique = plan.slot;
+            std::sort(unique.begin(), unique.end());
+            for (size_t i = 0; i < p.size(); ++i) {
+                REQUIRE(unique[i] == int(i) + 1);
+                REQUIRE(plan.source[i] == active[p[i]]);
+                REQUIRE(plan.row[plan.slot[i]] == int(i));
+                if (plan.source[i] != plan.slot[i])
+                    REQUIRE(std::find(plan.source.begin(), plan.source.end(), plan.slot[i]) ==
+                            plan.source.end());
+            }
+            active = plan.slot;
+        }
+    }
+    REQUIRE_THROWS(llama_backend::LanePlan({1}, {1}, 2));
+    REQUIRE_THROWS(llama_backend::LanePlan({1}, {0, 0, 0}, 2));
+}
+
+TEST_CASE("guarded candidate selection yields exact unique heads or defers") {
+    std::mt19937 gen(421);
+    llama_backend::GuardedTop<128> top;
+    for (int k : {1, 2, 20, 128}) {
+        for (int n : {129, 159, 257, 1337, 166144}) {
+            std::vector<float> z(n);
+            for (int i = 0; i < n; ++i)
+                z[i] = float(i - n / 2);
+            std::shuffle(z.begin(), z.end(), gen);
+            REQUIRE(top.select(z.data(), n, k));
+            const int cutoff = top.data[k - 1].id;
+            const int guard = top.data[k].id;
+            for (int i = 0; i < k; ++i) {
+                REQUIRE(top.data[i].score == float(n - 1 - n / 2 - i));
+                REQUIRE(z[top.data[i].id] == top.data[i].score);
+            }
+            z[guard] = z[cutoff];
+            REQUIRE_FALSE(top.select(z.data(), n, k));
+            z[guard] = std::numeric_limits<float>::quiet_NaN();
+            REQUIRE_FALSE(top.select(z.data(), n, k));
+        }
+    }
+    std::vector<float> z{1, 0.f, -0.f, -1};
+    REQUIRE_FALSE(top.select(z.data(), 4, 2));
+    REQUIRE_FALSE(top.select(z.data(), 4, 3));
+    REQUIRE_FALSE(top.select(z.data(), 4, 4));
+}
+
 TEST_CASE("greedy, distinct positive cells and quotient overflow") {
     Row tied{{3, 3, 1}, .75};
     ParameterDomain d{Axis(std::vector<float>{0, 0.00001f, .25f, 4.f}), {1.f, 1.f}, {0.f, 0.f}};

@@ -32,3 +32,13 @@ Separate the following effects in any comparison.
 5. Altering arithmetic or the random coupling.
 
 Only compare end-to-end speed when answer requirements, domain, termination and execution profile match. Report different methods' narrower questions, memory requirements and observed disagreements separately.
+
+## Reproducible inference across branches
+
+The [batch study](batch-protocol.md) asks for compatibility with the deployed singleton, a stronger constraint than making a new engine internally repeatable.
+
+- [Thinking Machines](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/) discusses batch-independent reductions, matrix multiplication and attention. [llama.cpp PR 16016](https://github.com/ggml-org/llama.cpp/pull/16016) proposes deterministic CUDA execution in the same engine family. The [pinned quantized matvec](https://github.com/ggml-org/llama.cpp/blob/88405c1afe4557e6e90e078650d94d61a3a568aa/ggml/src/ggml-cuda/mmvq.cu) and [flash attention](https://github.com/ggml-org/llama.cpp/blob/88405c1afe4557e6e90e078650d94d61a3a568aa/ggml/src/ggml-cuda/fattn-common.cuh) determine the actual comparison target here.
+- [Detent](https://arxiv.org/abs/2611.10611) studies dispatch among invariant implementations. [BlockLock](https://arxiv.org/abs/2611.06977) uses fixed batch geometry. Either approach could produce a consistent profile whose results still differ from the prescribed one. Keep the original singleton comparator.
+- [Hydragen](https://arxiv.org/abs/2402.05099) and [FlashInfer cascade inference](https://flashinfer.ai/2024/02/02/cascade-inference.html) exploit common attention prefixes. The corresponding experiment must check the numerical effect of changing how attention weights and outputs are combined.
+- [LLM-42](https://arxiv.org/abs/2601.17768) uses verified speculation for deterministic inference. [llama.cpp's speculative implementations](https://github.com/ggml-org/llama.cpp/blob/88405c1afe4557e6e90e078650d94d61a3a568aa/docs/speculative.md) include n-gram proposals. A map verifier must also retain every rejected sibling region and all original draw-to-rank decisions.
+- [MonoMoE](https://arxiv.org/abs/2609.04244) investigates quantized expert decoding. Before implementing cross-branch expert grouping we measure which expert IDs actually coincide at the same layer and depth. This gives a workload-specific opportunity estimate. A match of expert IDs alone is insufficient to reuse a matrix product.
