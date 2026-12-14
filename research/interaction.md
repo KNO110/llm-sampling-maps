@@ -58,4 +58,21 @@ The full-domain run visited 51,021 different prefixes. It also replayed 14,253 t
 
 The grid and the progressive traversal recover different information. Their elapsed times are descriptive. A coarse grid can miss an interaction, and an adaptive point search could find this failure quickly. Its detection cost and the cost of certifying the nearest possible distance are different questions. One selected prompt supplies no population estimate of missed failures.
 
+## Can an online query find this failure without a map?
+
+We ran the [separate-checker protocol](state-protocol.md) twice. Neither run loaded a precomputed grade table or the previous map. Each started with an empty exchange and generated the anchor from the beginning. Every completed program was sent to a different machine and checked in a fresh container.
+
+| Run | New prefix heads | Replayed tokens | Program checks | Time in grade exchange, s | Total query, s |
+|---|---:|---:|---:|---:|---:|
+| Initial | 29,060 | 7,734 | 9 | 84.62 | 354.75 |
+| Fresh repeat | 29,060 | 7,734 | 9 | 17.95 | 286.78 |
+
+Both searches stopped at exactly $7547/16777216$. They produced identical token histories, stop labels, grades and boxes at 127,667,660,908,802,450 settings. The independently graded wide run agreed on this entire subset. The first eight programs passed. The ninth failed. The geometry of the answer boxes alone certified the bound after the search.
+
+The initial exchange rejected an updated grader whose source digest differed from the inference host's pinned recipe. Restarting with the matching source took most of the first grade's 70.80 s wait. No label was accepted from the mismatched worker. The second run used the pinned pair from the start. Report both times. Query totals include program checks, transport and checkpointing. They exclude loading the model and the process-level function scans. The exchange receipts include time inside the local checking process, which is already included in the query totals.
+
+The 29,060 distinct heads agree with the retrospective count for the eight closer histories and one nearest witness. This is less work than the earlier partial exploration of 51,021 prefixes, whose objective and stopping criterion differed. We have no measurement of the time needed to finish this whole wide map. The experiment demonstrates exact certification under the specified test suite. It cannot establish a typical advantage on other programming tasks.
+
+[Initial run](data/thinking/live.json) · [Initial receipts](data/thinking/live-receipts.jsonl) · [Repeat](data/thinking/live-repeat.json) · [Repeat receipts](data/thinking/live-repeat-receipts.jsonl) · [Verifier](../benchmarks/state_report.py)
+
 [Grid records](data/thinking/longgrid-verified.jsonl) · [Wide run](data/thinking/wide-verified.jsonl) · [Live checkpoint measurements](data/thinking/progressive-live.jsonl) · [Control programs and hashes](data/thinking/witness.json) · [Grading and native control harness](../experiments/witness.py)

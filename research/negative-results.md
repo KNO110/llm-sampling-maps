@@ -36,6 +36,8 @@ The full range at a 2,048-prefix cap covered only about 1.20% of binary32 settin
 
 The two complete 2,048-token narrow maps in the initial length experiment each had one answer. Two later nontrivial maps deliberately straddled a change identified on the anchor trajectory. Their completion does not imply that wide maps of comparable length are tractable.
 
+On six longer disabled-template programming and mathematics grids, exact offline expansion onto the full domain recovered between 0.067% and 3.616% of numeric volume. All six grade radii remained bounded. A recorded grid can prove much more than its sampled points, but it does not supply unseen trajectories. [Measurements](replay.md)
+
 ## Experiment log
 
 | Observation | Response |
@@ -48,6 +50,8 @@ The two complete 2,048-token narrow maps in the initial length experiment each h
 | One additional weight-profile search reached its 20 s limit. | The corresponding complete map and its offline query are available. The censored duration stays in the raw table. [Weight profiles](data/quantdev/summary.jsonl) |
 | A Ukrainian task stopped after 5,000 nodes, then a separate volume-first attempt stopped after 420 s at 10,744 nodes. | The latter checkpoint resumed in lexicographic prefix order. The final map covered 18,332 prefixes. The two incomplete files were retained. [Extension](data/uk-partial.json) · [Final](data/uk-resumed.json) |
 | Native device top-k did not always return sorted scores. | Sort the returned candidate pairs, retain a guard candidate for tie detection, and mark device selection experimental. [Host comparison](data/device.jsonl) |
+| The Qwen4 tokenizer marked the reasoning delimiters as control tokens. Default detokenization omitted the close marker. | The original grade was unavailable. Restore only the two reasoning delimiters, verify the difference in a vocabulary-only pass and rebuild on the GPU. All token IDs, geometry and corrected text agreed. [Evidence](data/thinking/qwen4-decoder.json) |
+| A local edit changed the grading recipe digest between the two machines during live search. | Reject responses from the different version. The first request waited 70.80 s before the pinned version returned a verdict. Retain the timing and repeat the entire search with a fresh exchange. [Both runs](interaction.md) |
 
 ## Scope of the evidence
 

@@ -62,8 +62,8 @@ def verify_reconstruction(wide):
     }
 
 
-def verify_live(wide):
-    data = measurement("live.json")
+def verify_live(wide, name="live"):
+    data = measurement(name + ".json")
     expected = wide["earliest"]["verdict"]
     for k in ("geometric_verdict", "verdict"):
         require(
@@ -76,7 +76,7 @@ def verify_live(wide):
     require(data["summary"]["mode"] == "strict", "wrong live profile")
     calls = data["calls"]
     require(len(calls) == data["summary"]["answers"], "missing grade")
-    verified = {v["id"]: v for v in table("live-receipts.jsonl")}
+    verified = {v["id"]: v for v in table(name + "-receipts.jsonl")}
     grades = {
         v["program_sha256"]: v["official"] for v in measurement("witness.json")["groups"]["wide"]
     }
@@ -226,6 +226,10 @@ def report():
     out["portability"] = verify_portability()
     if (ROOT / "live.json").exists():
         out["live"] = verify_live(wide)
+    if (ROOT / "live-repeat.json").exists():
+        out["live_repeat"] = verify_live(wide, "live-repeat")
+        for key in ("heads", "grades", "replayed", "distance", "settings_known"):
+            require(out["live"][key] == out["live_repeat"][key], "different live workload")
     if (ROOT / "snapshots.jsonl").exists():
         out["snapshots"] = verify_kv(wide["windows"]["numeric"], out["reconstruction"]["heads"])
     return out

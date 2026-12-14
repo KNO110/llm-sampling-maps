@@ -1,0 +1,370 @@
+{
+  "calibration_s": 6.849492815003032,
+  "calls": [
+    {
+      "elapsed": 3.304673159989761,
+      "id": "020000b045a5d05c9cadffc2919ab4d385a43990ee56a409304819ef025ca949",
+      "verdict": "pass"
+    },
+    {
+      "elapsed": 1.5021571880206466,
+      "id": "4fcf86f28a17446a5d44f41e1c20f1c3b87c346bd5fc970b7325363afcfc07b7",
+      "verdict": "pass"
+    },
+    {
+      "elapsed": 2.003298661991721,
+      "id": "76bf658cd16d162074c8bec545edb3cdc5c24668eb34df2c75b17eca27d291f6",
+      "verdict": "pass"
+    },
+    {
+      "elapsed": 2.6211504410021007,
+      "id": "e101a36c54d13137096956ecdbe33aca4f65c9058671260f4e01447ac64cc5ad",
+      "verdict": "pass"
+    },
+    {
+      "elapsed": 1.50207150701317,
+      "id": "331f474b9c42e51d1fbfedfb327fccf35367a0782bf3c5ac73ae2ea3bda65174",
+      "verdict": "pass"
+    },
+    {
+      "elapsed": 1.1015444090007804,
+      "id": "2d32082bc14a31425c00e882a40547b2c0966003956f3fd803203bc9622c3d14",
+      "verdict": "pass"
+    },
+    {
+      "elapsed": 0.8016149860050064,
+      "id": "b98b74e86c964c8d15d69aaf3447d9cf86ef98bb05a601436943cfb584c5881f",
+      "verdict": "pass"
+    },
+    {
+      "elapsed": 1.5025867439981084,
+      "id": "81e344c6dc1e655cbad0df2d04a28d3af0cf7ec6922c33ea39fdfe9c797ec63a",
+      "verdict": "pass"
+    },
+    {
+      "elapsed": 3.6083259970182553,
+      "id": "7dea2f6493ca42573e91ae6ca300d2a01d06ff07865e3d6e41c1e551355bc41f",
+      "verdict": "fail"
+    }
+  ],
+  "checkpoint_bytes": 8753152,
+  "elapsed": 286.7842796279874,
+  "geometric_verdict": {
+    "axes": {
+      "min_p": {
+        "lower": {
+          "first_difference": null,
+          "label": null,
+          "lower": null,
+          "lower_exact": null,
+          "point": null,
+          "status": "unchanged",
+          "upper": null,
+          "upper_exact": null
+        },
+        "upper": {
+          "first_difference": null,
+          "label": null,
+          "lower": 0.19033506229020564,
+          "lower_exact": "2554634/13421773",
+          "point": null,
+          "status": "bounded",
+          "upper": null,
+          "upper_exact": null
+        }
+      },
+      "temperature": {
+        "lower": {
+          "first_difference": null,
+          "label": null,
+          "lower": 0.001022636890411377,
+          "lower_exact": "17157/16777216",
+          "point": null,
+          "status": "bounded",
+          "upper": null,
+          "upper_exact": null
+        },
+        "upper": {
+          "first_difference": null,
+          "label": null,
+          "lower": 0.0004703998565673828,
+          "lower_exact": "1973/4194304",
+          "point": null,
+          "status": "bounded",
+          "upper": null,
+          "upper_exact": null
+        }
+      },
+      "top_p": {
+        "lower": {
+          "first_difference": null,
+          "label": null,
+          "lower": 0.0007182357983026986,
+          "lower_exact": "1205/1677722",
+          "point": null,
+          "status": "bounded",
+          "upper": null,
+          "upper_exact": null
+        },
+        "upper": {
+          "first_difference": null,
+          "label": null,
+          "lower": 0.002611874911338112,
+          "lower_exact": "2191/838861",
+          "point": null,
+          "status": "bounded",
+          "upper": null,
+          "upper_exact": null
+        }
+      }
+    },
+    "first_difference": 346,
+    "label": 9,
+    "lower": 0.00044983625411987305,
+    "lower_exact": "7547/16777216",
+    "point": [
+      0.599550187587738,
+      0.9500042796134949,
+      0.0
+    ],
+    "status": "exact",
+    "upper": 0.00044983625411987305,
+    "upper_exact": "7547/16777216"
+  },
+  "model_load_s": 3.4936181319935713,
+  "summary": {
+    "answers": 9,
+    "complete": false,
+    "covered": "127667660908802450",
+    "mode": "strict",
+    "points": "21888188677861623013050",
+    "regions": 8457,
+    "stats": {
+      "attempts": 1,
+      "budget_refusals": 0,
+      "decisions": 59391,
+      "execution_orders": [
+        "progressive"
+      ],
+      "fragments": 928719,
+      "grade_s": 17.953653455973836,
+      "last_backend": {
+        "decode_calls": 36793.0,
+        "decode_s": 255.66643891799882,
+        "decode_tokens": 36793.0,
+        "device_budget_bytes": 23229235200,
+        "incremental_steps": 29051.0,
+        "load_s": 3.4936181319935713,
+        "peak_device_bytes": 4359389184,
+        "prefill_calls": 8.0,
+        "prefill_s": 0.22752974900000003,
+        "prefill_tokens": 479.0,
+        "replay_calls": 7734.0,
+        "replayed_tokens": 7734.0,
+        "rollback_s": 0.011230517,
+        "rollbacks": 8.0,
+        "top_k_s": 7.541699323999951
+      },
+      "matching_grade_prefixes": 0,
+      "missing": 0,
+      "nodes": 29060,
+      "peak_rss": 1136074752,
+      "pending": 51,
+      "reason": "nearest_bound",
+      "regions": 8457,
+      "seconds": 286.58451895500184,
+      "setup_s": 0.24438877601642162,
+      "singleton": 7171,
+      "split_s": 1.0186022392881569,
+      "start_nodes": 0,
+      "visits": 48597,
+      "weights": 410634
+    },
+    "unknown": "21888061010200714210600"
+  },
+  "template": "f2b1e2a1be25d277e8c903a2aa4d69ca5fd8a0fcb37d4792088e72426df5b91c",
+  "token": {
+    "axes": {
+      "min_p": {
+        "lower": {
+          "first_difference": null,
+          "label": null,
+          "lower": null,
+          "lower_exact": null,
+          "point": null,
+          "status": "unchanged",
+          "upper": null,
+          "upper_exact": null
+        },
+        "upper": {
+          "first_difference": 1262,
+          "label": null,
+          "lower": 0.19033506229020564,
+          "lower_exact": "2554634/13421773",
+          "point": [
+            0.6000000238418579,
+            0.949999988079071,
+            0.019033506512641907
+          ],
+          "status": "exact",
+          "upper": 0.19033506229020564,
+          "upper_exact": "2554634/13421773"
+        }
+      },
+      "temperature": {
+        "lower": {
+          "first_difference": 1234,
+          "label": 2,
+          "lower": 2.5153160095214844e-05,
+          "lower_exact": "211/8388608",
+          "point": [
+            0.5999748706817627,
+            0.949999988079071,
+            0.0
+          ],
+          "status": "exact",
+          "upper": 2.5153160095214844e-05,
+          "upper_exact": "211/8388608"
+        },
+        "upper": {
+          "first_difference": 3137,
+          "label": 5,
+          "lower": 0.0001773834228515625,
+          "lower_exact": "93/524288",
+          "point": [
+            0.6001774072647095,
+            0.949999988079071,
+            0.0
+          ],
+          "status": "exact",
+          "upper": 0.0001773834228515625,
+          "upper_exact": "93/524288"
+        }
+      },
+      "top_p": {
+        "lower": {
+          "first_difference": 1262,
+          "label": null,
+          "lower": 0.0007182357983026986,
+          "lower_exact": "1205/1677722",
+          "point": [
+            0.6000000238418579,
+            0.9499281644821167,
+            0.0
+          ],
+          "status": "exact",
+          "upper": 0.0007182357983026986,
+          "upper_exact": "1205/1677722"
+        },
+        "upper": {
+          "first_difference": 346,
+          "label": 3,
+          "lower": 4.2915334006468295e-05,
+          "lower_exact": "36/838861",
+          "point": [
+            0.6000000238418579,
+            0.9500042796134949,
+            0.0
+          ],
+          "status": "exact",
+          "upper": 4.2915334006468295e-05,
+          "upper_exact": "36/838861"
+        }
+      }
+    },
+    "first_difference": 1234,
+    "label": 2,
+    "lower": 2.5153160095214844e-05,
+    "lower_exact": "211/8388608",
+    "point": [
+      0.5999748706817627,
+      0.949999988079071,
+      0.0
+    ],
+    "status": "exact",
+    "upper": 2.5153160095214844e-05,
+    "upper_exact": "211/8388608"
+  },
+  "verdict": {
+    "axes": {
+      "min_p": {
+        "lower": {
+          "first_difference": null,
+          "label": null,
+          "lower": null,
+          "lower_exact": null,
+          "point": null,
+          "status": "unchanged",
+          "upper": null,
+          "upper_exact": null
+        },
+        "upper": {
+          "first_difference": null,
+          "label": null,
+          "lower": 0.19033506229020564,
+          "lower_exact": "2554634/13421773",
+          "point": null,
+          "status": "bounded",
+          "upper": null,
+          "upper_exact": null
+        }
+      },
+      "temperature": {
+        "lower": {
+          "first_difference": null,
+          "label": null,
+          "lower": 0.001022636890411377,
+          "lower_exact": "17157/16777216",
+          "point": null,
+          "status": "bounded",
+          "upper": null,
+          "upper_exact": null
+        },
+        "upper": {
+          "first_difference": null,
+          "label": null,
+          "lower": 0.0004703998565673828,
+          "lower_exact": "1973/4194304",
+          "point": null,
+          "status": "bounded",
+          "upper": null,
+          "upper_exact": null
+        }
+      },
+      "top_p": {
+        "lower": {
+          "first_difference": null,
+          "label": null,
+          "lower": 0.0007182357983026986,
+          "lower_exact": "1205/1677722",
+          "point": null,
+          "status": "bounded",
+          "upper": null,
+          "upper_exact": null
+        },
+        "upper": {
+          "first_difference": null,
+          "label": null,
+          "lower": 0.002611874911338112,
+          "lower_exact": "2191/838861",
+          "point": null,
+          "status": "bounded",
+          "upper": null,
+          "upper_exact": null
+        }
+      }
+    },
+    "first_difference": 346,
+    "label": 9,
+    "lower": 0.00044983625411987305,
+    "lower_exact": "7547/16777216",
+    "point": [
+      0.599550187587738,
+      0.9500042796134949,
+      0.0
+    ],
+    "status": "exact",
+    "upper": 0.00044983625411987305,
+    "upper_exact": "7547/16777216"
+  }
+}

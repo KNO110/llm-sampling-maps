@@ -24,5 +24,25 @@
     "server_grid_s": 34.267334260977805,
     "median_numeric_share": 0.005208740255993887,
     "bounded_grades": 6
+  },
+  "live": {
+    "settings_known": "127667660908802450",
+    "elapsed": 354.7453474729846,
+    "heads": 29060,
+    "grades": 9,
+    "replayed": 7734.0,
+    "evaluation_s": 84.61860467592487,
+    "containers_s": 4.922715799999423,
+    "distance": "7547/16777216"
+  },
+  "live_repeat": {
+    "settings_known": "127667660908802450",
+    "elapsed": 286.7842796279874,
+    "heads": 29060,
+    "grades": 9,
+    "replayed": 7734.0,
+    "evaluation_s": 17.94742309403955,
+    "containers_s": 4.696993499994278,
+    "distance": "7547/16777216"
   }
 }
