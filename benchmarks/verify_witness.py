@@ -181,16 +181,22 @@ def certificate():
     flips = sum(a != b for a, b in itertools.pairwise(strip))
     require(flips == 53 and strip.count("F") == 78, "different temperature strip")
     trace = ROOT / "strip.json"
+    require(trace.is_file(), "native strip record missing")
     if trace.exists():
         control = json.loads(trace.read_text())
         require(
             control["temperature_bits"] == q[0]
             and control["top_p_bits"] == q[1]
             and control["sequence"] == "".join(strip)
+            and control["changes"] == flips
+            and control["first"] + 1 == control["shared_heads"] == 1401
+            and control["subtract_first_changes"] == control["binary64_changes"] == 1
+            and control["retained"] == 7
             and control["tokens"] == total_tokens,
             "native replay differs from saved boxes",
         )
     controls = ROOT / "witness-controls.jsonl"
+    require(controls.is_file(), "native witness rollouts missing")
     if controls.exists():
         checks = [json.loads(s) for s in controls.read_text().splitlines()]
         require(

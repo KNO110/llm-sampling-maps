@@ -26,6 +26,10 @@ On 80 development maps the initial global priority search visited 15,280 prefixe
 
 The checker-specific optimization in the follow-up requires a proof that a prefix cannot change its grade. It will save little work if the grade depends on the final token or if almost every prefix remains valid. It cannot safely skip arbitrary program execution or semantic grading.
 
+## Algebraically equivalent softmax formulas can change the map
+
+On a measured programming case the native selected rank changed 53 times across 256 adjacent temperatures at one shared score head. Reordering subtraction and division, or switching the diagnostic computation to binary64, produced just one transition on that head. The [full case and controls](interaction.md) show why moving temperature scaling after maximum subtraction is incompatible with the strict profile.
+
 ## Coverage can be low for long sequences
 
 The full range at a 2,048-prefix cap covered only about 1.20% of binary32 settings at 64 tokens for the catalog prompt and 0.28% for the multilingual prompt. With the same budget at 2,048 tokens the covered fractions were approximately 1.31 × 10⁻¹¹ and 3.64 × 10⁻⁹. Counting bit patterns gives a different result from measuring geometric width. Neither number is an estimate of answer quality. [Scaling rows](data/scaling.jsonl)
