@@ -45,12 +45,17 @@ def checksum(i, parent, token, depth, areas, answer):
     return h.digest()
 
 
+def head_checksum(i, data):
+    return hashlib.sha256(struct.pack("<Q", i) + data).digest()
+
+
 class CheckpointStore:
     """One writer holds an immediate SQLite transaction between commits."""
 
     def __init__(self, path, manifest, resume):
         self.path = Path(path)
         self.manifest = manifest
+        self.heads = {} if manifest.get("record_heads") else None
         manifest_path = self.path / "manifest.json"
         if not resume:
             self.path.mkdir(parents=True, exist_ok=False)
@@ -79,6 +84,11 @@ class CheckpointStore:
                 self.conn.execute(
                     "CREATE TABLE state (id INTEGER PRIMARY KEY,data BLOB,digest TEXT)"
                 )
+                if self.heads is not None:
+                    self.conn.execute(
+                        "CREATE TABLE heads (id INTEGER PRIMARY KEY, payload BLOB NOT NULL, digest BLOB NOT NULL)"
+                    )
+                    self.conn.execute("CREATE UNIQUE INDEX edges ON nodes(parent,token)")
             self.saved = time.monotonic()
             self.last_nodes = 0
         except BaseException:
@@ -118,10 +128,17 @@ class CheckpointStore:
             "INSERT OR REPLACE INTO nodes VALUES(?,?,?,?,?,?,?)",
             (n.record() for n in changed.values()),
         )
+        if self.heads:
+            self.conn.executemany(
+                "INSERT INTO heads VALUES(?,?,?)",
+                ((i, payload, head_checksum(i, payload)) for i, payload in self.heads.items()),
+            )
         self.conn.execute("INSERT OR REPLACE INTO state VALUES(1,?,?)", (data, sha(data)))
         self.conn.execute("COMMIT")
         self.conn.execute("BEGIN IMMEDIATE")
         changed.clear()
+        if self.heads is not None:
+            self.heads.clear()
         self.saved = time.monotonic()
         self.last_nodes = stats["nodes"]
 
@@ -166,6 +183,18 @@ class CheckpointStore:
                 )
             )
         stats = record["stats"]
+        if self.manifest.get("record_heads"):
+            total = 0
+            width = self.manifest["task"]["top_k"] * 8
+            for i, payload, digest in self.conn.execute(
+                "SELECT h.id,h.payload,h.digest FROM heads h JOIN nodes n USING(id) "
+                "WHERE length(n.regions)=0"
+            ):
+                require(
+                    len(payload) == width and head_checksum(i, payload) == digest, "damaged head"
+                )
+                total += 1
+            require(total == stats["nodes"], "missing recorded head")
         require(
             record["last_id"] + 1 == len(parents) and len(active) + stats["nodes"] == len(parents),
             "inconsistent prefix counts",

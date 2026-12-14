@@ -92,6 +92,7 @@ class Synthetic(ModelBackend):
     """Small deterministic logits for reproducible examples, never a quality benchmark."""
 
     rng = "libstdc++"
+    length_invariant = True
     batch_capacity = 64
     batch_invariant = True
     vocab = ("Paris", "Lyon", "Rome", "Berlin", "Madrid", "Lisbon", "Vienna", "Athens")

@@ -10,6 +10,7 @@ import sys
 import tempfile
 import time
 import webbrowser
+from contextlib import nullcontext
 from pathlib import Path
 
 if sys.version_info >= (3, 11):
@@ -25,6 +26,7 @@ from .domain import NAMES, Domain
 from .grading import Checker
 from .llama import LlamaCpp
 from .map import SamplingMap
+from .replay import ReusedHeads, replay
 from .snapshot import checkpoint_map
 from .storage import MapReader, require
 from .thinking import FinalChecker
@@ -98,6 +100,10 @@ def run(cfg, goal, overrides, resume=None, model=None):
             checker = FinalChecker(checker, thinking, opts["prompt"].endswith("<think>\n"))
     limits = dict(cfg.get("limits", {}))
     limits.update(overrides)
+    reuse = limits.pop("reuse", None)
+    require(not reuse or mode == "strict", "reuse requires strict execution")
+    if reuse:
+        backend = ReusedHeads(backend, reuse)
     builder = MapBuilder(
         backend,
         domain,
@@ -117,10 +123,11 @@ def run(cfg, goal, overrides, resume=None, model=None):
     for s in (signal.SIGINT, signal.SIGTERM):
         old[s] = signal.signal(s, builder.request_stop)
     try:
-        if resume:
-            builder.resume(checkpoint, **limits)
-        else:
-            getattr(builder, goal)(**opts, checkpoint=checkpoint, config=cfg, **limits)
+        with backend if reuse else nullcontext():
+            if resume:
+                builder.resume(checkpoint, **limits)
+            else:
+                getattr(builder, goal)(**opts, checkpoint=checkpoint, config=cfg, **limits)
         m = builder.last_map
         report = builder.last_report or m.summary()
         if path := output.get("map"):
@@ -195,6 +202,10 @@ def dispatch(a):
         }
         if getattr(a, "compact", False):
             overrides["compact"] = True
+        if getattr(a, "record_heads", False):
+            overrides["record_heads"] = True
+        if a.reuse:
+            overrides["reuse"] = a.reuse
         if op == "resume":
             if a.resume_order:
                 overrides["resume_order"] = a.resume_order
@@ -235,6 +246,20 @@ def dispatch(a):
         return MapReader(a.path).meta
     if op == "status":
         return progress(a.path)
+    if op == "replay":
+        domain = None
+        if a.domain:
+            config = config_file(a.domain)
+            require("domain" in config, "expected [domain] in replay configuration")
+            domain = domain_from(config["domain"])
+        require(
+            a.output.resolve()
+            not in {(a.path / p).resolve() for p in ("manifest.json", "tree.sqlite3")},
+            "choose a separate replay map",
+        )
+        result = replay(a.path, domain, anchor=a.anchor, max_regions=a.max_regions)
+        result.save(a.output)
+        return {"map": str(a.output), **result.summary()}
     if op == "snapshot":
         result = checkpoint_map(a.path, limit=a.limit, model=a.model, partial=a.partial)
         result.save(a.output)
@@ -288,6 +313,7 @@ def parser():
         "status",
         "window",
         "snapshot",
+        "replay",
         "inspect",
         "verify",
         "query",
@@ -303,6 +329,7 @@ def parser():
         if op != "calibrate":
             a.add_argument("path", type=Path)
         if op in ("build", "search", "stability", "resume"):
+            a.add_argument("--reuse", type=Path, help="reuse strict heads from another checkpoint")
             a.add_argument("--max-nodes", type=int)
             a.add_argument("--max-seconds", type=float)
             a.add_argument("--max-regions", type=int)
@@ -317,6 +344,15 @@ def parser():
             a.add_argument("--limits", type=int, nargs="+")
         if op == "stability":
             a.add_argument("--compact", action="store_true")
+        if op in ("build", "stability", "search"):
+            a.add_argument("--record-heads", action="store_true")
+        if op == "replay":
+            a.add_argument(
+                "--domain", type=Path, help="read only the [domain] section of a TOML file"
+            )
+            a.add_argument("--anchor", type=float, nargs=3)
+            a.add_argument("--max-regions", type=int, default=2000000)
+            a.add_argument("--output", type=Path, required=True)
         if op == "resume":
             a.add_argument(
                 "--resume-order", choices=["dfs", "volume", "prefix_order", "progressive"]

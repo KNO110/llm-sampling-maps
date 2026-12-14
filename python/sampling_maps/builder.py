@@ -160,11 +160,19 @@ class MapBuilder:
         resume=False,
         config=None,
         record_head=None,
+        record_heads=None,
         progress=None,
         compact=False,
         resume_order=None,
     ):
         require(isinstance(prompt, str), "prompt must be a string")
+        if record_heads is None and resume:
+            record_heads = CheckpointStore.read_manifest(checkpoint).get("record_heads", False)
+        require(record_heads is None or type(record_heads) is bool, "record_heads must be boolean")
+        require(
+            not record_heads or checkpoint and self.mode == "strict",
+            "record_heads requires a strict checkpoint",
+        )
         require(type(top_k) is int and 1 <= top_k <= 128, "top-k outside [1,128]")
         require(type(max_tokens) is int and 1 <= max_tokens <= 1000000, "invalid generation limit")
         require(type(seed) is int and 0 <= seed < 0xFFFFFFFF, "invalid seed")
@@ -259,6 +267,8 @@ class MapBuilder:
             "task": task,
             "config": config,
         }
+        if record_heads:
+            manifest["record_heads"] = True
         if compact:
             from .certificate import certify
 
@@ -453,6 +463,7 @@ class MapBuilder:
                         heads = self.model.batch([node.prefix for node in todo])
                     previous_node = todo[0].id if len(todo) == 1 else None
                 except MissingPrefix:
+                    previous_node = None
                     if len(todo) != 1:
                         raise
                     stats["missing"] += 1
@@ -517,6 +528,8 @@ class MapBuilder:
                     scheduler.pending.pop(n.id)
                     if store:
                         changed[n.id] = n.retired()
+                        if store.heads is not None:
+                            store.heads[n.id] = h.pack()
                     for child in children:
                         if child.answer is None:
                             scheduler.add(child)

@@ -9,6 +9,7 @@ from .domain import Domain
 from .grading import Checker
 from .llama import LlamaCpp
 from .map import SamplingMap
+from .replay import ReusedHeads, replay
 from .snapshot import checkpoint_map
 from .storage import MapReader
 from .thinking import FinalChecker, completion
@@ -25,9 +26,11 @@ __all__ = [
     "ModelBackend",
     "PrefixCache",
     "Recorded",
+    "ReusedHeads",
     "SamplingMap",
     "Synthetic",
     "Transformers",
     "checkpoint_map",
     "completion",
+    "replay",
 ]

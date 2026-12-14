@@ -36,6 +36,14 @@ def volume(box: Sequence[int]) -> int:
     return (box[1] - box[0]) * (box[3] - box[2]) * (box[5] - box[4])
 
 
+def merge_boxes(boxes):
+    # The original calibration binary predates the optional geometry merger.
+    # Keep its exact disjoint decomposition when replaying with that binary.
+    if not hasattr(_core, "merge_boxes"):
+        return boxes
+    return _core.merge_boxes(boxes)
+
+
 def contains(box: Sequence[int], q: Point) -> bool:
     return all(box[2 * i] <= x < box[2 * i + 1] for i, x in enumerate(q))
 

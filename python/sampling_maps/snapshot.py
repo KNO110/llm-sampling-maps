@@ -8,7 +8,7 @@ from pathlib import Path
 from . import _core
 from .backends import Synthetic
 from .checkpoint import CheckpointStore
-from .domain import Domain
+from .domain import Domain, merge_boxes
 from .llama import digest
 from .map import SamplingMap
 from .storage import canonical, require, sha
@@ -98,7 +98,7 @@ def checkpoint_map(checkpoint, *, limit=None, model=None, partial=False):
     regions = []
     for (ids, reason), areas in grouped.items():
         answers.append({"ids": list(ids), "text": decode(ids), "stop": reason, "verdict": None})
-        regions.extend((*b, len(answers)) for b in _core.merge_boxes(areas))
+        regions.extend((*b, len(answers)) for b in merge_boxes(areas))
     meta = {
         **identity,
         "max_tokens": limit,

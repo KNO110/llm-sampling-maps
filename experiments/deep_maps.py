@@ -149,6 +149,7 @@ def trial(
         "max_regions": 3000000,
         "max_ram_gib": 48,
         "record_head": audit,
+        "record_heads": None if resume else True,
         "progress": progress,
     }
     if resume:
@@ -212,6 +213,9 @@ def trial(
         backend=stats["last_backend"],
         peak_rss=stats["peak_rss"],
         regions=len(m.regions),
+        recorded_heads=bool(
+            json.loads((checkpoint / "manifest.json").read_text()).get("record_heads")
+        ),
         window=window,
         checked_heads=check_count,
         extra_checks=checks,

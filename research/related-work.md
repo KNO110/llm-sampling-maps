@@ -19,6 +19,8 @@ A complete map assigns the terminal token sequence under one specified sampling 
 
 Additional implementation controls include [Affine](https://github.com/AffineFoundation/affine/blob/58ba246da35d852c2761fad5c1215bab47cf240b/subnet/forced_sampling.py), [LLM Sampling Lab](https://github.com/Buljic/llm-sampling-lab/blob/35a5221a59ef317e61e053c865ee868da09881cd/sampling_lab.py#L77-L90) and the [pinned sampler](https://github.com/ggml-org/llama.cpp/blob/88405c1afe4557e6e90e078650d94d61a3a568aa/src/llama-sampler.cpp#L1157-L1228). The native implementation defines the reference, including its non-mathematical edge cases.
 
+[Replaying score trees on a new domain](replay.md) separates cache lookup from inverse-image recovery.
+
 ## Attribution of performance
 
 Separate the following effects in any comparison.

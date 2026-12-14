@@ -90,6 +90,8 @@ def _head(h):
 class LlamaCpp(ModelBackend):
     """Use raw formatted text. Special token parsing is enabled, BOS insertion is opt-in."""
 
+    length_invariant = True
+
     def __init__(
         self,
         model,
