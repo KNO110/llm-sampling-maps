@@ -2,6 +2,8 @@
 
 Read the [study design](../research/thinking-protocol.md) and [operating guide](long-runs.md) first. Use a disposable working directory for private traces and maps. All commands presume the pinned engine build and Python package. Install the studies extra for PyArrow. Keep generated source and all model transcripts out of public repositories.
 
+The [program-checking guide](program-checks.md) covers the separate live evaluator and the independent programming study.
+
 ## Inputs
 
 The input manifests pin Nanbeige, HumanEval and [MATH-500](https://huggingface.co/datasets/HuggingFaceH4/MATH-500/tree/6e4ed1a2a79af7d8630a6b768ec859cb5af4d3be). The MATH-500 revision has no license identifier in its card metadata. Check applicable terms before reuse. No MATH-500 content is redistributed. The two original programming questions are in [thinking.py](../experiments/thinking.py).
