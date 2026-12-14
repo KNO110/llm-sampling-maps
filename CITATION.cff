@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "Please cite this software when reporting results obtained with LLM Sampling Maps."
+title: "LLM Sampling Maps"
+type: software
+authors:
+  - family-names: Kotelevskyi
+    given-names: Nikita
+    alias: Kno110
+    website: "https://github.com/KNO110"
+repository-code: "https://github.com/KNO110/llm-sampling-maps"
+license: Apache-2.0
+version: 0.1.0
