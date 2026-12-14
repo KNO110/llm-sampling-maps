@@ -1,0 +1,26 @@
+# Build against an explicit shared-library checkout, never a floating master.
+get_filename_component(LSM_SRC "${LSM_LLAMA_SOURCE}" ABSOLUTE)
+get_filename_component(LSM_BIN "${LSM_LLAMA_BUILD}" ABSOLUTE)
+execute_process(COMMAND git rev-parse HEAD WORKING_DIRECTORY "${LSM_SRC}"
+    OUTPUT_VARIABLE LSM_GIT OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+if(LSM_GIT AND LSM_LLAMA_REVISION AND NOT LSM_GIT STREQUAL LSM_LLAMA_REVISION)
+  message(FATAL_ERROR "Revision does not match the llama.cpp checkout")
+endif()
+if(NOT LSM_GIT)
+  set(LSM_GIT "${LSM_LLAMA_REVISION}")
+endif()
+if(NOT LSM_GIT MATCHES "^(88405c1afe4557e6e90e078650d94d61a3a568aa|2b4e7f64687f56f8e25d5f89fd2be50ba7f32c5a)$")
+  message(FATAL_ERROR "Use a reviewed llama.cpp revision (see docs/reproducibility.md)")
+endif()
+pybind11_add_module(_llama NO_EXTRAS src/backends/llama.cpp)
+target_compile_definitions(_llama PRIVATE LLAMA_SHARED GGML_SHARED LSM_REVISION="${LSM_GIT}")
+target_include_directories(_llama PRIVATE "${LSM_SRC}/include" "${LSM_SRC}/ggml/include")
+target_link_libraries(_llama PRIVATE sampling_maps)
+foreach(lib llama ggml ggml-base)
+  find_library(LSM_${lib} NAMES ${lib} PATHS "${LSM_BIN}/bin" "${LSM_BIN}/src"
+      "${LSM_BIN}/ggml/src" "${LSM_BIN}/src/Release" "${LSM_BIN}/ggml/src/Release"
+      NO_DEFAULT_PATH NO_CACHE REQUIRED)
+  target_link_libraries(_llama PRIVATE "${LSM_${lib}}")
+endforeach()
+set_target_properties(_llama PROPERTIES INSTALL_RPATH "${LSM_BIN}/bin")
+install(TARGETS _llama LIBRARY DESTINATION sampling_maps RUNTIME DESTINATION sampling_maps)

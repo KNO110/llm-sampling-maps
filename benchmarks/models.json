@@ -1,0 +1,58 @@
+{
+  "nanbeige": {
+    "repo": "Nanbeige/Nanbeige4.3-3B-GGUF",
+    "rev": "fe50591c889c2beeb957f0bc39a9bec23783846f",
+    "license": "apache-2.0",
+    "name": "Nanbeige4.3-3B-Q4_K_M.gguf",
+    "size": 2793675360,
+    "sha": "13e6af49c47760a4f05cb438ca6d0828ff351f937e9f3fd78ae87a54b23c67d8"
+  },
+  "qwen06": {
+    "repo": "unsloth/Qwen3-0.6B-GGUF",
+    "rev": "50968a4468ef4233ed78cd7c3de230dd1d61a56b",
+    "license": "apache-2.0",
+    "name": "Qwen3-0.6B-Q4_K_M.gguf",
+    "size": 396705472,
+    "sha": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a"
+  },
+  "qwen06q8": {
+    "repo": "Qwen/Qwen3-0.6B-GGUF",
+    "rev": "23749fefcc72300e3a2ad315e1317431b06b590a",
+    "license": "apache-2.0",
+    "name": "Qwen3-0.6B-Q8_0.gguf",
+    "size": 639446688,
+    "sha": "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031"
+  },
+  "qwen17": {
+    "repo": "unsloth/Qwen3-1.7B-GGUF",
+    "rev": "d7f544eead698dbd1f15126ef60b45a1e1933222",
+    "license": "apache-2.0",
+    "name": "Qwen3-1.7B-Q4_K_M.gguf",
+    "size": 1107409472,
+    "sha": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897"
+  },
+  "smol": {
+    "repo": "bartowski/SmolLM2-360M-Instruct-GGUF",
+    "rev": "7be6f65f1db715fe5dc5a4634c0d459b4eed42ec",
+    "license": "apache-2.0",
+    "name": "SmolLM2-360M-Instruct-Q4_K_M.gguf",
+    "size": 270590880,
+    "sha": "2fa3f013dcdd7b99f9b237717fa0b12d75bbb89984cc1274be1471a465bac9c2"
+  },
+  "phi": {
+    "repo": "bartowski/Phi-3.5-mini-instruct-GGUF",
+    "rev": "6d70da17e749a471ccb62ade694486011a75cda3",
+    "license": "mit",
+    "name": "Phi-3.5-mini-instruct-Q4_K_M.gguf",
+    "size": 2393232672,
+    "sha": "e4165e3a71af97f1b4820da61079826d8752a2088e313af0c7d346796c38eff5"
+  },
+  "mistral": {
+    "repo": "bartowski/Mistral-7B-Instruct-v0.3-GGUF",
+    "rev": "61fd4167fff3ab01ee1cfe0da183fa27a944db48",
+    "license": "apache-2.0",
+    "name": "Mistral-7B-Instruct-v0.3-Q4_K_M.gguf",
+    "size": 4372812000,
+    "sha": "1270d22c0fbb3d092fb725d4d96c457b7b687a5f5a715abe1e818da303e562b6"
+  }
+}

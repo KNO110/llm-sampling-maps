@@ -1,0 +1,321 @@
+#include "sampling_maps/core.hpp"
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <ggml-backend.h>
+#include <llama.h>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <numeric>
+#include <pybind11/pybind11.h>
+#include <pybind11/stl.h>
+#include <utility>
+namespace py = pybind11;
+namespace {
+using namespace lsm;
+using Tokens = std::vector<llama_token>;
+using Head = std::pair<Tokens, std::vector<float>>;
+using Sampler = std::unique_ptr<llama_sampler, decltype(&llama_sampler_free)>;
+using Clock = std::chrono::steady_clock;
+double elapsed(Clock::time_point t) {
+    return std::chrono::duration<double>(Clock::now() - t).count();
+}
+ggml_type cache_type(const std::string& s) {
+    if (s == "f16")
+        return GGML_TYPE_F16;
+    if (s == "q8_0")
+        return GGML_TYPE_Q8_0;
+    if (s == "q4_0")
+        return GGML_TYPE_Q4_0;
+    throw std::invalid_argument("unsupported KV type");
+}
+void init(const std::string& path) {
+    static std::once_flag once;
+    std::call_once(once, [&] {
+        if (!path.empty())
+            ggml_backend_load_all_from_path(path.c_str());
+        check(ggml_backend_dev_count() > 0,
+              "no linked backends, set LSM_LLAMA_LIB to the trusted library directory");
+        llama_backend_init();
+    });
+}
+class Model {
+    std::unique_ptr<llama_model, decltype(&llama_model_free)> model{nullptr, llama_model_free};
+    std::unique_ptr<llama_context, decltype(&llama_free)> ctx{nullptr, llama_free};
+    std::unique_ptr<llama_batch_ext, decltype(&llama_batch_ext_free)> batch{nullptr,
+                                                                            llama_batch_ext_free};
+    Sampler top{nullptr, llama_sampler_free};
+    const llama_vocab* vocab = nullptr;
+    int vocab_size = 0, k = 0, capacity, window;
+    bool recurrent = false;
+    Tokens prompt;
+    std::vector<Tokens> slots;
+    std::vector<llama_token_data> candidates;
+    std::map<std::string, double> counters;
+    Head root;
+    void append(int slot, int pos, llama_token token, bool logits) {
+        check(token >= 0 && token < vocab_size && pos >= 0 && pos < window,
+              "invalid input token or position");
+        auto b = batch.get();
+        int i = llama_batch_ext_add_token(b, slot, token);
+        llama_pos p = pos;
+        check(i >= 0 && llama_batch_ext_set_pos(b, i, &p) &&
+                  llama_batch_ext_set_output_logits(b, i, logits),
+              "cannot add token to batch");
+    }
+    void forward(int tokens, bool prefill = false) {
+        auto t = Clock::now();
+        if (llama_process(ctx.get(), LLAMA_PROCESS_TYPE_DECODE, batch.get()))
+            throw std::runtime_error("llama_process failed (context or memory limit)");
+        llama_synchronize(ctx.get());
+        counters[prefill ? "prefill_s" : "decode_s"] += elapsed(t);
+        counters[prefill ? "prefill_tokens" : "decode_tokens"] += tokens;
+        counters[prefill ? "prefill_calls" : "decode_calls"]++;
+    }
+    Head choose(int i) {
+        auto t = Clock::now();
+        const float* z = llama_get_logits_ith(ctx.get(), i);
+        check(z != nullptr, "no logits available");
+        for (int j = 0; j < vocab_size; ++j)
+            candidates[j] = {j, z[j], 0};
+        llama_token_data_array a{candidates.data(), candidates.size(), -1, false};
+        llama_sampler_apply(top.get(), &a);
+        check(a.size == size_t(k) && a.sorted, "bad top-k result");
+        Head h;
+        for (int j = 0; j < k; j++) {
+            check(std::isfinite(a.data[j].logit), "nonfinite model output");
+            h.first.push_back(a.data[j].id);
+            h.second.push_back(a.data[j].logit);
+        }
+        counters["top_k_s"] += elapsed(t);
+        return h;
+    }
+    void prefill() {
+        llama_memory_clear(llama_get_memory(ctx.get()), false);
+        for (auto& h : slots)
+            h.clear();
+        int n = int(prompt.size());
+        for (int pos = 0; pos < n; pos += 64) {
+            llama_batch_ext_clear(batch.get());
+            int count = std::min(n - pos, 64);
+            for (int j = 0; j < count; j++)
+                append(0, pos + j, prompt[pos + j], j == count - 1);
+            forward(count, true);
+            if (pos + count == n)
+                root = choose(count - 1);
+        }
+    }
+    void rollback(int slot, size_t len) {
+        auto t = Clock::now();
+        auto mem = llama_get_memory(ctx.get());
+        int pos = int(prompt.size() + len);
+        if (recurrent || !llama_memory_seq_rm(mem, slot, pos, -1) ||
+            llama_memory_seq_pos_max(mem, slot) != pos - 1) {
+            check(capacity == 1, "unsupported partial KV removal");
+            prefill();
+        } else
+            slots[slot].resize(len);
+        counters["rollback_s"] += elapsed(t);
+        counters["rollbacks"]++;
+    }
+    void copy(int dst, int src, size_t len) {
+        auto mem = llama_get_memory(ctx.get());
+        auto t = Clock::now();
+        check(dst != src && len <= slots[src].size(), "invalid KV copy");
+        check(llama_memory_seq_rm(mem, dst, -1, -1), "KV eviction failed");
+        int end = int(prompt.size() + len);
+        llama_memory_seq_cp(mem, src, dst, 0, end);
+        check(llama_memory_seq_pos_max(mem, dst) == end - 1, "KV copy failed");
+        slots[dst].assign(slots[src].begin(), slots[src].begin() + len);
+        counters["copy_s"] += elapsed(t);
+        counters["copies"]++;
+    }
+    static size_t common(const Tokens& a, const Tokens& b) {
+        return size_t(std::mismatch(a.begin(), a.end(), b.begin(), b.end()).first - a.begin());
+    }
+
+  public:
+    Model(const std::string& file, int layers, int context, int threads, int parallel,
+          const std::string& kv, const std::string& libdir)
+        : capacity(parallel), window(context) {
+        NumericEnvironment::validate();
+        check(window >= 64 && window <= 1048576 && threads >= 1 && threads <= 256 &&
+                  capacity >= 1 && capacity <= 64,
+              "invalid context configuration");
+        auto type = cache_type(kv);
+        init(libdir);
+        auto mp = llama_model_default_params();
+        mp.n_gpu_layers = layers;
+        model.reset(llama_model_load_from_file(file.c_str(), mp));
+        check(bool(model), "model load failed");
+        vocab = llama_model_get_vocab(model.get());
+        vocab_size = llama_vocab_n_tokens(vocab);
+        check(vocab_size > 0, "empty vocab");
+        int n_suppress = 0;
+        llama_vocab_get_suppress_tokens(vocab, &n_suppress);
+        check(!n_suppress, "suppressed tokens require an explicit sampler profile");
+        recurrent = llama_model_is_recurrent(model.get()) || llama_model_is_hybrid(model.get());
+        check(!recurrent || capacity == 1,
+              "recurrent and hybrid models require single-sequence mode");
+        auto cp = llama_context_default_params();
+        int sequences = capacity == 1 ? 1 : capacity + 1;
+        slots.resize(sequences);
+        cp.n_ctx = U(window) * sequences;
+        cp.n_seq_max = sequences;
+        cp.n_batch = cp.n_ubatch = 64;
+        cp.n_threads = cp.n_threads_batch = threads;
+        cp.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED;
+        cp.type_k = cp.type_v = type;
+        if (capacity > 1)
+            cp.kv_unified = true;
+        if (llama_model_n_swa(model.get()) > 0)
+            cp.swa_full = true;
+        ctx.reset(llama_init_from_model(model.get(), cp));
+        check(bool(ctx), "context creation failed");
+        check(llama_n_ctx_seq(ctx.get()) >= U(window), "context smaller than requested");
+        batch.reset(llama_batch_ext_init(ctx.get()));
+        check(bool(batch), "batch creation failed");
+        candidates.resize(vocab_size);
+    }
+    Tokens prepare(const std::string& text, int width, int limit, bool add_special) {
+        check(width >= 1 && width <= int(max_k) && width <= vocab_size, "invalid top-k");
+        check(text.size() <= INT32_MAX && limit > 0 && limit < window,
+              "invalid prompt or generation budget");
+        k = width;
+        top.reset(llama_sampler_init_top_k(k));
+        int n =
+            -llama_tokenize(vocab, text.data(), int(text.size()), nullptr, 0, add_special, true);
+        check(n > 0 && n <= window - limit, "empty input or context exceeded");
+        prompt.resize(n);
+        check(llama_tokenize(vocab, text.data(), int(text.size()), prompt.data(), n, add_special,
+                             true) == n,
+              "tokenization failed");
+        counters.clear();
+        prefill();
+        return prompt;
+    }
+    std::vector<Head> heads(const std::vector<Tokens>& histories) {
+        check(!prompt.empty() && !histories.empty() && histories.size() <= size_t(capacity),
+              "invalid batch");
+        if (histories.size() == 1 && histories[0].empty())
+            return {root};
+        std::vector<int> assigned;
+        std::vector<bool> used(slots.size(), false);
+        for (const auto& ids : histories) {
+            check(!ids.empty() && ids.size() + prompt.size() < size_t(window),
+                  "prefix length outside context");
+            int slot = 0;
+            if (capacity > 1) {
+                // Sequence zero retains only the original prompt. Share the best
+                // surviving prefix and replay any suffix lost to eviction.
+                int best = 0;
+                size_t len = 0;
+                for (size_t j = 1; j < slots.size(); j++) {
+                    size_t l = std::min(common(slots[j], ids), ids.size() - 1);
+                    if (l > len) {
+                        len = l;
+                        best = int(j);
+                    }
+                }
+                if (best && !used[best]) {
+                    slot = best;
+                    if (slots[slot].size() > len)
+                        rollback(slot, len);
+                } else {
+                    for (int j = 1; j <= capacity; j++)
+                        if (!used[j] && (!slot || slots[j].size() < slots[slot].size()))
+                            slot = j;
+                    check(slot > 0, "no available KV slots");
+                    copy(slot, best, len);
+                }
+            } else {
+                auto len = std::min(common(slots[0], ids), ids.size() - 1);
+                if (len < slots[0].size())
+                    rollback(0, len);
+            }
+            used[slot] = true;
+            assigned.push_back(slot);
+            auto& current = slots[slot];
+            while (current.size() + 1 < ids.size()) {
+                llama_batch_ext_clear(batch.get());
+                auto token = ids[current.size()];
+                append(slot, int(prompt.size() + current.size()), token, true);
+                forward(1);
+                current.push_back(token);
+                counters["replayed_tokens"]++;
+            }
+        }
+        llama_batch_ext_clear(batch.get());
+        for (size_t i = 0; i < histories.size(); ++i) {
+            auto& ids = histories[i];
+            int slot = assigned[i];
+            append(slot, int(prompt.size() + ids.size() - 1), ids.back(), true);
+        }
+        forward(int(histories.size()));
+        std::vector<Head> result;
+        for (size_t i = 0; i < histories.size(); ++i) {
+            slots[assigned[i]] = histories[i];
+            result.push_back(choose(int(i)));
+        }
+        return result;
+    }
+    bool eog(llama_token id) const { return llama_vocab_is_eog(vocab, id); }
+    py::bytes decode(const Tokens& ids) const {
+        std::string result;
+        std::vector<char> buf(256);
+        for (int id : ids) {
+            check(id >= 0 && id < vocab_size, "bad token id");
+            if (eog(id))
+                break;
+            int n = llama_token_to_piece(vocab, id, buf.data(), int(buf.size()), 0, false);
+            if (n < 0) {
+                buf.resize(size_t(-n));
+                n = llama_token_to_piece(vocab, id, buf.data(), int(buf.size()), 0, false);
+            }
+            check(n >= 0, "cannot decode token");
+            result.append(buf.data(), size_t(n));
+        }
+        return py::bytes(result);
+    }
+    std::pair<Tokens, std::vector<Head>> direct(U seed, int limit, float t, float p, float m) {
+        check(seed != UINT32_MAX && limit >= 1 && limit <= window - int(prompt.size()) &&
+                  t >= .5f && t <= 1.5f && p > 0 && p <= 1 && m >= 0 && m <= 1,
+              "invalid native sampler arguments");
+        Tokens ids;
+        std::vector<Head> trace;
+        Sampler nucleus(llama_sampler_init_top_p(p, 1), llama_sampler_free);
+        Sampler minimum(llama_sampler_init_min_p(m, 1), llama_sampler_free);
+        Sampler temperature(llama_sampler_init_temp(t), llama_sampler_free);
+        Sampler dist(llama_sampler_init_dist(seed), llama_sampler_free);
+        for (int j = 0; j < limit; ++j) {
+            trace.push_back(heads({ids}).front());
+            auto& h = trace.back();
+            std::vector<llama_token_data> a;
+            for (int i = 0; i < k; ++i)
+                a.push_back({h.first[i], h.second[i], 0});
+            llama_token_data_array data{a.data(), a.size(), -1, true};
+            for (auto s : {nucleus.get(), minimum.get(), temperature.get(), dist.get()})
+                llama_sampler_apply(s, &data);
+            check(data.selected >= 0 && size_t(data.selected) < data.size, "native sampler failed");
+            ids.push_back(data.data[data.selected].id);
+            if (eog(ids.back()))
+                break;
+        }
+        return {ids, trace};
+    }
+    auto stats() const { return counters; }
+};
+} // namespace
+PYBIND11_MODULE(_llama, m) {
+    m.attr("revision") = LSM_REVISION;
+    py::class_<Model>(m, "Model")
+        .def(py::init<const std::string&, int, int, int, int, const std::string&,
+                      const std::string&>())
+        .def("prepare", &Model::prepare)
+        .def("heads", &Model::heads)
+        .def("direct", &Model::direct)
+        .def("stats", &Model::stats)
+        .def("eog", &Model::eog)
+        .def("decode", &Model::decode);
+}
