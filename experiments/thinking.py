@@ -109,9 +109,10 @@ def main():
     p.add_argument("models", type=Path)
     p.add_argument("data", type=Path)
     p.add_argument("out", type=Path)
-    p.add_argument("--aliases", nargs="+", default=["nanbeige", "qwen17"])
+    p.add_argument("--aliases", nargs="+", default=["nanbeige"])
     p.add_argument("--tasks", nargs="+", default=TASKS)
     p.add_argument("--limit", type=int, default=LIMIT)
+    p.add_argument("--context", type=int, default=CONTEXT)
     p.add_argument("--seed", type=int, default=SEED)
     p.add_argument("--no-thinking", action="store_true")
     args = p.parse_args()
@@ -120,7 +121,7 @@ def main():
         for name in args.aliases:
             path = args.models / (name + ".gguf")
             fmt, digest = template(path)
-            engine = LlamaCpp(path, context=CONTEXT)
+            engine = LlamaCpp(path, context=args.context)
             (args.out / (name + "-profile.json")).write_text(json.dumps(engine.id, indent=2))
             engine.reference("One, two,", 35183, 20, 8, CENTER)
             for task in args.tasks:

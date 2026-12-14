@@ -2,8 +2,10 @@
 
 import argparse
 import hashlib
+import http.client
 import json
 import tempfile
+import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -19,7 +21,47 @@ def digest(path):
     return h.hexdigest()
 
 
-def fetch(kind, keys, output):
+def fetch_ranges(url, path, size, chunk):
+    """Resume a verified-revision download at an exact byte offset."""
+    tmp = path.with_suffix(path.suffix + ".part")
+    offset = tmp.stat().st_size if tmp.exists() else 0
+    if offset > size:
+        raise ValueError(f"{tmp.name} exceeds the expected length")
+    with tmp.open("ab") as f:
+        while offset < size:
+            end = min(size, offset + chunk)
+            for attempt in range(4):
+                try:
+                    request = urllib.request.Request(
+                        url + "?download=true",
+                        headers={
+                            "Range": f"bytes={offset}-{end - 1}",
+                            "Accept-Encoding": "identity",
+                        },
+                    )
+                    with urllib.request.urlopen(request, timeout=60) as response:
+                        if (
+                            response.status != 206
+                            or response.headers.get("Content-Range")
+                            != f"bytes {offset}-{end - 1}/{size}"
+                        ):
+                            raise ValueError("the server did not honor the byte range")
+                        data = response.read(end - offset + 1)
+                        if len(data) != end - offset:
+                            raise OSError("incomplete range")
+                    break
+                except (OSError, http.client.HTTPException):
+                    if attempt == 3:
+                        raise
+                    time.sleep(2**attempt)
+            f.write(data)
+            f.flush()
+            offset = end
+            print(f"{path.name} {offset}/{size}", flush=True)
+    return tmp
+
+
+def fetch(kind, keys, output, range_mib=0):
     table = json.loads((ROOT / (kind + ".json")).read_text())
     output.mkdir(exist_ok=True, parents=True)
     for key in keys:
@@ -36,6 +78,16 @@ def fetch(kind, keys, output):
             print("verified", path)
             continue
         url = f"https://huggingface.co/{prefix}{v['repo']}/resolve/{revision}/{urllib.parse.quote(filename)}"
+        if range_mib and is_model:
+            if not 1 <= range_mib <= 128:
+                raise ValueError("range size must be 1..128 MiB")
+            tmp = fetch_ranges(url, path, v["size"], range_mib << 20)
+            if digest(tmp) != expected:
+                raise ValueError(f"{tmp.name} does not match the manifest")
+            if path.exists():
+                raise FileExistsError(path)
+            tmp.rename(path)
+            continue
         with tempfile.NamedTemporaryFile(dir=output, delete=False) as f:
             tmp = Path(f.name)
             try:
@@ -60,5 +112,11 @@ if __name__ == "__main__":
     p.add_argument("kind", choices=["models", "datasets"])
     p.add_argument("keys", nargs="+")
     p.add_argument("--out", type=Path)
+    p.add_argument(
+        "--range-mib",
+        type=int,
+        default=0,
+        help="resume large model downloads in verified byte ranges",
+    )
     args = p.parse_args()
-    fetch(args.kind, args.keys, args.out or Path(args.kind))
+    fetch(args.kind, args.keys, args.out or Path(args.kind), args.range_mib)

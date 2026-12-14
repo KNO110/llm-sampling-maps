@@ -90,7 +90,6 @@ def plan(models, out):
                 "nanbeigeq8",
                 "nanbeigebf16",
                 "qwen06q8",
-                "qwen17",
                 "--tasks",
                 "0",
                 "1",

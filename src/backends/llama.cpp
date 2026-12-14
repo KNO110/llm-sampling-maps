@@ -40,6 +40,39 @@ void init(const std::string& path) {
         llama_backend_init();
     });
 }
+static py::bytes decode_tokens(const llama_vocab* vocab, const Tokens& ids) {
+    std::string result;
+    std::vector<char> buf(256);
+    for (int id : ids) {
+        check(id >= 0 && id < llama_vocab_n_tokens(vocab), "bad token id");
+        if (llama_vocab_is_eog(vocab, id))
+            break;
+        int n = llama_token_to_piece(vocab, id, buf.data(), int(buf.size()), 0, false);
+        if (n < 0) {
+            buf.resize(size_t(-n));
+            n = llama_token_to_piece(vocab, id, buf.data(), int(buf.size()), 0, false);
+        }
+        check(n >= 0, "cannot decode token");
+        result.append(buf.data(), size_t(n));
+    }
+    return py::bytes(result);
+}
+class Vocabulary {
+    std::unique_ptr<llama_model, decltype(&llama_model_free)> model{nullptr, llama_model_free};
+
+  public:
+    Vocabulary(const std::string& path, const std::string& libdir) {
+        init(libdir);
+        auto params = llama_model_default_params();
+        params.vocab_only = true;
+        params.n_gpu_layers = 0;
+        model.reset(llama_model_load_from_file(path.c_str(), params));
+        check(bool(model), "tokenizer load failed");
+    }
+    py::bytes decode(const Tokens& ids) const {
+        return decode_tokens(llama_model_get_vocab(model.get()), ids);
+    }
+};
 class Model {
     std::unique_ptr<llama_model, decltype(&llama_model_free)> model{nullptr, llama_model_free};
     Sampler chain{nullptr, llama_sampler_free};
@@ -337,23 +370,7 @@ class Model {
         return text;
     }
     bool eog(llama_token id) const { return llama_vocab_is_eog(vocab, id); }
-    py::bytes decode(const Tokens& ids) const {
-        std::string result;
-        std::vector<char> buf(256);
-        for (int id : ids) {
-            check(id >= 0 && id < vocab_size, "bad token id");
-            if (eog(id))
-                break;
-            int n = llama_token_to_piece(vocab, id, buf.data(), int(buf.size()), 0, false);
-            if (n < 0) {
-                buf.resize(size_t(-n));
-                n = llama_token_to_piece(vocab, id, buf.data(), int(buf.size()), 0, false);
-            }
-            check(n >= 0, "cannot decode token");
-            result.append(buf.data(), size_t(n));
-        }
-        return py::bytes(result);
-    }
+    py::bytes decode(const Tokens& ids) const { return decode_tokens(vocab, ids); }
     std::pair<Tokens, std::vector<Head>> direct(U seed, int limit, float t, float p, float m) {
         check(seed != UINT32_MAX && limit >= 1 && limit <= window - int(prompt.size()) &&
                   t >= .5f && t <= 1.5f && p > 0 && p <= 1 && m >= 0 && m <= 1,
@@ -385,6 +402,9 @@ class Model {
 } // namespace
 PYBIND11_MODULE(_llama, m) {
     m.attr("revision") = LSM_REVISION;
+    py::class_<Vocabulary>(m, "Vocabulary")
+        .def(py::init<const std::string&, const std::string&>())
+        .def("decode", &Vocabulary::decode);
     py::class_<Model>(m, "Model")
         .def(py::init<const std::string&, int, int, int, int, const std::string&,
                       const std::string&, bool>())

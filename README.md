@@ -31,6 +31,9 @@ lsm export out/demo.lsmap
 | `lsm stability` | Nearest token change, its position and six directional bounds using one trajectory |
 | `lsm search` | Nearest pass/fail change for a deterministic checker |
 | `lsm resume` | Continue from a private SQLite checkpoint |
+| `lsm status` | Read the last committed coverage while inference continues |
+| `lsm snapshot` | Export a partial full-length map or a complete shorter map without inference |
+| `lsm window` | Extract a guaranteed complete region from a partially known map |
 
 ~~~python
 from sampling_maps import SamplingMap
@@ -42,6 +45,8 @@ print(m.lookup(*change["point"])["text"])     # 126
 ~~~
 
 See the [build instructions](docs/quickstart.md) for llama.cpp, local weights and the optional Transformers provider. Weights and inference libraries are separate dependencies.
+
+For **long generations and thinking**, use a [template-aware configuration](examples/thinking.toml) and the [long-run guide](docs/long-runs.md). The viewer distinguishes changes to raw tokens, completed final text and task verdict. For work in progress, an [exact box optimizer](research/progressive.md) can maximize the already resolved volume around a reference setting. See [measurements on long tasks](research/thinking-results.md).
 
 ## Research and development
 

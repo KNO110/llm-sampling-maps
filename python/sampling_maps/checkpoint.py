@@ -89,6 +89,21 @@ class CheckpointStore:
     def read_manifest(path):
         return json.loads((Path(path) / "manifest.json").read_text(encoding="utf8"))
 
+    @classmethod
+    def snapshot(cls, path):
+        """Read a consistent committed view without taking the writer lock."""
+        reader = cls.__new__(cls)
+        reader.manifest = cls.read_manifest(path)
+        uri = (Path(path) / "tree.sqlite3").resolve().as_uri() + "?mode=ro"
+        reader.conn = sqlite3.connect(uri, uri=True, isolation_level=None)
+        try:
+            reader.conn.execute("PRAGMA trusted_schema=OFF")
+            reader.conn.execute("BEGIN")
+            nodes, stats, _ = reader.load()
+            return reader.manifest, nodes, stats
+        finally:
+            reader.close()
+
     def close(self):
         self.conn.close()
 
@@ -157,3 +172,60 @@ class CheckpointStore:
         )
         self.last_nodes = stats["nodes"]
         return active, stats, record["last_id"]
+
+
+def progress(path):
+    """Read the latest committed frontier without materializing parent chains."""
+    from .domain import Domain, volume
+
+    meta = CheckpointStore.read_manifest(path)
+    domain = Domain.parse(meta["domain"])
+    limit = meta["task"]["max_tokens"]
+    uri = (Path(path) / "tree.sqlite3").resolve().as_uri() + "?mode=ro"
+    conn = sqlite3.connect(uri, uri=True, isolation_level=None)
+    try:
+        conn.execute("PRAGMA trusted_schema=OFF")
+        conn.execute("BEGIN")
+        state = conn.execute("SELECT data,digest FROM state WHERE id=1").fetchone()
+        require(state and sha(state[0]) == state[1], "damaged checkpoint state")
+        data = parse(state[0])
+        require(data["manifest"] == sha(canonical(meta)), "damaged manifest")
+        nodes = data["stats"]["nodes"]
+        unknown = finished = low = high = answers = 0
+        depth = limit
+        for i, parent, token, n, areas, a, digest in conn.execute(
+            "SELECT * FROM nodes WHERE length(regions)>0"
+        ):
+            require(checksum(i, parent, token, n, areas, a) == digest, "damaged active node")
+            count = sum(volume(b) for b in BOX.iter_unpack(areas))
+            if a:
+                finished += count
+                answers += 1
+            else:
+                depth = min(depth, n)
+                unknown += count
+                low += 1
+                # Each setting follows one path of at most limit-n remaining steps.
+                high += count * (limit - n)
+        require(
+            finished + unknown == domain.count and data["last_id"] + 1 == nodes + low + answers,
+            "inconsistent checkpoint counters",
+        )
+        return {
+            "mode": meta["identity"]["mode"],
+            "goal": meta["task"]["goal"],
+            "complete": unknown == 0,
+            "nodes": nodes,
+            "answers": answers,
+            "covered": str(finished),
+            "unknown": str(unknown),
+            "points": str(domain.count),
+            "complete_through": depth,
+            "pending": low,
+            "seconds": data["stats"]["seconds"],
+            "remaining_prefix_upper_bound": str(high),
+            "remaining_distinct_prefixes_at_least": low,
+            "elapsed_depth": max(map(int, data["stats"]["depths"]), default=-1) + 1,
+        }
+    finally:
+        conn.close()

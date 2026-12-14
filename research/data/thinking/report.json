@@ -1,0 +1,84 @@
+{
+  "maps": {
+    "longgrid": {
+      "active": 55,
+      "answers": 56,
+      "cases": 3,
+      "changed_verdict": 0,
+      "checked_heads": 122,
+      "complete": 3,
+      "coverage_points": {
+        "fail": "8",
+        "pass": "71",
+        "ungraded": "2"
+      },
+      "distinct_finals": 55,
+      "distinct_programs": 55,
+      "elapsed_s": 2454.439663096011,
+      "extra_checks": 0,
+      "finished": 55,
+      "longest": 16384,
+      "nodes": 325669,
+      "regions": 56,
+      "verdicts": {
+        "fail": 6,
+        "pass": 49,
+        "ungraded": 1
+      }
+    },
+    "thermal": {
+      "active": 10,
+      "answers": 12,
+      "cases": 6,
+      "changed_verdict": 0,
+      "checked_heads": 51639,
+      "complete": 6,
+      "coverage_points": null,
+      "distinct_finals": 10,
+      "distinct_programs": 6,
+      "elapsed_s": 713.4644717850315,
+      "extra_checks": 1,
+      "finished": 10,
+      "longest": 16384,
+      "nodes": 89572,
+      "regions": 42,
+      "verdicts": {
+        "pass": 10,
+        "ungraded": 2
+      }
+    }
+  },
+  "plain": {
+    "cases": 6,
+    "compact_s": 0.5523591329983901,
+    "eog": 6,
+    "grades": {
+      "fail": 4,
+      "pass": 2
+    },
+    "median_radius": 0.0014154911041259766,
+    "seconds": 158.6046238539857,
+    "states": {
+      "disabled": 6
+    },
+    "tokens": 20543,
+    "unclipped_s": 5.014090139971813
+  },
+  "thinking": {
+    "cases": 6,
+    "compact_s": 1.3040589930023998,
+    "eog": 5,
+    "grades": {
+      "pass": 5,
+      "ungraded": 1
+    },
+    "median_radius": 2.1725893020629883e-05,
+    "seconds": 402.5129526660312,
+    "states": {
+      "active": 5,
+      "unfinished": 1
+    },
+    "tokens": 51639,
+    "unclipped_s": 6.2204455280152615
+  }
+}

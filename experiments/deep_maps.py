@@ -14,7 +14,7 @@ from pathlib import Path
 from sampling_maps import Checker, Domain, LlamaCpp, MapBuilder, _core
 from sampling_maps.backends import file_hash
 from sampling_maps.domain import Metric
-from thinking import CENTER, CONTEXT, LIMIT, SEED, TASKS, render, report, split_text, template
+from thinking import CENTER, CONTEXT, TASKS, render, report, split_text, template
 
 
 def challenge(d, ref, scale):
@@ -56,7 +56,7 @@ def analyze(engine, m, prompt, answer, ref):
         _, text = split_text(prompt, a["text"])
         verdict = None
         if answer is not None:
-            verdict = Checker("gsm8k", answer)(text) if r["closed"] and text else "ungraded"
+            verdict = Checker("gsm8k", answer)(text) if r["eog"] and text else "ungraded"
             a["verdict"] = verdict
         obs.append(
             {
@@ -154,9 +154,12 @@ def trial(
     if resume:
         m = b.resume(checkpoint, **limits)
     else:
-        m = b.build(prompt, SEED, 20, LIMIT, checkpoint=checkpoint, anchor=CENTER, **limits)
+        m = b.build(
+            prompt, ref["seed"], 20, ref["limit"], checkpoint=checkpoint, anchor=CENTER, **limits
+        )
     elapsed = time.perf_counter() - t
     m.metadata["thinking"] = ref["enabled"]
+    m.metadata["thinking_opened"] = prompt.endswith("<think>\n")
     m.metadata["template_sha256"] = ref["template"]
     m.metadata["example"] = {"alias": alias, "task": task}
     result = analyze(engine, m, prompt, target, ref)
@@ -182,7 +185,7 @@ def trial(
                 continue
             r = next(r for r in region.regions if r[-1] == i)
             point = region.domain.values(r[:6:2])
-            ids, _ = engine.reference(prompt, SEED, 20, LIMIT, point)
+            ids, _ = engine.reference(prompt, ref["seed"], 20, ref["limit"], point)
             if list(ids) != a["ids"]:
                 raise RuntimeError("direct alternative mismatch")
             checks += 1
@@ -193,8 +196,8 @@ def trial(
         task=task,
         enabled=ref["enabled"],
         kind=kind,
-        limit=LIMIT,
-        seed=SEED,
+        limit=ref["limit"],
+        seed=ref["seed"],
         area=d.spec(),
         points=str(d.count),
         covered=str(d.count - m.counts[0]),
@@ -224,13 +227,14 @@ def main():
     p.add_argument("baseline", type=Path)
     p.add_argument("scan", type=Path)
     p.add_argument("out", type=Path)
-    p.add_argument("--aliases", nargs="+", default=["nanbeige", "qwen17"])
+    p.add_argument("--aliases", nargs="+", default=["nanbeige"])
     p.add_argument("--tasks", nargs="+", default=TASKS)
     p.add_argument("--kind", choices=["grid", "local", "progressive", "paired"], required=True)
     p.add_argument("--seconds", type=int, required=True)
     p.add_argument("--resume", action="store_true")
     p.add_argument("--check-more", action="store_true")
     p.add_argument("--until", type=int)
+    p.add_argument("--context", type=int, default=CONTEXT)
     args = p.parse_args()
     args.out.mkdir(exist_ok=True, parents=True)
     refs = {
@@ -246,7 +250,7 @@ def main():
         for name in args.aliases:
             path = args.models / (name + ".gguf")
             fmt, digest = template(path)
-            engine = LlamaCpp(path, context=CONTEXT)
+            engine = LlamaCpp(path, context=args.context)
             for task in args.tasks:
                 key = (name, task)
                 rec = refs[key]

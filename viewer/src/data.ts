@@ -8,7 +8,22 @@ export type Answer = {
   stop: "eog" | "limit";
   verdict?: "pass" | "fail" | "ungraded" | "error" | "timeout" | null;
 };
+type SavedEvidence = {
+  anchor: Point;
+  result: null | {
+    point?: Point;
+    upper: number | null;
+    lower: number | null;
+    first_difference?: number;
+    status: string;
+  };
+};
 export type Meta = {
+  token_certificate?: SavedEvidence;
+  verdict_certificate?: SavedEvidence;
+  thinking?: boolean | null;
+  thinking_opened?: boolean;
+  anchor?: Point;
   mode: "strict" | "fast";
   seed: number;
   top_k: number;
@@ -60,6 +75,14 @@ export const len = (a: Axis) =>
 export const raw = (a: Axis, i: number) =>
   a.grid ? a.grid[i] : a.range![0] + i;
 export const at = (a: Axis, i: number) => val(raw(a, i));
+export function tick(a: Axis, index: number) {
+  const width = at(a, len(a) - 1) - at(a, 0);
+  const x = at(a, index);
+  if (!width) return number(x);
+  if (x > 0 && x < 0.0001) return x.toExponential(1);
+  const places = Math.max(2, Math.min(9, Math.ceil(-Math.log10(width)) + 2));
+  return String(+x.toFixed(places));
+}
 export function number(v: number) {
   for (let n = 1; n < 10; n++) {
     const s = String(+v.toPrecision(n));
@@ -88,8 +111,38 @@ export function seek(a: Axis, x: number, snap = false) {
   if (i === len(a)) return i - 1;
   return i > 0 && x - at(a, i - 1) <= at(a, i) - x ? i - 1 : i;
 }
-export function anchor(axes: Axis[]): Point {
-  return dims.map((i) => seek(axes[i], [1, 0.95, 0.05][i], true)) as Point;
+export function anchor(axes: Axis[], target?: Point): Point {
+  return dims.map((i) => {
+    const n = seek(axes[i], (target ?? [1, 0.95, 0.05])[i]);
+    return n >= 0 ? n : Math.floor((len(axes[i]) - 1) / 2);
+  }) as Point;
+}
+export function completion(a: Answer, meta: Meta) {
+  if (!meta.thinking)
+    return { state: "Disabled", text: a.stop === "eog" ? a.text.trim() : "" };
+  const end = a.text.indexOf("</think>");
+  if (end >= 0) {
+    const active = a.text
+      .slice(0, end)
+      .trim()
+      .replace(/^<think>/, "")
+      .trim();
+    return {
+      state: active ? "Active" : "Empty",
+      text: a.stop === "eog" ? a.text.slice(end + 8).trim() : "",
+    };
+  }
+  if (
+    meta.thinking_opened ||
+    meta.example?.alias?.startsWith("nanbeige") ||
+    a.text.trimStart().startsWith("<think>")
+  )
+    return { state: "Unfinished", text: "" };
+  return { state: "Absent", text: a.stop === "eog" ? a.text.trim() : "" };
+}
+export function answerText(a: Answer, meta: Meta) {
+  if (!meta.thinking) return a.text;
+  return completion(a, meta).text || "No complete final answer";
 }
 export const coord = (d: MapData, q: Point) =>
   q.map((v, i) => at(d.axes[i], v));
@@ -130,36 +183,152 @@ const units = (b: number) => {
   const e = b >>> 23;
   return e ? BigInt(0x800000 | (b & 0x7fffff)) << BigInt(e - 1) : BigInt(b);
 };
-type Nearest = { distance: bigint; q: Point; row: number; label: number };
-export function nearest(map: MapData, q: Point, verdict = false) {
+type Nearest = {
+  distance: bigint;
+  q: Point;
+  row: number;
+  label: number;
+  first?: number;
+};
+export function nearest(
+  map: MapData,
+  q: Point,
+  verdict = false,
+  finalOnly = false,
+) {
   const current = labelOf(map, q);
   const ref = map.answers[current - 1];
   const graded = (v: Answer) => v?.verdict === "pass" || v?.verdict === "fail";
   if (!ref || (verdict && !graded(ref))) return null;
+  const finals = finalOnly
+    ? map.answers.map((a) => completion(a, map.metadata).text)
+    : [];
+  if (finalOnly && !finals[current - 1]) return null;
   const start = q.map((x, i) => units(raw(map.axes[i], x)));
   const span = map.axes.map(
     (a) => units(raw(a, len(a) - 1)) - units(raw(a, 0)) || 1n,
   );
   const scale = span.reduce((s, v) => s * v, 1n);
   const multipliers = span.map((s) => scale / s);
-  let best: Nearest | undefined, unknown: bigint | undefined;
-  for (let row = 0; row < map.n; row++) {
-    const label = map.rows[row * 7 + 6],
-      answer = map.answers[label - 1];
-    if (label === current || (verdict && ref.verdict === answer?.verdict))
-      continue;
-    const point = pointIn(map.rows, row, q);
-    let dist = 0n;
-    for (const i of dims) {
-      const diff =
-        (units(raw(map.axes[i], point[i])) - start[i]) * multipliers[i];
-      if (diff > dist) dist = diff;
-      if (-diff > dist) dist = -diff;
+  const saved = finalOnly
+    ? undefined
+    : verdict
+      ? map.metadata.verdict_certificate
+      : map.metadata.token_certificate;
+  const proof = saved?.result;
+  if (
+    saved &&
+    proof &&
+    Array.isArray(saved.anchor) &&
+    dims.every((i) => seek(map.axes[i], saved.anchor[i]) === q[i])
+  ) {
+    if (proof.status === "unchanged")
+      return {
+        best: undefined,
+        upper: null,
+        lower: null,
+        exact: true,
+        recorded: true,
+      };
+    if (
+      proof.status === "exact" &&
+      Array.isArray(proof.point) &&
+      Number.isInteger(proof.first_difference)
+    ) {
+      const witness = dims.map((i) =>
+        seek(map.axes[i], proof.point![i]),
+      ) as Point;
+      if (witness.every((n) => n >= 0)) {
+        const row = map.lookup(witness);
+        const dist = dims.reduce((v, i) => {
+          const x =
+            (units(raw(map.axes[i], witness[i])) - start[i]) * multipliers[i];
+          return x > v ? x : -x > v ? -x : v;
+        }, 0n);
+        const upper = Number(dist) / Number(scale);
+        if (
+          upper > 0 &&
+          typeof proof.upper === "number" &&
+          Math.abs(proof.upper - upper) < 1e-14
+        )
+          return {
+            best: {
+              distance: dist,
+              q: witness,
+              row,
+              label: map.rows[row * 7 + 6],
+              first: proof.first_difference,
+            } as Nearest,
+            upper,
+            lower: upper,
+            exact: true,
+            recorded: true,
+          };
+      }
     }
-    if (!answer || (verdict && !graded(answer))) {
-      if (unknown === undefined || dist < unknown) unknown = dist;
-    } else if (!best || dist < best.distance)
-      best = { distance: dist, q: point, row, label };
+  }
+  let best: Nearest | undefined, unknown: bigint | undefined;
+  // Traverse the exact same hierarchy as the WASM reader (see geometry.cpp).
+  const order = new Uint32Array(map.buffer, map.offset + map.n * 28, map.n);
+  const nodes = new Uint32Array(
+    map.buffer,
+    map.offset + map.n * 32,
+    map.nodes * 10,
+  );
+  const distances = dims.map(() => new Map<number, bigint>());
+  function distance(values: Uint32Array, base: number) {
+    let result = 0n;
+    for (const i of dims) {
+      const x = Math.max(
+        values[base + i * 2],
+        Math.min(q[i], values[base + i * 2 + 1] - 1),
+      );
+      if (x === q[i]) continue;
+      let diff = distances[i].get(x);
+      if (diff === undefined) {
+        diff = (units(raw(map.axes[i], x)) - start[i]) * multipliers[i];
+        if (diff < 0n) diff = -diff;
+        if (distances[i].size < 32768) distances[i].set(x, diff);
+      }
+      if (diff > result) result = diff;
+    }
+    return result;
+  }
+  const pending: [number, bigint][] = [[0, 0n]];
+  while (pending.length) {
+    const [node, bound] = pending.pop()!;
+    if (best && bound > best.distance) continue;
+    const k = 10 * node;
+    const left = nodes[k + 8],
+      right = nodes[k + 9];
+    if (left) {
+      const a = distance(nodes, left * 10),
+        b = distance(nodes, right * 10);
+      if (a <= b) pending.push([right, b], [left, a]);
+      else pending.push([left, a], [right, b]);
+      continue;
+    }
+    for (let j = nodes[k + 6]; j < nodes[k + 7]; j++) {
+      const row = order[j];
+      const label = map.rows[row * 7 + 6],
+        answer = map.answers[label - 1];
+      if (label === current || (verdict && ref.verdict === answer?.verdict))
+        continue;
+      if (finalOnly && finals[label - 1] === finals[current - 1]) continue;
+      const dist = distance(map.rows, row * 7);
+      if (
+        !answer ||
+        (verdict && !graded(answer)) ||
+        (finalOnly && !finals[label - 1])
+      ) {
+        if (unknown === undefined || dist < unknown) unknown = dist;
+      } else if (
+        !best ||
+        dist < best.distance ||
+        (dist === best.distance && row < best.row)
+      )
+        best = { distance: dist, q: pointIn(map.rows, row, q), row, label };
+    }
   }
   const exact = unknown === undefined || (best && best.distance <= unknown);
   const upper = best ? Number(best.distance) / Number(scale) : null;

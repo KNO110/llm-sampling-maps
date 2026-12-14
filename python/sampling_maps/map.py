@@ -89,6 +89,11 @@ class SamplingMap:
             for key, val in weights.items()
         }
 
+    def growth(self, limits=None):
+        from .growth import growth
+
+        return growth(self, limits)
+
     def distribution(self, **axis_weights):
         """Integrate a product measure. Override point weights for any explicit grid."""
         if not set(axis_weights).issubset(NAMES):
@@ -266,8 +271,8 @@ class SamplingMap:
             compress,
         )
 
-    def completed_window(self, anchor=None):
-        """Extract the largest wholly known open L-infinity ball about the anchor.
+    def completed_window(self, anchor=None, *, shape="radius", max_seconds=None):
+        """Extract a complete anchor-centered ball or optimize the six faces independently.
 
         Distances use the parent domain's spans. The result is a standalone map
         that can be queried even after the private checkpoint is removed.
@@ -278,6 +283,13 @@ class SamplingMap:
         if distance == 0:
             return None
         window = metric.interior(distance) if distance is not None else self.domain.full
+        certificate = {}
+        if shape != "radius":
+            from .window import optimize
+
+            window, certificate = optimize(
+                metric, (r for r in self.regions if not r[-1]), window, shape, max_seconds
+            )
         axes = []
         for i, a in enumerate(self.domain.axes):
             lo, hi = window[2 * i : 2 * i + 2]
@@ -315,6 +327,9 @@ class SamplingMap:
             "parent_points": str(self.domain.count),
             "parent_unknown": str(self.counts[0]),
             "ordinal_bounds": window,
+            "shape": shape,
+            "numeric_share": str(self.domain.measure(window)),
+            **certificate,
         }
         return SamplingMap(domain, answers, regions, meta)
 

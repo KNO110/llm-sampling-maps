@@ -219,12 +219,17 @@ def baselines(root, evaluator, output):
 def maps(root, evaluator, out):
     out.mkdir(exist_ok=True, parents=True)
     for file in sorted(root.glob("*.lsmap")):
+        if file.name.startswith("qwen17-"):
+            continue
         dest = out / (file.stem + ".json")
         if dest.exists():
             continue
         m = SamplingMap.open(file)
         alias = m.metadata["example"]["alias"]
         task = m.metadata["example"]["task"]
+        m.metadata.setdefault(
+            "thinking_opened", bool(m.metadata["thinking"] and alias.startswith("nanbeige"))
+        )
         rows = []
         for answer in m.answers:
             r = evaluator.check(

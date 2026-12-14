@@ -30,6 +30,8 @@ lsm export out/demo.lsmap --format html
 
 The viewer build creates `viewer/dist/index.html` and stages a copy for Python packaging. Rebuild before packaging when the frontend changes. Omitting npm produces a headless installation. The standard wheel includes the numerical core and offline tools. The llama.cpp adapter is optional and links to a local shared-library build.
 
+To pack several saved maps into one standalone local file, run `lsm export examples/ratio-71.lsmap --include examples/ratio-42.lsmap --output out/collection.html`. The viewer also accepts a multiple-file selection or drag and drop. Use the arrow keys in a numeric field to step through adjacent recorded values. Embedded files include the full map contents. Review them before sharing.
+
 The synthetic demonstration has 270 points. A small explicit temperature grid avoids the wide-domain exponential scan. Use a single Python process for repeated expensive runs. Each process that needs certified intervals performs its own numerical calibration.
 
 For a Windows checkout with a project virtual environment, `./scripts/lsm.ps1` invokes that environment's CLI. It accepts a preconfigured `LSM_LLAMA_LIB` or the local trusted DLL directory `.local/runtime`. The [small GPU example](../examples/local.toml) offloads 12 layers and uses a 512-token context.

@@ -1,0 +1,145 @@
+"""Check numerical evidence from long maps without loading model text or weights."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import statistics
+from collections import Counter
+from fractions import Fraction
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1] / "research" / "data" / "thinking"
+
+
+def rows(name):
+    return [json.loads(s) for s in (ROOT / f"{name}.jsonl").read_text().splitlines()]
+
+
+def key(r):
+    return r["alias"], r["task"]
+
+
+def require(ok, reason):
+    if not ok:
+        raise ValueError(reason)
+
+
+def anchors(enabled):
+    direct = {
+        key(r): r for r in rows("anchors" if enabled else "plain") if r["alias"] == "nanbeige"
+    }
+    sampled = {
+        key(r): r for r in rows("scan" if enabled else "plain-scan") if r["alias"] == "nanbeige"
+    }
+    grades = {
+        key(r): r
+        for r in rows("anchor-grades")
+        if r["alias"] == "nanbeige" and (r["thinking"] != "disabled") == enabled
+    }
+    require(
+        len(direct) == 6 and direct.keys() == sampled.keys() == grades.keys(),
+        "anchor cohort changed",
+    )
+    for k, r in direct.items():
+        trial = sampled[k]
+        left = trial["full"]
+        right = trial["compact"]
+        require(r["tokens"] == trial["tokens"] == grades[k]["tokens"], "native token count")
+        require(r["enabled"] == enabled and bool(r["eog"]) == grades[k]["eog"], "termination")
+        require(right["peak"] <= 7, "compact storage bound")
+        for p, q in zip(left["milestones"], right["milestones"]):
+            require(p["radius"] == q["radius"] and p["depth"] == q["depth"], "radius at depth")
+        for axis in ("temperature", "top_p", "min_p"):
+            for side in ("lower", "upper"):
+                a, b = (d["token"]["axes"][axis][side] for d in (left, right))
+                require(
+                    a["upper_exact"] == b["upper_exact"] and a["status"] == b["status"],
+                    "axis radius",
+                )
+    return {
+        "cases": len(direct),
+        "tokens": sum(r["tokens"] for r in direct.values()),
+        "eog": sum(r["eog"] for r in direct.values()),
+        "seconds": sum(r["seconds"] for r in direct.values()),
+        "states": Counter(r["thinking"] for r in grades.values()),
+        "grades": Counter(r["verdict"] for r in grades.values()),
+        "median_radius": statistics.median(
+            float(Fraction(r["compact"]["token"]["upper_exact"])) for r in sampled.values()
+        ),
+        "compact_s": sum(r["compact"]["seconds"] for r in sampled.values()),
+        "unclipped_s": sum(r["full"]["seconds"] for r in sampled.values()),
+    }
+
+
+def check_group(items):
+    seen = set()
+    by_label = Counter()
+    by_point = Counter()
+    lengths = []
+    for r in items:
+        if key(r) in seen:
+            raise ValueError("use a new folder for repeated attempts")
+        seen.add(key(r))
+        require(r["answers"] == len(r["details"]) == sum(r["grades"].values()), "grade count")
+        require(sum(int(n) for n in r["counts"].values()) == int(r["points"]), "point counts")
+        require(int(r["unknown"]) + int(r["covered"]) == int(r["points"]), "coverage accounting")
+        require(r["complete"] == (int(r["unknown"]) == 0), "completion flag")
+        require(len(r["answer_lengths"]) == r["answers"], "length count")
+        if r["complete"]:
+            require(r["growth"][-1]["prefixes"] == r["nodes"], "wrong number of prefixes")
+            require(r["growth"][-1]["answers"] == r["answers"], "wrong number of answers")
+            require(r["known_anchor"], "missing anchor")
+        lengths.extend(r["answer_lengths"])
+        by_label.update(r["grades"])
+        by_point.update({k: int(n) for k, n in r["counts"].items()})
+    result = {
+        k: sum(r[k] for r in items)
+        for k in (
+            "nodes",
+            "answers",
+            "active",
+            "finished",
+            "regions",
+            "distinct_finals",
+            "distinct_programs",
+            "elapsed_s",
+            "checked_heads",
+            "extra_checks",
+            "complete",
+        )
+    }
+    result.update(
+        cases=len(items),
+        verdicts=by_label,
+        longest=max(lengths, default=None),
+        changed_verdict=sum(
+            r["earliest"].get("verdict", {}).get("status") == "exact" for r in items
+        ),
+        coverage_points={k: str(n) for k, n in by_point.items()}
+        if len({r["points"] for r in items}) == 1
+        else None,
+    )
+    return result
+
+
+def report():
+    result = {"thinking": anchors(True), "plain": anchors(False), "maps": {}}
+    for path in sorted(ROOT.glob("*-verified.jsonl")):
+        name = path.name.removesuffix("-verified.jsonl")
+        result["maps"][name] = check_group(rows(path.stem))
+    return result
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser()
+    p.add_argument("--check", action="store_true")
+    args = p.parse_args()
+    output = ROOT / "report.json"
+    d = report()
+    if args.check:
+        require(d == json.loads(output.read_text()), "long report changed")
+        print("Verified long-run tables")
+    else:
+        output.write_text(json.dumps(d, indent=2, sort_keys=True) + "\n")
+        print(output)

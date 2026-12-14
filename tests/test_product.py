@@ -129,6 +129,23 @@ def test_missing_recording():
     assert partial.metadata["stats"]["missing"] > 0
 
 
+@pytest.mark.parametrize("seed", [42, 71, 65537])
+def test_growth_matches_fresh_maps(seed):
+    b = MapBuilder(Synthetic(8), D)
+    m = b.build("growth", seed, max_tokens=16)
+    for r in m.growth([1, 2, 3, 4, 8, 9, 10, 16]):
+        trial = b.build("growth", seed, max_tokens=r["limit"])
+        assert r["prefixes"] == trial.summary()["stats"]["nodes"]
+        assert r["answers"] == len(trial.answers)
+        assert int(r["eog_points"]) == sum(
+            trial.counts[i + 1] for i, a in enumerate(trial.answers) if a["stop"] == "eog"
+        )
+    with pytest.raises(ValueError):
+        m.growth([17])
+    with pytest.raises(ValueError):
+        b.build("growth", seed, max_nodes=1).growth()
+
+
 def test_bounded_and_unknown_verdict():
     d = Domain([0.5, 0.9, 1, 1.5], 1, 0)
     answers = [

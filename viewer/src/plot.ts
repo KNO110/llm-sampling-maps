@@ -6,6 +6,8 @@ import {
   pointIn,
   firstDifference,
   labelOf,
+  len,
+  completion,
 } from "./data";
 
 export const modes = [
@@ -15,6 +17,7 @@ export const modes = [
   "First divergence",
   "Length",
   "Termination",
+  "Thinking",
   "Coverage",
   "Comparison",
 ] as const;
@@ -71,6 +74,16 @@ export function colorTable(
           return heat(a.ids.length / maxLen);
         case "Termination":
           return a.stop === "eog" ? valid : "#ec993b";
+        case "Thinking": {
+          const s = completion(a, map.metadata).state;
+          return s === "Active"
+            ? valid
+            : s === "Empty"
+              ? "#ec993b"
+              : s === "Unfinished"
+                ? bad
+                : grey;
+        }
         case "Coverage":
           return focus;
         default: {
@@ -106,14 +119,32 @@ export type Plot = {
   mode: Mode;
   other?: MapData;
 };
-export function geometry(plot: Plot): Piece[] {
+export function geometry(plot: Plot, opaque = false, slice = -1): Piece[] {
   const { map, q, ordinal, clip, isolated, selected, colors, other, mode } =
     plot;
   const boxes: Piece[] = [];
+  const outer = dims.map((i) => (clip[i] ? q[i] + 1 : len(map.axes[i])));
   for (let row = 0; row < map.n; row++) {
     const base = 7 * row;
     const label = map.rows[base + 6];
     if (isolated && label !== selected) continue;
+    if (
+      slice >= 0 &&
+      (map.rows[base + 2 * slice] > q[slice] ||
+        map.rows[base + 2 * slice + 1] <= q[slice])
+    )
+      continue;
+    // A verified partition, including unknown boxes, fills the entire clipped
+    // domain. An opaque exterior can never show strictly interior boxes.
+    if (
+      opaque &&
+      !isolated &&
+      dims.every(
+        (i) =>
+          map.rows[base + 2 * i] > 0 && map.rows[base + 2 * i + 1] < outer[i],
+      )
+    )
+      continue;
     const low: Point = [0, 0, 0],
       high: Point = [0, 0, 0];
     for (const i of dims) {

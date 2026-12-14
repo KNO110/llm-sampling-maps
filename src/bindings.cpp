@@ -19,6 +19,16 @@ static Wire wire(const Box& b) {
 
 PYBIND11_MODULE(_core, m) {
     py::register_exception<BudgetExceeded>(m, "BudgetExceeded");
+    m.def("merge_boxes", [](const std::vector<Wire>& rows) {
+        RegionSet a;
+        for (const auto& row : rows)
+            a.push_back(box(row));
+        coalesce(a);
+        std::vector<Wire> result;
+        for (const auto& b : a)
+            result.push_back(wire(b));
+        return result;
+    });
     py::class_<Points>(m, "GridPoints", py::buffer_protocol())
         .def(py::init<>())
         .def("__len__", [](const Points& p) { return p.ids.size(); })

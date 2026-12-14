@@ -30,6 +30,8 @@ import {
   Info,
   Copy,
   Pin,
+  ChevronLeft,
+  ChevronRight,
   FileBox,
   Focus,
   FileJson,
@@ -62,6 +64,8 @@ import {
   labelOf,
   compatible,
   firstDifference,
+  completion,
+  answerText,
 } from "./data";
 import {
   type Mode,
@@ -184,7 +188,9 @@ function Slider({
           value={text}
           inputMode="decimal"
           title={
-            "Binary32 · 0x" + raw(axis, q[i]).toString(16).padStart(8, "0")
+            "Binary32 · 0x" +
+            raw(axis, q[i]).toString(16).padStart(8, "0") +
+            " · ↑/↓ Step one value"
           }
           onChange={(e) => {
             setText(e.target.value);
@@ -192,6 +198,18 @@ function Slider({
           }}
           onBlur={apply}
           onKeyDown={(e) => {
+            if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+              e.preventDefault();
+              set(
+                Math.max(
+                  0,
+                  Math.min(
+                    len(axis) - 1,
+                    q[i] + (e.key === "ArrowUp" ? 1 : -1),
+                  ),
+                ),
+              );
+            }
             if (e.key === "Enter") e.currentTarget.blur();
             if (e.key === "Escape") {
               error(false);
@@ -232,6 +250,25 @@ function Slider({
     </div>
   );
 }
+function TokenSequence({ answer, diff }: { answer: Answer; diff: number }) {
+  const marker = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const el = marker.current;
+    if (el?.parentElement)
+      el.parentElement.scrollTop =
+        el.offsetTop - el.parentElement.offsetTop - 45;
+  }, [answer, diff]);
+  if (diff < 0 || diff >= answer.ids.length) return <>{answer.ids.join(" ")}</>;
+  return (
+    <>
+      {answer.ids.slice(0, diff).join(" ")}{" "}
+      <span className="diff" ref={marker}>
+        {answer.ids[diff]}
+      </span>{" "}
+      {answer.ids.slice(diff + 1).join(" ")}
+    </>
+  );
+}
 function Detail({
   map,
   q,
@@ -254,6 +291,7 @@ function Detail({
   select: (v: Point) => void;
 }) {
   const [showTokens, tokens] = useState(false);
+  const [big, setBig] = useState(false);
   const [copied, copy] = useState(false);
   const alt = other
     ? other.answers[labelOf(other, q) - 1]
@@ -261,7 +299,11 @@ function Detail({
       ? map.answers[labelOf(map, pinned) - 1]
       : undefined;
   const diff = answer && alt ? firstDifference(answer, alt) : -1;
-  const text = showTokens ? answer?.ids.join(" ") : answer?.text;
+  const text = showTokens
+    ? answer?.ids.join(" ")
+    : answer
+      ? answerText(answer, map.metadata)
+      : "";
   return (
     <div className="details">
       <div className="between">
@@ -274,16 +316,21 @@ function Detail({
         )}
       </div>
       <div className={"response " + (showTokens ? "mono" : "")}>
-        {answer
-          ? showTokens
-            ? answer.ids.map((i, k) => (
-                <span key={k} className={diff === k ? "diff" : ""}>
-                  {i}{" "}
-                </span>
-              ))
-            : asText(answer.text)
-          : "The selected region has not been computed."}
+        {answer ? (
+          showTokens ? (
+            <TokenSequence answer={answer} diff={diff} />
+          ) : (
+            asText(answerText(answer, map.metadata))
+          )
+        ) : (
+          "The selected region has not been computed."
+        )}
       </div>
+      {answer && map.metadata.thinking && (
+        <div className="thought-status">
+          Thinking · {completion(answer, map.metadata).state}
+        </div>
+      )}
       {answer && (
         <div className="between tiny">
           <span>
@@ -291,6 +338,11 @@ function Detail({
             {answer.stop === "eog" ? "EOG" : "Limit"}
           </span>
           <div className="flex">
+            {answer.ids.length > 32 && (
+              <button title="Expand response" onClick={() => setBig(true)}>
+                <Maximize2 size={14} />
+              </button>
+            )}
             {!other && (
               <button
                 title={pinned ? "Unpin answer" : "Pin answer for comparison"}
@@ -339,15 +391,15 @@ function Detail({
             )
           )}
           <div className="response">
-            {alt
-              ? showTokens
-                ? alt.ids.map((v, k) => (
-                    <span key={k} className={diff === k ? "diff" : ""}>
-                      {v}{" "}
-                    </span>
-                  ))
-                : asText(alt.text)
-              : "Unknown"}
+            {alt ? (
+              showTokens ? (
+                <TokenSequence answer={alt} diff={diff} />
+              ) : (
+                asText(answerText(alt, (other || map).metadata))
+              )
+            ) : (
+              "Unknown"
+            )}
           </div>
           {alt && answer && (
             <div className="tiny">
@@ -358,11 +410,61 @@ function Detail({
           )}
         </div>
       )}
+      {answer && big && (
+        <div
+          className="modal-back"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setBig(false);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setBig(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Expanded response"
+            className="modal expanded-answer"
+          >
+            <div className="between">
+              <h3>Answer {id(label)}</h3>
+              <button
+                className="icon"
+                autoFocus
+                aria-label="Close response"
+                onClick={() => setBig(false)}
+              >
+                <X />
+              </button>
+            </div>
+            <div className="between">
+              <span>
+                {answer.ids.length} tokens ·{" "}
+                {answer.stop === "limit" ? "Token limit" : "EOG"}
+              </span>
+              <button onClick={() => tokens(!showTokens)}>
+                {showTokens ? "Final text" : "Token IDs"}
+              </button>
+            </div>
+            <pre>
+              {showTokens ? (
+                <TokenSequence answer={answer} diff={diff} />
+              ) : (
+                asText(answerText(answer, map.metadata))
+              )}
+            </pre>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
 function App() {
+  const [collection, setCollection] = useState<File[]>([]);
+  const [active, setActive] = useState(0);
+  const [compared, setCompared] = useState(-1);
+  const ticket = useRef(0);
   const [map, setMap] = useState<MapData>();
   const [other, compare] = useState<MapData>();
   const [pinned, pin] = useState<Point>();
@@ -420,7 +522,15 @@ function App() {
       return {
         items:
           plot && view !== "1D"
-            ? displayBoxes(geometry(plot), plot.map, ordinal)
+            ? displayBoxes(
+                geometry(
+                  plot,
+                  view === "3D" && opacity === 1,
+                  view === "2D" ? axis : -1,
+                ),
+                plot.map,
+                ordinal,
+              )
             : [],
         issue: "",
       };
@@ -435,12 +545,22 @@ function App() {
     ordinal,
     view,
     cutKey,
+    view === "2D" ? axis : -1,
+    view === "2D" ? q[axis] : -1,
+    opacity === 1,
     isolated,
     isolated ? selected : 0,
   ]);
   const boxes = pieces.items;
   const stable = useMemo(
-    () => (map ? [nearest(map, q), nearest(map, q, true)] : []),
+    () =>
+      map
+        ? [
+            nearest(map, q),
+            nearest(map, q, true),
+            ...(map.metadata.thinking ? [nearest(map, q, false, true)] : []),
+          ]
+        : [],
     [map, q],
   );
   const changes = useMemo(
@@ -454,7 +574,7 @@ function App() {
     () =>
       weights?.ordered.filter(
         (i) =>
-          asText(map!.answers[i - 1].text)
+          asText(answerText(map!.answers[i - 1], map!.metadata))
             .toLowerCase()
             .includes(search.toLowerCase()) || id(i).includes(search),
       ) || [],
@@ -474,7 +594,7 @@ function App() {
     choose(next);
   }
   function resetView() {
-    if (map) choose(anchor(map.axes));
+    if (map) choose(anchor(map.axes, map.metadata.anchor));
     home((x) => x + 1);
     setClip([false, false, false]);
     isolate(false);
@@ -483,10 +603,12 @@ function App() {
     projection(false);
   }
   async function load(buf: ArrayBuffer, name: string, comparison = false) {
+    const request = ++ticket.current;
     setError("");
     setLoading(true);
     try {
       const data = await read(buf, name);
+      if (request !== ticket.current) return false;
       pin(undefined);
       if (comparison && map) {
         if (!compatible(map, data))
@@ -495,19 +617,22 @@ function App() {
         setMode("Comparison");
       } else {
         setMap(data);
-        setQ(anchor(data.axes));
+        setQ(anchor(data.axes, data.metadata.anchor));
         setMode("Answers");
         compare(undefined);
+        setCompared(-1);
         filter("");
         more(50);
         setClip([false, false, false]);
         isolate(false);
         home((x) => x + 1);
       }
+      return true;
     } catch (e) {
-      setError(String((e as Error).message));
+      if (request === ticket.current) setError(String((e as Error).message));
+      return false;
     } finally {
-      setLoading(false);
+      if (request === ticket.current) setLoading(false);
     }
   }
   async function open(f?: File, comparison = false) {
@@ -517,16 +642,51 @@ function App() {
       return;
     }
     try {
-      await load(await f.arrayBuffer(), f.name, comparison);
+      return await load(await f.arrayBuffer(), f.name, comparison);
     } catch {
       setError("Could not read the file.");
     }
   }
+  async function pickFiles(files: File[]) {
+    if (files.length && (await open(files[0]))) {
+      setCollection(files);
+      setActive(0);
+    }
+  }
+  async function switchMap(index: number, comparison = false) {
+    if (comparison && index === -1) {
+      compare(undefined);
+      setCompared(-1);
+      setMode("Answers");
+      return;
+    }
+    if (
+      index >= 0 &&
+      index < collection.length &&
+      (await open(collection[index], comparison))
+    ) {
+      if (comparison) setCompared(index);
+      else setActive(index);
+    }
+  }
   useEffect(() => {
+    const bundle = document
+      .querySelector("#embedded-collection")
+      ?.textContent?.trim();
     const embedded = document
       .querySelector("#embedded-map")
       ?.textContent?.trim();
-    if (embedded) load(fromBase64(embedded), "Embedded map");
+    if (bundle) {
+      try {
+        const files = JSON.parse(bundle).map(
+          ([name, s]: [string, string]) => new File([fromBase64(s)], name),
+        );
+        pickFiles(files);
+      } catch {
+        setError("Invalid collection.");
+        setLoading(false);
+      }
+    } else if (embedded) load(fromBase64(embedded), "Embedded map");
     else if (demoURL.startsWith("data:"))
       load(fromBase64(demoURL.split(",")[1]), "ratio-71.lsmap");
     else
@@ -548,10 +708,12 @@ function App() {
   const example = meta?.example;
   const label = example?.alias?.startsWith("nanbeige")
     ? "Nanbeige4.3-3B"
-    : example?.alias ||
-      meta?.profile?.source?.id ||
-      meta?.profile?.backend ||
-      "Response map";
+    : example?.alias === "qwen17"
+      ? "Qwen3-1.7B"
+      : example?.alias ||
+        meta?.profile?.source?.id ||
+        meta?.profile?.backend ||
+        "Response map";
   const save = () => {
     if (!map) return;
     download("selection.json", {
@@ -566,6 +728,7 @@ function App() {
       ),
       token: stable[0],
       verdict: stable[1],
+      finalText: stable[2],
     });
   };
   const sliceAxes = names.filter((_, k) => k !== axis);
@@ -575,7 +738,7 @@ function App() {
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         e.preventDefault();
-        open(e.dataTransfer.files[0]);
+        pickFiles(Array.from(e.dataTransfer.files));
       }}
     >
       <a className="skip" href="#plot">
@@ -585,10 +748,11 @@ function App() {
         hidden
         type="file"
         ref={file}
+        multiple
         aria-label="Select map file"
         accept=".lsmap"
         onChange={(e) => {
-          open(e.target.files?.[0]);
+          pickFiles(Array.from(e.target.files ?? []));
           e.target.value = "";
         }}
       />
@@ -629,6 +793,7 @@ function App() {
                 onClick={() => {
                   if (other) {
                     compare(undefined);
+                    setCompared(-1);
                     setMode("Answers");
                   } else second.current?.click();
                 }}
@@ -653,6 +818,54 @@ function App() {
           </button>
         </div>
       </header>
+      {collection.length > 1 && (
+        <div className="collection">
+          <button
+            className="icon"
+            title="Previous map"
+            disabled={loading || active === 0}
+            onClick={() => switchMap(active - 1)}
+          >
+            <ChevronLeft />
+          </button>
+          <span className="position">
+            {active + 1} / {collection.length}
+          </span>
+          <button
+            className="icon"
+            title="Next map"
+            disabled={loading || active === collection.length - 1}
+            onClick={() => switchMap(active + 1)}
+          >
+            <ChevronRight />
+          </button>
+          <select
+            aria-label="Active map"
+            disabled={loading}
+            value={active}
+            onChange={(e) => switchMap(+e.target.value)}
+          >
+            {collection.map((f, i) => (
+              <option key={i} value={i}>
+                {f.name}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Compare with another map"
+            disabled={loading}
+            value={compared}
+            onChange={(e) => switchMap(+e.target.value, true)}
+          >
+            <option value={-1}>Compare with…</option>
+            {collection.map((f, i) => (
+              <option key={i} disabled={i === active} value={i}>
+                {f.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       {loading && (
         <div className="loading" role="status">
           Reading map…
@@ -707,6 +920,9 @@ function App() {
                     <span>KV {meta.profile.kv.toUpperCase()}</span>
                   )}
                   <span>k {meta.top_k}</span>
+                  {typeof meta.thinking === "boolean" && (
+                    <span>Thinking {meta.thinking ? "on" : "off"}</span>
+                  )}
                 </div>
                 <div className="run-grid">
                   <div>
@@ -821,7 +1037,13 @@ function App() {
                     onChange={(e) => setMode(e.target.value as Mode)}
                   >
                     {modes.map((m) => (
-                      <option disabled={m === "Comparison" && !other} key={m}>
+                      <option
+                        disabled={
+                          (m === "Comparison" && !other) ||
+                          (m === "Thinking" && !map.metadata.thinking)
+                        }
+                        key={m}
+                      >
                         {m}
                       </option>
                     ))}
@@ -1031,7 +1253,9 @@ function App() {
                       if (s?.best) choose(s.best.q);
                     }}
                   >
-                    <span>{i === 0 ? "Token sequence" : "Verdict"}</span>
+                    <span>
+                      {["Token sequence", "Verdict", "Final text"][i]}
+                    </span>
                     <strong>
                       {!s
                         ? "Unrated"
@@ -1050,17 +1274,19 @@ function App() {
                     s?.best && answer ? (
                       <div className="witness" key={i}>
                         <strong>
-                          {i === 0 ? "Token" : "Verdict"} · {id(s.best.label)}
+                          {["Token", "Verdict", "Final text"][i]} ·{" "}
+                          {s.best.label ? id(s.best.label) : "Prefix witness"}
                         </strong>
                         <span>
                           {coord(map, s.best.q).map(number).join(" / ")}
                         </span>
                         <span>
                           First difference at index{" "}
-                          {firstDifference(
-                            answer,
-                            map.answers[s.best.label - 1],
-                          )}
+                          {s.best.first ??
+                            firstDifference(
+                              answer,
+                              map.answers[s.best.label - 1],
+                            )}
                         </span>
                         {!s.exact && s.lower !== null && (
                           <span>Distance ≥ {pct(s.lower)}</span>
@@ -1121,7 +1347,9 @@ function App() {
                       <button
                         key={i}
                         aria-pressed={i === selected}
-                        title={id(i) + " · " + a.text}
+                        title={
+                          id(i) + " · " + answerText(a, meta).slice(0, 200)
+                        }
                         onClick={() => {
                           choose(
                             dims.map(
@@ -1142,7 +1370,9 @@ function App() {
                           style={{ background: colors[i] }}
                           className="dot"
                         />
-                        <span className="snippet">{asText(a.text)}</span>
+                        <span className="snippet">
+                          {asText(answerText(a, meta))}
+                        </span>
                         {a.verdict === "pass" && (
                           <CheckCircle2 size={13} color={valid} />
                         )}
@@ -1228,6 +1458,12 @@ function Legend({ plot, ordered }: { plot: Plot; ordered: number[] }) {
     Termination: [
       ["EOG", valid],
       ["Token limit", "#ec993b"],
+    ],
+    Thinking: [
+      ["Active", valid],
+      ["Empty", "#ec993b"],
+      ["Unfinished", bad],
+      ["Absent", grey],
     ],
     Coverage: [
       ["Computed", focus],

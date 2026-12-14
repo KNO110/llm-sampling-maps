@@ -9,6 +9,7 @@ from .domain import Domain
 from .grading import Checker
 from .llama import LlamaCpp
 from .map import SamplingMap
+from .snapshot import checkpoint_map
 from .storage import MapReader
 from .thinking import FinalChecker, completion
 from .transformers import Transformers
@@ -27,5 +28,6 @@ __all__ = [
     "SamplingMap",
     "Synthetic",
     "Transformers",
+    "checkpoint_map",
     "completion",
 ]

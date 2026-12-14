@@ -30,11 +30,11 @@ Use `profile="llama-b13171"` for commit `88405c1afe4557e6e90e078650d94d61a3a568a
 The [protocol](../research/protocol.md) specifies the questions, independent task grouping and seeds. [Original prompts](../experiments/tasks.py) and [model digests](../benchmarks/models.json) are versioned. Download only after verifying the terms for the selected artifacts. The following commands assume an installed GPU-enabled package, a shell in the project root and a fresh `runs` directory.
 
 ~~~sh
-python benchmarks/fetch.py models nanbeige qwen06 qwen17 qwen06q8 smol phi mistral
+python benchmarks/fetch.py models nanbeige qwen06 qwen06q8 smol phi mistral
 python benchmarks/fetch.py models nanbeigeq6 nanbeigeq8 nanbeigebf16
 python experiments/full.py models runs/dev --aliases nanbeige qwen06 smol phi mistral --seeds 42 71 --cap 3072 --seconds 24
 python experiments/full.py models runs/held --aliases nanbeige --held-out --seeds 42 71 137 2027 8191 65537 409013 104729 --cap 3072 --seconds 24
-python experiments/full.py models runs/quantdev --aliases nanbeigeq6 nanbeigeq8 nanbeigebf16 qwen06q8 qwen17 --tasks 0 1 4 7 --seeds 42 71 --cap 2400 --seconds 20
+python experiments/full.py models runs/quantdev --aliases nanbeigeq6 nanbeigeq8 nanbeigebf16 qwen06q8 --tasks 0 1 4 7 --seeds 42 71 --cap 2400 --seconds 20
 python experiments/analyze.py runs/held runs/held-summary
 python experiments/recovery.py models/nanbeige.gguf runs/held runs/recovery
 python experiments/optimization.py schedules models runs/schedules.jsonl --aliases nanbeige qwen06 smol phi mistral
@@ -53,6 +53,23 @@ python experiments/boundary_map.py models/nanbeige.gguf runs/boundary
 
 The main comparisons interleave operations within prompts. The large batch configurations and calibration checks run separately. Timings include the stages measured by each script. Model loading is excluded from warmed per-query costs. Stored model profiles may include the load time as a repeated diagnostic field. Never sum that field over queries.
 
+Further controls and ablations use the same directories. The two temperature-only baselines share the symbolic threshold calculation. The stronger finite-grid control reuses unchanged coordinate buffers. The cross-model comparison uses prompts with indices 0, 3, 6, 9, 12, 15, 18 and 21 and seeds 42 and 71.
+
+~~~sh
+python experiments/density.py models/nanbeige.gguf runs/densecontrol.jsonl --strong --held-out --repeat 2 --sides 3 33 129 257
+python experiments/multidensity.py models runs/multidensity.jsonl
+python experiments/calibration.py runs/calibration.jsonl
+python experiments/repeated.py models runs/repeated.jsonl
+python experiments/backend_check.py models runs/device.jsonl
+python experiments/prefix_grades.py models/nanbeige.gguf runs/held runs/recovery runs/prefix-grades.jsonl
+python experiments/window_study.py runs/held runs/recovery runs/window-study.jsonl
+python experiments/order_study.py runs/held runs/recovery runs/order-study.jsonl
+python benchmarks/report.py --check
+python benchmarks/figures.py
+~~~
+
+For the engine revision comparison use the second adapter build and add `--reference runs/dev` to the backend check, using a fresh result filename. The fixed-revision adapter must match its installed engine. The GPU profile was compiled with CUDA graphs enabled. Experimental device top-k requests k+1 candidates, sorts the returned pairs on the host and records ties.
+
 Use `python benchmarks/campaign.py models runs/campaign --allocated-at YYYY-MM-DDTHH:MM:SS+00:00 --dry-run` with the actual allocation start to inspect a bounded campaign. Remove the dry-run flag to execute. The controller checks the remaining budget before each child, reserves time for independent controls, records pilot throughput and limits process groups. It does not rent, stop or destroy cloud instances. A running host may continue billing after the command exits.
 
 ## External datasets
@@ -62,6 +79,7 @@ Install pyarrow for the dataset scripts. The [manifest](../benchmarks/datasets.j
 ~~~sh
 python benchmarks/fetch.py datasets gsm8k humaneval mbpp
 python experiments/tasks_external.py datasets models/nanbeige.gguf runs/external
+python experiments/follow_up.py models/nanbeige.gguf datasets/gsm8k.parquet runs/followup.jsonl
 ~~~
 
 Run program verification only on a separate local host with an offline disposable Docker setup. It requires the exact pinned Python image. Each candidate gets a read-only container with no network or host mounts, no Linux capabilities, an unprivileged user, CPU, memory, process and time limits. An infrastructure failure remains distinct from an incorrect answer. The grader first tests the reference and an empty submission. Treat all generated files as untrusted. Do not execute them directly.
@@ -82,6 +100,9 @@ python experiments/archive.py PATH_TO_THREE --replay --ablate --out runs/interva
 python experiments/certificates.py PATH_TO_THREE runs/certificates.jsonl --repeats 5
 python experiments/pilot.py models/nanbeige.gguf PATH_TO_THREE/requests.json runs/pilot.jsonl
 python experiments/reproduction.py PATH_TO_THREE runs/reproduction.zip runs/reproduction.json
+python experiments/temperature_control.py PATH_TO_THREE runs/temperature-control.jsonl
 ~~~
 
 Omit `--replay` to validate stored coverage, checksums, point controls and the independent T=1 slice without recomputing binary floating-point decisions. Use `--save DIRECTORY` on the certificates script to convert the original raw answers to local maps. Do not publish these converted files.
+
+For the independent sampler check, unpack `reproduction.zip` in a private directory with its `repro-short` and `repro-long` folders. Run `python experiments/boundaries.py PATH_TO_UNPACKED runs/challenges.bin`. Compile `tests/native_control.cpp` as C++20 with the pinned llama.cpp and ggml include paths and libraries. It intentionally has no link to this project's sampler. Pass the binary challenge file as its only argument.

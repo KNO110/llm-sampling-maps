@@ -721,6 +721,7 @@ main {
   background: #daf5ec;
 }
 .response {
+  position: relative;
   font: 500 14px/1.6 var(--mono);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -732,6 +733,11 @@ main {
   margin: 10px 0 6px;
   max-height: 180px;
   overflow: auto;
+}
+.thought-status {
+  font: 500 11px var(--mono);
+  color: #516c8b;
+  margin: 6px 0;
 }
 .diff {
   background: #ffe5ad;
@@ -1024,6 +1030,7 @@ footer .incomplete {
   line-height: 1.6;
 }
 .modal pre {
+  position: relative;
   max-height: 58vh;
   overflow: auto;
   background: #f2f5fa;
@@ -1032,6 +1039,60 @@ footer .incomplete {
   font: 11px/1.55 var(--mono);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+.modal.expanded-answer {
+  width: 870px;
+  max-width: 96vw;
+}
+.modal.expanded-answer pre {
+  max-height: 70vh;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.modal.expanded-answer .between {
+  margin-bottom: 10px;
+}
+.modal.expanded-answer button {
+  color: var(--blue);
+  font-weight: 700;
+}
+.jump {
+  font-size: 11px;
+  color: var(--blue);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.collection {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  background: white;
+  border-bottom: 1px solid var(--line);
+  padding: 4px 16px;
+}
+.collection select {
+  font: 11.5px var(--mono);
+  max-width: 37%;
+  min-width: 0;
+}
+.collection .position {
+  font: 11px var(--mono);
+  color: #51627a;
+  white-space: nowrap;
+}
+@media (max-width: 620px) {
+  .collection {
+    padding: 3px 6px;
+    gap: 3px;
+  }
+  .collection select {
+    font-size: 10px;
+    flex: 1;
+  }
+  .collection button {
+    width: 24px;
+  }
 }
 @media (min-height: 901px) {
   .section {

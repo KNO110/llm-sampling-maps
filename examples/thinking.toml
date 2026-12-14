@@ -1,7 +1,7 @@
-# Qwen3-1.7B or Nanbeige4.3-3B, using the model's embedded GGUF template.
+# Nanbeige4.3-3B, using the model's embedded GGUF template.
 [model]
 backend = "llama.cpp"
-model = "../models/qwen17.gguf"
+model = "../models/nanbeige.gguf"
 profile = "llama-b13171"
 gpu_layers = 99
 threads = 4

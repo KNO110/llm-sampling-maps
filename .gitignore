@@ -6,6 +6,8 @@
 /out/
 /output/
 /runs/
+/models/
+/datasets/
 *.egg-info/
 __pycache__/
 *.pyd

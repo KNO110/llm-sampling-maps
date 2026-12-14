@@ -20,11 +20,12 @@ else:
 from . import __version__, _core
 from .backends import Synthetic
 from .builder import MapBuilder
-from .checkpoint import CheckpointStore
+from .checkpoint import CheckpointStore, progress
 from .domain import NAMES, Domain
 from .grading import Checker
 from .llama import LlamaCpp
 from .map import SamplingMap
+from .snapshot import checkpoint_map
 from .storage import MapReader, require
 from .thinking import FinalChecker
 
@@ -133,7 +134,7 @@ def run(cfg, goal, overrides, resume=None, model=None):
             signal.signal(s, callback)
 
 
-def html(path, dest):
+def html(path, dest, include=None):
     """Embed a validated binary container. No generated text enters HTML markup."""
     reader = Path(__file__).with_name("viewer.html")
     if not reader.is_file():
@@ -141,19 +142,36 @@ def html(path, dest):
     if not reader.is_file():
         raise FileNotFoundError("viewer unavailable, run npm ci and npm run build in viewer/")
     path = Path(path).resolve()
-    if path.stat().st_size > 64 << 20:
-        raise ValueError("HTML export is limited to 64 MiB. Open the map in the standalone viewer.")
-    SamplingMap.open(path)
-    blob = base64.b64encode(path.read_bytes()).decode("ascii")
+    maps = [path, *[Path(p).resolve() for p in (include or [])]]
+    if sum(f.stat().st_size for f in maps) > 64 << 20:
+        raise ValueError(
+            "HTML export is limited to 64 MiB. Open local files in the standalone viewer."
+        )
+    records = []
+    for f in maps:
+        SamplingMap.open(f)
+        records.append([f.name, base64.b64encode(f.read_bytes()).decode("ascii")])
+    if len(records) == 1:
+        payload = (
+            f'<script type="application/octet-stream" id="embedded-map">{records[0][1]}</script>'
+        )
+    else:
+        data = (
+            json.dumps(records, ensure_ascii=True, separators=(",", ":"))
+            .replace("<", "\\u003c")
+            .replace(">", "\\u003e")
+            .replace("&", "\\u0026")
+        )
+        payload = f'<script type="application/json" id="embedded-collection">{data}</script>'
     base = reader.read_text(encoding="utf8")
     require(base.count("<!--LSM_DATA-->") == 1, "missing standalone viewer mount")
     target = Path(dest).resolve()
-    require(target not in [path, reader.resolve()], "choose a separate HTML path")
+    require(target not in [*maps, reader.resolve()], "choose a separate HTML path")
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(
         base.replace(
             "<!--LSM_DATA-->",
-            f'<script type="application/octet-stream" id="embedded-map">{blob}</script>',
+            payload,
         ),
         encoding="utf8",
     )
@@ -215,20 +233,30 @@ def dispatch(a):
         return {"results": rows}
     if op == "inspect":
         return MapReader(a.path).meta
+    if op == "status":
+        return progress(a.path)
+    if op == "snapshot":
+        result = checkpoint_map(a.path, limit=a.limit, model=a.model, partial=a.partial)
+        result.save(a.output)
+        return {
+            "map": str(a.output),
+            "max_tokens": result.metadata["max_tokens"],
+            **result.summary(),
+        }
     if op in ("view", "export"):
         dest = a.output or (
             Path(tempfile.mkdtemp(prefix="lsm-")) / "viewer.html"
             if op == "view"
             else a.path.with_suffix(".html")
         )
-        target = html(a.path, dest)
+        target = html(a.path, dest, a.include)
         opened = webbrowser.open(target.as_uri()) if op == "view" else False
         return {"file": str(target), "opened": opened}
     m = SamplingMap.open(a.path)
     if op == "verify":
         return {"valid": True, **m.summary()}
     if op == "window":
-        part = m.completed_window(a.anchor)
+        part = m.completed_window(a.anchor, shape=a.shape, max_seconds=a.max_seconds)
         if part is None:
             raise ValueError("the anchor is unknown")
         require(a.output.resolve() != a.path.resolve(), "choose a separate window file")
@@ -240,6 +268,8 @@ def dispatch(a):
         )
     if op == "measure":
         return m.measures()
+    if op == "growth":
+        return m.growth(a.limits)
     if op == "query":
         args = (a.temperature, a.top_p, a.min_p)
         return m.stability(*args) if a.stability else m.lookup(*args)
@@ -255,12 +285,15 @@ def parser():
         "search",
         "stability",
         "resume",
+        "status",
         "window",
+        "snapshot",
         "inspect",
         "verify",
         "query",
         "compare",
         "measure",
+        "growth",
         "benchmark",
         "view",
         "export",
@@ -280,6 +313,8 @@ def parser():
             for k in NAMES:
                 a.add_argument("--" + k.replace("_", "-"), type=float)
             a.add_argument("--stability", action="store_true")
+        if op == "growth":
+            a.add_argument("--limits", type=int, nargs="+")
         if op == "stability":
             a.add_argument("--compact", action="store_true")
         if op == "resume":
@@ -289,6 +324,17 @@ def parser():
         if op == "window":
             a.add_argument("--output", type=Path, required=True)
             a.add_argument("--anchor", type=float, nargs=3)
+            a.add_argument("--shape", choices=["radius", "points", "numeric"], default="radius")
+            a.add_argument("--max-seconds", type=float)
+        if op == "snapshot":
+            a.add_argument("--output", type=Path, required=True)
+            a.add_argument("--limit", type=int)
+            a.add_argument("--model", type=Path)
+            a.add_argument(
+                "--partial",
+                action="store_true",
+                help="export all completed full-length answers without loading a tokenizer",
+            )
         if op == "compare":
             a.add_argument("other", type=Path)
             a.add_argument("--cross-profile", action="store_true")
@@ -297,6 +343,9 @@ def parser():
             )
         if op in ("export", "view"):
             a.add_argument("--output", type=Path)
+            a.add_argument(
+                "--include", type=Path, nargs="+", help="additional maps for the offline collection"
+            )
             a.add_argument("--format", choices=["html"], default="html")
     return p
 

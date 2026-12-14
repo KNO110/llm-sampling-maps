@@ -5,6 +5,53 @@ import { mkdirSync, existsSync } from "node:fs";
 const url = pathToFileURL(resolve("dist/index.html")).href;
 const shots = resolve("../output/playwright");
 mkdirSync(shots, { recursive: true });
+test("offline map collections switch files and compare compatible axes", async ({
+  page,
+}) => {
+  const file = resolve("../out/collection.html");
+  test.skip(!existsSync(file), "Export both ratio examples first");
+  await page.context().setOffline(true);
+  await page.goto(pathToFileURL(file).href);
+  await expect(page.getByLabel("Active map")).toHaveValue("0");
+  await expect(page.locator(".filename span")).toHaveText("ratio-71.lsmap");
+  await page.getByLabel("Compare with another map").selectOption("1");
+  await expect(page.locator(".versus")).toContainText("ratio-42.lsmap");
+  await page.getByTitle("Next map").click();
+  await expect(page.locator(".filename span")).toHaveText("ratio-42.lsmap");
+  await expect(page.locator(".versus")).toHaveCount(0);
+  await page.getByTitle("Previous map").click();
+  await expect(page.getByLabel("Active map")).toHaveValue("0");
+  await page.setViewportSize({ width: 320, height: 680 });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+});
+test("large synthetic partition uses the full index in 3D and slice modes", async ({
+  page,
+}) => {
+  const file = resolve("../out/stress.lsmap");
+  test.skip(!existsSync(file), "Generate with tests/stress_map.py");
+  await ready(page);
+  await page.getByLabel("Select map file").setInputFiles(file);
+  await expect(page.locator(".filename span")).toHaveText("stress.lsmap", {
+    timeout: 30000,
+  });
+  await expect(page.locator(".response").first()).toHaveText("Sample 0");
+  await expect(page.locator("footer")).toContainText("262,144 settings");
+  await page.getByRole("button", { name: "2D", exact: true }).click();
+  for (const [label, text] of [
+    ["Temperature", "1.5"],
+    ["Top-p", "1"],
+    ["Min-p", "0.1"],
+  ]) {
+    const field = page.getByRole("textbox", { name: label });
+    await field.fill(text);
+    await field.press("Enter");
+  }
+  await expect(page.locator(".response").first()).toHaveText("Sample 3");
+  await page.getByRole("button", { name: "1D", exact: true }).click();
+  await expect(page.locator(".interval-scroll button")).toHaveCount(64);
+});
 test("the exported file opens without network or library paths", async ({
   page,
 }) => {
@@ -138,4 +185,40 @@ test("software slice fallback without WebGL", async ({ page }) => {
   ).toBeDisabled();
   await page.locator("canvas.slice").click();
   await expect(page.locator(".response").first()).toBeVisible();
+});
+
+test("long maps separate token sequences and final answers", async ({
+  page,
+}) => {
+  const file = resolve("../runs/graded/thermal/nanbeige-schedule.lsmap");
+  test.skip(!existsSync(file), "Optional local research data");
+  await ready(page);
+  await page.getByLabel("Select map file").setInputFiles(file);
+  await expect(page.locator(".filename span")).toHaveText(
+    "nanbeige-schedule.lsmap",
+  );
+  await expect(page.locator(".thought-status")).toContainText("Active");
+  await expect(
+    page.getByRole("button", { name: /Final text/ }).first(),
+  ).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Temperature" })).toHaveValue(
+    "0.6",
+  );
+  await page.getByTitle("Expand response").click();
+  await expect(
+    page.getByRole("dialog", { name: "Expanded response" }),
+  ).toBeVisible();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Token IDs" })
+    .click();
+  await page.getByLabel("Close response").click();
+  await page.getByRole("button", { name: "Text", exact: true }).click();
+  await page.getByLabel("Color by").selectOption("Thinking");
+  await page.getByRole("textbox", { name: "Temperature" }).press("ArrowUp");
+  await expect(
+    page.getByRole("textbox", { name: "Temperature" }),
+  ).not.toHaveValue("0.6");
+  await page.getByLabel("Color by").selectOption("Answers");
+  await page.screenshot({ path: resolve(shots, "long.png") });
 });

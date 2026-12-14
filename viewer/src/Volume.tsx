@@ -1,7 +1,16 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { type Point, at, dims, indexAt, names, number, ratio } from "./data";
+import {
+  type Point,
+  at,
+  dims,
+  indexAt,
+  names,
+  number,
+  ratio,
+  tick,
+} from "./data";
 import { type Plot, type Piece, id, locate } from "./plot";
 
 type Props = {
@@ -262,14 +271,13 @@ class Stage {
       const ticks = small || r < 150 ? [0.1, 0.9] : [0.1, 0.5, 0.9];
       for (const z of ticks) {
         const index = indexAt(axis, z, p.ordinal);
-        const v = at(axis, index);
+        const label = tick(axis, index);
         if (small || d !== 2 || z !== 0.5)
           append(
             z,
-            small ? 17 : 20,
-            p.ordinal && v > 0 && v < 0.001
-              ? v.toExponential(0)
-              : String(+v.toPrecision(3)),
+            (small ? 17 : 20) +
+              (d === 2 ? Math.max(0, label.length - 4) * 3 : 0),
+            label,
           );
       }
       append(0.5, small ? 29 : 42, names[d], true);

@@ -95,6 +95,8 @@ A separate 48-case per-prefix cache study with shared prompts and different seed
 
 ## 5. Length, coverage and numerical checks
 
+For the later 16,384-token experiments with active reasoning, see the [long-generation protocol](thinking-protocol.md) and [local all-float measurements](data/thinking/thermal-verified.jsonl). The experiments below used the separate, earlier procedure.
+
 All four long prompts reached each requested length through 4,096 tokens. All 32,704 anchor positions across 36 trials matched the native sampler's token IDs and top-20 score bits. All 36 first-change witnesses were verified. These are single-trajectory queries. [Lengths](data/lengths.jsonl)
 
 Two targeted full maps at 2,048 tokens each contained two distinct 2,048-token answers. Their first differences occurred at indices 580 and 1,403. Construction used 3,515 and 2,692 nonterminal prefixes. Intervals were chosen using a previously found witness and padded by 16 representable steps in each direction on unchanged axes. This selection favors tractable maps. Both wide-domain 2,048-token runs with a 2,048-node budget remained partial. [Targeted maps](data/boundary.jsonl) · [Predefined ranges](data/scaling.jsonl)

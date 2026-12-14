@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { type Point, at, edge, indexAt, names, number, ratio } from "./data";
+import { type Point, at, indexAt, names, number, ratio, tick } from "./data";
 import { type Plot, type Piece } from "./plot";
 
 export function Slice({
@@ -54,18 +54,13 @@ export function Slice({
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.font = "11px 'IBM Plex Mono',monospace";
-      const n = W < 480 ? 4 : 6;
+      const n = W < 480 ? 2 : 5;
       for (let j = 0; j <= n; j++) {
         const f = j / n;
-        const val = (v: number) => String(+v.toPrecision(3));
-        ctx.fillText(
-          val(at(a, indexAt(a, f, ordinal))),
-          ox + f * w,
-          oy + h + 20,
-        );
+        ctx.fillText(tick(a, indexAt(a, f, ordinal)), ox + f * w, oy + h + 20);
         ctx.textAlign = "right";
         ctx.fillText(
-          val(at(b, indexAt(b, f, ordinal))),
+          tick(b, indexAt(b, f, ordinal)),
           ox - 10,
           oy + (1 - f) * h,
         );

@@ -10,6 +10,8 @@ The inputs are HumanEval 129 and 115, level-5 MATH-500 items at indices 9 and 50
 
 ## Coverage targets
 
+**Cohort amendment, 14 December 2026.** The Qwen3-1.7B comparison was retired after the anchor runs, the six local maps and the first finite grid. Those records remain historical. Later paired grids use Nanbeige. Do not silently include the earlier Qwen3-1.7B rows in the primary paired comparison.
+
 1. Replay each direct trajectory with the original full region and compact token analyses. Check agreement of the nearest change and the six directional distances over all binary32 triples.
 2. Build local all-float maps using a closed neighborhood 1.25 times the exact first-change radius in the original normalized metric. The domain is clipped to the original axis bounds. Publish all resulting bounds, including the one-sided min-p axis. This range selection is designed to include at least one change.
 3. Build finite maps on the full product of T ∈ {0.55, 0.60, 0.65}, top-p ∈ {0.93, 0.95, 0.97}, min-p ∈ {0, 0.01, 0.03}. Check the anchor against the direct trace. Verify alternative sequences independently on selected cases.
