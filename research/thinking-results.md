@@ -46,6 +46,12 @@ The finite grid has 27 settings from three values on each axis. A map is complet
 
 A full wide-domain run is a different task. Its result has an explicit unknown remainder whenever the traversal stops before exhausting the frontier. The largest resolved open ball and the largest resolved rectangular region are also reported as separate objects. See [the geometry proof](progressive.md).
 
+On the three programming grids for HumanEval 129, HumanEval 115 and interval scheduling, 325,669 prefixes produced 56 labeled sequences. Both HumanEval grids passed all 27 settings. Interval scheduling had 17 passing, eight failing and two ungraded settings. One of its 19 distinct sequences exhausted the length limit. A complete answer map can thus still have a bounded verdict radius when the checker lacks a terminal response.
+
+The [HumanEval 129 case study](interaction.md) includes the observed failure location, an independent geometry verifier and a magnified view of the single-precision boundary. The original grid produced only passing programs. The closest failure required a joint perturbation. A projected fully known region included all 14 programs reached by the wide run.
+
+![Joint failure and fine temperature structure](../docs/interaction.svg)
+
 ## Limits
 
 Every interpretation of answer quality depends on the checker and the slice of parameter space. A function can pass the included tests while failing other inputs. A final integer can fail the required format even if the body contains the right number. Exact token changes establish neither a semantic change nor a grade change. Switching the thinking template changes the input tokens. Equal seeds do not force equal outputs across those inputs.

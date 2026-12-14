@@ -13,6 +13,7 @@ import pyarrow.parquet as pq
 from code_check import IMAGE, isolated
 from sampling_maps import Checker, SamplingMap
 from sampling_maps.backends import file_hash
+from sampling_maps.thinking import completion
 
 CENTER = (0.6, 0.95, 0.0)
 MATH = {"math9": 4, "math50": 203}
@@ -134,16 +135,11 @@ def extract_code(text, name):
     return blocks[0].strip() if blocks else text.strip()
 
 
-def split(text, enabled, alias):
-    if not enabled:
-        return "disabled", text.strip()
-    if "</think>" not in text:
-        if alias.startswith("qwen") and not text.lstrip().startswith("<think>"):
-            return "absent", text.strip()
-        return "unfinished", None
-    first, final = text.split("</think>", 1)
-    active = bool(first.strip().removeprefix("<think>").strip())
-    return ("active" if active else "empty"), final.strip()
+def split(text, enabled, alias, opened=None):
+    if opened is None:
+        opened = enabled and alias == "nanbeige"
+    result = completion(text, enabled, opened=opened)
+    return result.state, result.final
 
 
 class Evaluator:
@@ -175,8 +171,8 @@ class Evaluator:
             if (pos, neg) != ("pass", "fail"):
                 raise RuntimeError(f"unreliable reference {name}: {pos} / {neg}")
 
-    def check(self, alias, task, enabled, text, finished):
-        kind, final = split(text, enabled, alias)
+    def check(self, alias, task, enabled, text, finished, opened=None):
+        kind, final = split(text, enabled, alias, opened)
         sha = lambda s: hashlib.sha256(s.encode()).hexdigest()
         row = {
             "thinking": kind,
@@ -233,7 +229,12 @@ def maps(root, evaluator, out):
         rows = []
         for answer in m.answers:
             r = evaluator.check(
-                alias, task, m.metadata["thinking"], answer["text"], answer["stop"] == "eog"
+                alias,
+                task,
+                m.metadata["thinking"],
+                answer["text"],
+                answer["stop"] == "eog",
+                m.metadata["thinking_opened"],
             )
             rows.append(r)
             answer["verdict"] = r["verdict"]

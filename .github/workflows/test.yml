@@ -35,6 +35,7 @@ jobs:
       - run: python -m pytest -q
       - run: python benchmarks/report.py --check
       - run: python benchmarks/long_report.py --check
+      - run: python benchmarks/verify_witness.py
       - run: lsm build examples/demo.toml
       - run: lsm verify out/demo.lsmap
       - run: lsm export out/demo.lsmap

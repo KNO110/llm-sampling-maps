@@ -34,6 +34,7 @@ lsm export out/demo.lsmap
 | `lsm status` | Read the last committed coverage while inference continues |
 | `lsm snapshot` | Export a partial full-length map or a complete shorter map without inference |
 | `lsm window` | Extract a guaranteed complete region from a partially known map |
+| `lsm replay` | Repartition [recorded score heads](docs/replay.md) on a second domain without loading the model |
 
 ~~~python
 from sampling_maps import SamplingMap

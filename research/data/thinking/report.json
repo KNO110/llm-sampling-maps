@@ -46,6 +46,31 @@
         "pass": 10,
         "ungraded": 2
       }
+    },
+    "wide": {
+      "active": 14,
+      "answers": 14,
+      "cases": 1,
+      "changed_verdict": 1,
+      "checked_heads": 4855,
+      "complete": 0,
+      "coverage_points": {
+        "fail": "25214150813795658",
+        "pass": "170317644165082623",
+        "unknown": "21887993146066644134769"
+      },
+      "distinct_finals": 14,
+      "distinct_programs": 14,
+      "elapsed_s": 480.04634693899425,
+      "extra_checks": 0,
+      "finished": 14,
+      "longest": 8845,
+      "nodes": 51021,
+      "regions": 8549,
+      "verdicts": {
+        "fail": 1,
+        "pass": 13
+      }
     }
   },
   "plain": {

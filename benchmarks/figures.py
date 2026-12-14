@@ -139,6 +139,126 @@ def coverage():
     c.save(ROOT / "docs" / "coverage.svg")
 
 
+def interaction():
+    from verify_witness import certificate, inside
+
+    proof = certificate()
+    data = json.loads((TABLES / "thinking" / "resolved.json").read_text())
+    witness = json.loads((TABLES / "thinking" / "witness.json").read_text())
+    base = witness["checks"]["anchor"]["bits"]
+    target = witness["checks"]["failure"]["bits"]
+    palette = {"pass": "#168570", "fail": "#c4513c"}
+    c = Chart(
+        1110,
+        459,
+        "A joint parameter change reverses the program verdict",
+        "Nanbeige, HumanEval 129, seed 42. A and both single-axis changes pass. "
+        "B fails. At B, changing temperature by even one representable value can reverse the result.",
+    )
+    c.label(30, 39, "A failure missed by the 27-point grid", 22, DARK, 720)
+    c.label(
+        30,
+        67,
+        "HumanEval 129   ·   Nanbeige4.3-3B   ·   Thinking enabled   ·   Seed 42   ·   Min-p 0",
+        14,
+    )
+    c.line(566, 90, 566, 401)
+    c.label(30, 105, "Changes from reference A", 16, DARK, 680)
+    for pos, key in [(364, "pass"), (453, "fail")]:
+        c.bar(pos, 94, 12, palette[key], 12)
+        c.label(pos + 18, 105, key.capitalize(), 13)
+
+    def rect(x, y, w, h, color):
+        c.body.append(
+            f'<rect x="{x:.4f}" y="{y:.4f}" width="{w:.4f}" height="{h:.4f}" fill="{color}"/>'
+        )
+
+    def label_at(t, p):
+        hits = [b[6] for b in data["regions"] if inside((t, p, 0), b)]
+        if len(hits) != 1:
+            raise ValueError("unresolved figure cell")
+        return data["labels"][hits[0] - 1]["grade"]
+
+    def x(i):
+        return 84 + (i + 11000) * 440 / 14500
+
+    def y(i):
+        return 345 - (i + 36) * 213 / 144
+
+    rect(x(-11000), y(108), 440, 213, "#e3f2ef")
+    for b in data["regions"]:
+        if b[4] or data["labels"][b[6] - 1]["grade"] != "fail":
+            continue
+        x0 = x(max(b[0] - base[0] - 0.5, -11000))
+        x1 = x(min(b[1] - base[0] - 0.5, 3500))
+        y0 = y(min(b[3] - base[1] - 0.5, 108))
+        y1 = y(max(b[2] - base[1] - 0.5, -36))
+        if x1 > x0 and y1 > y0:
+            rect(x0, y0, x1 - x0, y1 - y0, "#ec9986")
+    for i in [-10000, -7500, -5000, -2500, 0, 2500]:
+        c.label(x(i), 365, f"{i:,}", 12, GRAY, 450, "middle")
+    for j in [-30, 0, 30, 60, 90]:
+        c.label(75, y(j) + 4, j, 12, GRAY, 450, "end")
+    c.label(304, 392, "Temperature · binary32 steps from A", 13, DARK, 550, "middle")
+    c.body.append(
+        '<text transform="translate(30 240) rotate(-90)" text-anchor="middle" fill="#152840" font-size="13">Top-p · steps from A</text>'
+    )
+    t, p, _ = witness["point_delta"]
+    for a, b, i, j in [(0, 0, t, 0), (0, 0, 0, p), (t, 0, t, p), (0, p, t, p)]:
+        c.line(x(a), y(b), x(i), y(j), "#669389", 1.3)
+    for u, v, dx, dy, key in [
+        (0, 0, 11, 5, "A"),
+        (t, 0, 11, 20, "T only"),
+        (0, p, -54, -10, "Top-p only"),
+        (t, p, 11, -8, "B"),
+    ]:
+        color = palette[label_at(base[0] + u, base[1] + v)]
+        c.dot(x(u), y(v), color)
+        c.label(x(u) + dx, y(v) + dy, key, 14, DARK, 700)
+    c.label(599, 105, "At B, the verdict alternates", 16, DARK, 680)
+    c.label(599, 129, "Each square represents one setting. Offsets are relative to B.", 13)
+    for i in range(-9, 4):
+        xx = 650 + (i + 9) * 32
+        c.label(xx + 14, 273, i, 12, DARK, 500, "middle")
+        for j in range(-2, 3):
+            yy = 146 + (2 - j) * 21
+            k = label_at(target[0] + i, target[1] + j)
+            if i == 0 and j == 0:
+                rect(xx - 2, yy - 2, 33, 22, DARK)
+            rect(xx, yy, 29, 18, palette[k])
+            c.label(xx + 14, yy + 13, k[0].upper(), 11, "white", 700, "middle")
+            if i == -9:
+                c.label(640, yy + 14, j, 12, GRAY, 450, "end")
+    c.body.append(
+        '<text transform="translate(611 198) rotate(-90)" text-anchor="middle" fill="#152840" font-size="13">Top-p</text>'
+    )
+    c.label(858, 294, "Temperature · steps from B", 13, DARK, 550, "middle")
+    c.body.append('<g shape-rendering="crispEdges">')
+    for i in range(-128, 128):
+        rect(601 + 1.8 * (i + 128), 321, 1.81, 18, palette[label_at(target[0] + i, target[1])])
+    c.body.append("</g>")
+    c.label(601, 357, "−128", 12)
+    c.label(831, 357, "0", 12, GRAY, 500, "middle")
+    c.label(1062, 357, "+127", 12, GRAY, 500, "end")
+    c.label(
+        599,
+        391,
+        f"{proof['strip_changes']} verdict changes across 256 consecutive temperatures",
+        14,
+        DARK,
+        610,
+    )
+    c.line(30, 412, 1080, 412)
+    c.label(
+        30,
+        439,
+        "A is the binary32 rounding of (0.6, 0.95, 0). B moves temperature by −7,547 steps and top-p by +72. Both adjacent inward settings pass.",
+        13,
+    )
+    c.save(ROOT / "docs" / "interaction.svg")
+
+
 if __name__ == "__main__":
     speed(json.loads((TABLES / "aggregate.json").read_text()))
     coverage()
+    interaction()

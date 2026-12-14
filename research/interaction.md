@@ -1,0 +1,55 @@
+# A joint parameter change that a grid missed
+
+![Verdict change near a two-parameter boundary and a close view of binary32 temperature cells](../docs/interaction.svg)
+
+**Question.** How far must the sampler move from a working solution to produce a program that fails the same tests? This is one exploratory result on HumanEval 129, a minimum path problem. It illustrates the distinction between the first token difference and the nearest change in an observable task outcome.
+
+The model is Nanbeige4.3-3B Q4_K_M. The run used its own thinking-enabled chat template, llama.cpp b13171, q4_0 KV, context 18,432, a 16,384-token output cap, top-k 20 and seed 42. The anchor A rounds (0.6, 0.95, 0) to binary32. All comparisons below use the same rendered input. The [study design](thinking-protocol.md) specifies how we selected the tasks and the finite grid.
+
+## Observation
+
+The finite grid crossed three temperatures (0.55, 0.60, 0.65), three top-p values (0.93, 0.95, 0.97) and three min-p values (0, 0.01, 0.03). The 27 settings produced 19 distinct programs. All passed. Exact traversal of this grid visited 93,326 nonterminal prefixes in 687.21 seconds.
+
+A separate progressive traversal used every binary32 coordinate on the full product $[0.5,1.5]\times[0.9,1]\times[0,0.1]$. It stopped at its 480-second time budget. No prefix-count cutoff was used. Among 14 different completed programs, one failed. The following settings isolate the effect.
+
+| Probe | Temperature | Top-p | Min-p | Sampled IDs | Verdict |
+|---|---:|---:|---:|---:|---|
+| A, reference | 0.6000000238418579 | 0.949999988079071 | 0 | 4,855 | Pass |
+| B, joint change | 0.599550187587738 | 0.9500042796134949 | 0 | 5,584 | Fail |
+| Only temperature from B | 0.599550187587738 | 0.949999988079071 | 0 | 3,475 | Pass |
+| Only top-p from B | 0.6000000238418579 | 0.9500042796134949 | 0 | 4,503 | Pass |
+| B with one temperature step toward A | 0.5995502471923828 | 0.9500042796134949 | 0 | 5,294 | Pass |
+| B with one top-p step toward A | 0.599550187587738 | 0.9500042200088501 | 0 | 3,475 | Pass |
+
+A and B differ by −7,547 temperature steps and +72 top-p steps. B is one closest setting under the normalized max norm. There can be ties. The first different sampled ID for this pair occurs at index 346, counting from zero. The closest **token** change has distance $211/8{,}388{,}608$ and occurs at index 1,234. The closest **verdict** change is about 17.88 times farther away. Its first divergence occurs earlier in the response.
+
+The input, seed and output length limit matter. All 32 distinct extracted programs across these two maps were checked in fresh offline containers with the original tests and two additional suites. One suite enumerates all permutations of the 2 × 2 field and all legal walks for lengths one through eight. The other uses 49 deterministic cases on larger fields. The lexicographically minimal path alternates between the unique minimum and its smallest adjacent cell, since returning to the minimum is legal. The failing program loaded successfully and failed all three suites. Both positive and negative checker controls behaved as expected. Test success cannot establish general correctness.
+
+## Why this minimum is exact despite incomplete coverage
+
+The reference metric divides each absolute change by the original rounded axis width. The measured distances satisfy
+
+$$
+r_\mathrm{verdict} = \frac{7547}{16777216}
+< d(A,U) = \frac{1205}{1677722}.
+$$
+
+Here $U$ is the union of unresolved boxes. The left side is approximately 0.0449836% of a normalized axis span. The open ball strictly inside that distance contains **21,488,541,687,741,141 settings**, all assigned a passing label. B is on its boundary and has the opposite verdict. This supplies both bounds. Completing the remote branches of this map cannot reduce the distance under the same checker and inference profile.
+
+Run the independent verifier with the standard Python library.
+
+~~~sh
+python benchmarks/verify_witness.py
+~~~
+
+The verifier reads [198 resolved boxes](data/thinking/resolved.json). Coordinates are nonnegative binary32 bit patterns in lower-inclusive, upper-exclusive order. Each row gives the two endpoints of temperature, top-p and min-p and a one-based label. The data contain digests in place of token IDs or program text. The verifier checks pairwise disjointness, counts, grades, witness coordinates and complete coverage by summing exact intersections with rational-distance cubes. It also checks that the first unknown distance is attained. This verifies the geometry conditional on the supplied inference and grading evidence.
+
+## Numerical structure and practical scope
+
+At B's fixed top-p and min-p, take 256 adjacent temperatures, indexed from −128 to +127 relative to B. There are 178 passing and 78 failing settings with **53 changes of verdict**. For offsets −75 through zero, failure recurs at every third temperature. A single monotone threshold does not describe this neighborhood. This observation concerns one numerical profile. It does not show that neighboring engines or seeds have the same pattern.
+
+The full-domain run visited 51,021 different prefixes. It also replayed 14,253 tokens to restore state. The resolved part contains 195,531,794,978,878,281 of 21,888,188,677,861,623,013,050 triples. It occupies about 0.00010126% of numeric volume. The [largest resolved rectangle containing A](progressive.md) by numeric volume covered 149,123,909,877,591,718 settings with 14 answers. Every one-coordinate line through A inside that rectangle passes. This rectangle was extracted after observing the partial map. Its three axes span approximately [0.5991719, 0.6012564], [0.9499282, 0.9501796] and [0, 0.0115625].
+
+The grid and the progressive traversal recover different information. Their elapsed times are descriptive. A coarse grid can miss an interaction, and an adaptive point search could find this failure quickly. Its detection cost and the cost of certifying the nearest possible distance are different questions. One selected prompt supplies no population estimate of missed failures.
+
+[Grid records](data/thinking/longgrid-verified.jsonl) · [Wide run](data/thinking/wide-verified.jsonl) · [Live checkpoint measurements](data/thinking/progressive-live.jsonl) · [Control programs and hashes](data/thinking/witness.json) · [Grading and native control harness](../experiments/witness.py)

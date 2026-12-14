@@ -53,3 +53,27 @@ Supply `--context desktop-linux` to the grading script on a Docker Desktop insta
 HumanEval checks use test functions from the pinned test split. The first Python block defining the required function is evaluated, falling back to the first code block or the entire final answer. The scheduling checker uses exhaustive subsets on small random instances, equal-score and minimum-count ties, a modular count and 100,000 adjacent jobs. The ledger checker exercises version forks, overlapping updates, empty ranges, random operations checked against dense arrays, large indices and sparse writes. These finite checks cannot prove asymptotic complexity. The mathematics checker requires a terminal line with four hash signs and the target integer. Missing end-of-generation or no final text is ungraded.
 
 Use the grading cache only for identical source, test suite and container image. Failed infrastructure and timeout results are not cached as wrong programs. Review the [original test definitions](../experiments/deep_grade.py) for exact workloads and limits.
+
+## Recheck the HumanEval 129 interaction
+
+The original wide traversal used a wall budget. Another host may compute a different number of prefixes in 480 seconds. The committed [geometry verifier](../benchmarks/verify_witness.py) works directly from the measured boxes. For an independent rebuild of the same region, read the exact integer endpoints from the `window` array of [resolved.json](../research/data/thinking/resolved.json). The upper endpoint is exclusive. Decode each lower endpoint and each upper endpoint minus one as binary32 bits.
+
+With the original private folders available, run the following on the grading host. The extra checker starts separate disposable containers and bypasses the cached grades.
+
+~~~sh
+python experiments/witness.py grade runs/datasets runs/witness.json --context desktop-linux
+python experiments/witness.py geometry runs/datasets runs/resolved.json
+python benchmarks/verify_witness.py
+~~~
+
+Copy the text-free evidence file to the inference host. Set `STOP` to an absolute Unix deadline. Use the same numerical profile and the original raw partial map. This command verifies the six native paths and stores private score traces.
+
+~~~sh
+python experiments/witness.py native datasets runs/witness.json --until "$STOP"
+c++ -O3 -std=c++20 -ffp-contract=off -fno-fast-math -I llama/include -I llama/ggml/include tests/native_strip.cpp -L build/bin -lllama -o native_strip
+./native_strip runs/witness/failure.bin runs/witness/temperature_inward.bin 1058634783 1064514427
+python experiments/expansion.py runs/reconstruct --until "$STOP"
+python experiments/expansion.py runs/replayplain --offline runs/plaingrid
+~~~
+
+The native strip control uses the two fresh continuations and the unmodified host samplers. A mismatch on any token is an error. The two comparison formulas use different arithmetic at the shared fork. Only the original formula is part of the strict profile. The expansion test rebuilds a window selected from the measured wide map and checks equality after replay on the parent domain. Use the offline command on grids collected with head recording enabled.
