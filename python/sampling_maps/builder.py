@@ -16,6 +16,7 @@ from .checkpoint import CheckpointStore, Node
 from .domain import Domain, Metric
 from .frontier import encode
 from .map import SamplingMap
+from .numerics import certificates_for
 from .storage import canonical, require, sha
 
 
@@ -226,15 +227,7 @@ class MapBuilder:
         solver = _core.IntervalSolver(self.domain.native, self.visits, self.fragments)
         draws = _core.draws(seed, max_tokens, self.model.rng)
         profile = self.model.prepare(prompt, top_k, max_tokens)
-        certificates = {}
-        for name, log, needed in (
-            ("expf", False, self.domain.axes[0].size > 64),
-            ("logf", True, self.domain.axes[2].grid is None and self.domain.axes[2].size > 65536),
-        ):
-            if needed:
-                certificates[name] = {
-                    k: v for k, v in _core.calibrate(log).items() if k != "seconds"
-                }
+        certificates = certificates_for(self.domain)
         identity = {
             "thinking": self.thinking,
             "thinking_opened": prompt.endswith("<think>\n"),

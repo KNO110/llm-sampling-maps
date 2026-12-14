@@ -37,6 +37,10 @@ jobs:
       - run: python benchmarks/long_report.py --check
       - run: python benchmarks/verify_witness.py
       - run: lsm build examples/demo.toml
+      - run: lsm build examples/temperatures.toml
+      - run: lsm build examples/recording.toml
+      - run: lsm replay out/recording.lsmwork --domain examples/finer.toml --output out/known.lsmap
+      - run: lsm build examples/finer.toml --reuse out/recording.lsmwork
       - run: lsm verify out/demo.lsmap
       - run: lsm export out/demo.lsmap
       - run: lsm export examples/ratio-71.lsmap --include examples/ratio-42.lsmap --output out/collection.html

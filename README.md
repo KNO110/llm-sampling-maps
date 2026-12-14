@@ -49,6 +49,8 @@ See the [build instructions](docs/quickstart.md) for llama.cpp, local weights an
 
 For **long generations and thinking**, use a [template-aware configuration](examples/thinking.toml) and the [long-run guide](docs/long-runs.md). The viewer distinguishes changes to raw tokens, completed final text and task verdict. For work in progress, an [exact box optimizer](research/progressive.md) can maximize the already resolved volume around a reference setting. See [measurements on long tasks](research/thinking-results.md).
 
+On a strict partial map, [prefix evidence](research/frontier.md) can determine the exact nearest token change from every resolved point. The model still needs to finish the other branch to establish its final text and grade.
+
 ## Research and development
 
 [Reproduce the studies](docs/reproducibility.md) · [Related work](research/related-work.md) · [Architecture](docs/architecture.md) · [File format](docs/file-format.md) · [Third-party notices](THIRD_PARTY.md)

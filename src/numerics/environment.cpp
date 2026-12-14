@@ -85,14 +85,18 @@ Piece sample(bool logarithm, U first, U end, U last) {
     }
     return p;
 }
-Calibration scan(bool logarithm) {
-    NumericEnvironment::validate();
+U worker_count() {
     U workers = std::min(4u, std::thread::hardware_concurrency());
     if (auto* s = std::getenv("LSM_SCAN_THREADS")) {
         check(s[0] >= '1' && s[0] <= '8' && s[1] == '\0',
               "LSM_SCAN_THREADS must be between 1 and 8");
         workers = U(s[0] - '0');
     }
+    return std::max(workers, 1u);
+}
+Calibration scan(bool logarithm) {
+    NumericEnvironment::validate();
+    const U workers = worker_count();
     if (workers <= 1)
         return serial_scan(logarithm);
     const auto begin = Clock::now();
@@ -143,6 +147,32 @@ Calibration scan(bool logarithm) {
     c.seconds = std::chrono::duration<double>(Clock::now() - begin).count();
     return c;
 }
+TailCalibration scan_tail() {
+    NumericEnvironment::validate();
+    const auto t = Clock::now();
+    const U begin = bits(128.f) + 1, end = bits(std::numeric_limits<float>::infinity()) + 1;
+    const U workers = worker_count();
+    std::vector<std::future<U>> tasks;
+    for (U j = 0; j < workers; ++j) {
+        const U a = begin + U(Wide(end - begin) * j / workers);
+        const U b = begin + U(Wide(end - begin) * (j + 1) / workers);
+        tasks.emplace_back(
+            std::async(workers == 1 ? std::launch::deferred : std::launch::async, [a, b] {
+                NumericEnvironment::validate();
+                U maximum = 0;
+                for (U i = a; i < b; ++i)
+                    maximum = std::max(maximum, bits(NumericEnvironment::exp(-value(i))));
+                return maximum;
+            }));
+    }
+    TailCalibration c;
+    c.checked = end - begin;
+    for (auto& task : tasks)
+        c.max_bits = std::max(c.max_bits, task.get());
+    check(c.max_bits <= bits(1.f), "unsupported expf in negative tail");
+    c.seconds = std::chrono::duration<double>(Clock::now() - t).count();
+    return c;
+}
 } // namespace
 const Calibration& NumericEnvironment::exponential() {
     static const Calibration c = scan(false);
@@ -150,6 +180,10 @@ const Calibration& NumericEnvironment::exponential() {
 }
 const Calibration& NumericEnvironment::logarithm() {
     static const Calibration c = scan(true);
+    return c;
+}
+const TailCalibration& NumericEnvironment::exponential_tail() {
+    static const TailCalibration c = scan_tail();
     return c;
 }
 } // namespace lsm

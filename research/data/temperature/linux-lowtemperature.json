@@ -1,0 +1,1 @@
+{"expf": {"count": 1124073472, "fingerprint": "10567252046179049352", "max_drop": 0, "log_breaks": 0, "seconds": 1.924844667}, "logf": {"count": 1065353216, "fingerprint": "4914542594814851843", "max_drop": 0, "log_breaks": 0, "seconds": 2.829322157}, "expf_tail": {"count": 1015021568, "maximum_bits": 0, "seconds": 1.43378027}, "rng": "libstdc++"}

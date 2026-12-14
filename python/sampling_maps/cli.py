@@ -220,6 +220,7 @@ def dispatch(a):
         return {
             "expf": _core.calibrate(False),
             "logf": _core.calibrate(True),
+            **({"expf_tail": _core.calibrate_tail()} if a.tail else {}),
             "rng": _core.native_profile(),
         }
     if op == "benchmark":
@@ -328,6 +329,10 @@ def parser():
         a = sub.add_parser(op)
         if op != "calibrate":
             a.add_argument("path", type=Path)
+        else:
+            a.add_argument(
+                "--tail", action="store_true", help="also scan exponent arguments below -128"
+            )
         if op in ("build", "search", "stability", "resume"):
             a.add_argument("--reuse", type=Path, help="reuse strict heads from another checkpoint")
             a.add_argument("--max-nodes", type=int)

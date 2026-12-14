@@ -25,7 +25,11 @@ def test_product_weights_and_comparison():
 
 
 def test_native_materialized_controls():
-    axes = ([0.5, 0.9, 1, 1.2, 1.5], [0.1, 0.5, 0.75, 0.9, 0.95, 1], [0, 0.05, 0.1, 0.2])
+    axes = (
+        [0, 0.01, 0.4, 0.5, 0.9, 1, 1.2, 1.5, 2, 4, 50],
+        [0.1, 0.5, 0.75, 0.9, 0.95, 1],
+        [0, 0.05, 0.1, 0.2],
+    )
     d = Domain(*axes)
     group = _core.GridControl(d.native)
     scores = [20.0, 20.0, 19.0, 18.75, 18.0, 17.0, 16.0]

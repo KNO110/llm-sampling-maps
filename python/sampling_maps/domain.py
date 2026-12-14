@@ -84,7 +84,7 @@ class Axis:
             raise ValueError("invalid axis description")
         seq = next(iter(data.values()))
         if not isinstance(seq, list) or any(
-            type(i) is not int or not 0 <= i <= 0x3FC00000 for i in seq
+            type(i) is not int or not 0 <= i <= 0x7F7FFFFF for i in seq
         ):
             raise ValueError("invalid binary32 coordinates")
         if "range" in data:

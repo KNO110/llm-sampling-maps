@@ -3,6 +3,31 @@
 #include <cmath>
 #include <random>
 using namespace lsm;
+TEST_CASE("greedy, distinct positive cells and quotient overflow") {
+    Row tied{{3, 3, 1}, .75};
+    ParameterDomain d{Axis(std::vector<float>{0, 0.00001f, .25f, 4.f}), {1.f, 1.f}, {0.f, 0.f}};
+    auto result = IntervalSolver(d).split(tied, {d.full()});
+    for (U j = 0; j < 4; ++j) {
+        Point q{j, 0, 0};
+        U count = 0;
+        auto expected = SamplerPolicy::select(tied, d.values(q)[0], 1, 0);
+        for (const auto& part : result.buckets)
+            for (const auto& b : part.regions)
+                if (b.contains(q)) {
+                    ++count;
+                    REQUIRE(part.rank == expected);
+                }
+        REQUIRE(count == 1);
+    }
+    REQUIRE(SamplerPolicy::select(tied, 0, 1, 0) == 0);
+    REQUIRE(SamplerPolicy::select(tied, 1.e-5f, 1, 0) == 1);
+    REQUIRE_THROWS_AS(SamplerPolicy::select(tied, value(1), 1, 0), std::invalid_argument);
+    ParameterDomain greedy{{0.f, 0.f}, {value(1), 1.f}, {0.f, 1.f}};
+    auto constant = IntervalSolver(greedy).split(tied, {greedy.full()});
+    REQUIRE(constant.buckets.size() == 1);
+    REQUIRE(constant.buckets.front().rank == 0);
+    REQUIRE(constant.buckets.front().regions.front() == greedy.full());
+}
 TEST_CASE("75-bit volume and checked arithmetic") {
     ParameterDomain d{{.5f, 1.5f}, {.9f, 1.f}, {0.f, .1f}};
     REQUIRE(d.full().volume().decimal() == "21888188677861623013050");

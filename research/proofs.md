@@ -4,11 +4,11 @@ This document states sufficient conditions for the implementation. A passing tes
 
 ## Setting
 
-Fix a nonempty prompt, maximum generation length $L$, deterministic termination predicate, ordered candidate count $1\le k\le128$ and draw sequence $0\le U_i<1$. A prefix oracle supplies the ordered, distinct token IDs and finite binary32 scores $z_1\ge\cdots\ge z_k$ at each reachable, nonterminal token prefix. Assume $z_i/0.5$ remains finite in binary32. Ties follow the actual oracle order.
+Fix a nonempty prompt, maximum generation length $L$, deterministic termination predicate, ordered candidate count $1\le k\le128$ and draw sequence $0\le U_i<1$. A prefix oracle supplies the ordered, distinct token IDs and finite binary32 scores $z_1\ge\cdots\ge z_k$ at each reachable, nonterminal token prefix. For a domain with positive temperatures let $t_+$ be the smallest one. Require $|z_i| \leq t_+ \cdot \mathrm{FLT\_MAX}$ for all $i$. Ties follow the actual oracle order.
 
 The oracle must give the same ordered head at the same prefix regardless of the path used to compute it. This is a hypothesis about the forward pass, KV state and arithmetic. A backend that depends on batch composition only defines an observed execution unless a stronger invariance result is available.
 
-Let $F(x)$ be the resulting sequence of token IDs including EOG if sampled, together with the reason for stopping. Its domain $D$ is a product of three ordered finite coordinate sets. Each set is a binary32 range, a strictly increasing list, or a singleton. The first coordinate is in $[0.5,1.5]$, the second in $(0,1]$ and the third in $[0,1]$. Use one representation of zero. Neither text decoding nor grading enters the definition of $F$.
+Let $F(x)$ be the resulting sequence of token IDs including EOG if sampled, together with the reason for stopping. Its domain $D$ is a product of three ordered finite coordinate sets. Each set is a binary32 range, a strictly increasing list, or a singleton. The first coordinate is a nonnegative finite binary32 value, the second in $(0,1]$ and the third in $[0,1]$. Use one representation of zero. Neither text decoding nor grading enters the definition of $F$.
 
 Operations below follow the b13171 host profile. $R$ denotes round-to-nearest binary32, $D_r$ round-to-nearest binary64. Floating-point operations preserve subnormals. Scalar library functions are the actual functions in the target process. Assume no unreported contraction, reassociation, hidden precision change or asynchronous change of rounding mode. The same draw is consumed at a given depth for every setting, including a one-candidate list.
 
@@ -27,6 +27,10 @@ The filters are taken in order, and the second sees the same maximum in every no
 This argument depends on using thresholds **before** temperature. Changing the filter order generally invalidates it.
 
 ## 2. Temperature enclosure
+
+The filter chain never removes the first ranked token. When temperature is zero the pinned temperature operator keeps its score and sets every other score to negative infinity. Ties are resolved by the original order because a strict improvement is required to replace the first candidate. With $\operatorname{expf}(-\infty)=0$ the sampler selects that first candidate for every draw. We handle the zero cell separately and still advance the random stream by one draw.
+
+For positive temperatures the product of two finite binary32 values is representable exactly in binary64, including a product involving a subnormal. This gives a conservative overflow test for all divisions using $t_+$. It may reject a row for a candidate that would have been filtered out. The proof below applies to strictly positive temperatures.
 
 For retained length $m$, define
 
@@ -55,7 +59,9 @@ The numerator is nonpositive. Evaluate the difference, division and error adjust
 
 Scan all 1,124,073,472 positive magnitude patterns through 128 in reverse order, evaluating the corresponding negative binary32 arguments. Check that results are nonnegative binary32 values no greater than one and both signed zeros yield one. Let $g$ be the maximum decrease of output bit codes over **all** ordered pairs of scanned arguments. Comparing each output with the largest previous output computes that maximum.
 
-For $a\le t\le b$ in the scanned interval, the output code is at least the code at $a$ minus $g$, and at most the code at $b$ plus $g$. Clamp to the allowed range. This follows by applying the definition to $(a,t)$ and $(t,b)$. No global monotonicity of the library is presumed. Constant arguments can be evaluated directly. For a varying interval extending below $-128$, the implementation uses $[0,1]$ under the profile assumption that the scalar exponential on nonpositive arguments stays in that range. Unsupported or excessive refinement can exhaust a budget. A single temperature uses the direct operations.
+For $a\le t\le b$ in the scanned interval, the output code is at least the code at $a$ minus $g$, and at most the code at $b$ plus $g$. Clamp to the allowed range. This follows by applying the definition to $(a,t)$ and $(t,b)$. No global monotonicity of the library is presumed. Constant arguments can be evaluated directly. For a varying interval extending below $-128$ in the original range, the implementation uses $[0,1]$ under the profile assumption that the scalar exponential on nonpositive arguments stays in that range. Unsupported or excessive refinement can exhaust a budget. A single temperature uses the direct operations.
+
+If $0<t_+<0.5$, nontrivial enclosures extending below $-128$ use a second exhaustive scan over the remaining 1,015,021,568 argument codes, including negative infinity. Let $w$ be the maximum observed result on this tail. A wholly contained interval is bounded by $[0,w]$. For an interval crossing the split, take zero as the lower bound and the maximum of $w$ and the ordinary upper bound as the upper bound. This uses only the measured bound. No assumption about decay or rounding accuracy in the tail is required. When a real-valued difference bound is below the finite binary32 range, omit that lower refinement or use the most negative finite number as a conservative upper refinement, as appropriate. The direct subtraction can still produce negative infinity, which is covered by the scan.
 
 ### Prefix sums and rank
 

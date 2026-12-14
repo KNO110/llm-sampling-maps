@@ -1,0 +1,1 @@
+{"expf": {"count": 1124073472, "fingerprint": "18279593639655793835", "max_drop": 0, "log_breaks": 0, "seconds": 3.1660565}, "logf": {"count": 1065353216, "fingerprint": "14913100536073923020", "max_drop": 0, "log_breaks": 0, "seconds": 5.7572654}, "expf_tail": {"count": 1015021568, "maximum_bits": 0, "seconds": 12.2699787}, "rng": "msvc"}

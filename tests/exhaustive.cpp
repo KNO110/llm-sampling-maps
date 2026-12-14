@@ -3,6 +3,7 @@
 #include <chrono>
 #include <cmath>
 #include <iostream>
+#include <string_view>
 
 using namespace lsm;
 
@@ -12,12 +13,18 @@ struct Test {
     double u;
 };
 
-int main() try {
+int main(int argc, char** argv) try {
     NumericEnvironment::validate();
+    const bool extended = argc == 2 && std::string_view(argv[1]) == "--extended";
+    check(argc == 1 || extended, "usage: exhaustive [--extended]");
+    if (extended) {
+        const auto& tail = NumericEnvironment::exponential_tail();
+        std::cerr << "negative tail " << tail.checked << " max bits " << tail.max_bits << '\n';
+    }
     const auto& calibration = NumericEnvironment::exponential();
     std::cerr << "expf " << calibration.fingerprint << " drop " << calibration.exp_drop << '\n';
     std::cout << "case,k,points,transitions,reversals,intervals,visits,solver_s,reference_s\n";
-    const std::vector<Test> cases = {
+    std::vector<Test> cases = {
         {25.f, .03125f, 1.f, 0.f, 20, .938702184237122},
         {-8.f, .125f, .95f, .05f, 20, .7123648179},
         {0.f, .001f, 1.f, 0.f, 4, .5005},
@@ -27,9 +34,18 @@ int main() try {
         {0.f, 0.f, 1.f, 0.f, 3, 0.},
         {0.f, 0.f, 1.f, 0.f, 1, .999999999999},
     };
+    if (extended) {
+        cases = {
+            {25.f, .03125f, 1.f, 0.f, 20, .938702184237122},
+            {-8.f, .75f, .995f, 0.f, 20, .7123648179},
+            {32.f, 2.f, 1.f, 0.f, 4, .98761},
+            {0.f, 0.f, 1.f, 0.f, 3, .75},
+        };
+    }
     int id = 0;
     for (auto test : cases) {
-        ParameterDomain d{{.5f, 1.5f}, {test.p, test.p}, {test.m, test.m}};
+        ParameterDomain d{
+            {extended ? .03125f : .5f, extended ? 4.f : 1.5f}, {test.p, test.p}, {test.m, test.m}};
         Row r{{}, test.u};
         for (U j = 0; j < test.k; ++j)
             r.scores.push_back(test.base - j * test.step);

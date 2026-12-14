@@ -44,6 +44,7 @@ struct Axis {
         return grid.empty() ? start + i : grid[i];
     }
     U index(float x) const;
+    float least_positive() const { return start ? value(start) : size > 1 ? value(at(1)) : 0.f; }
 };
 using Point = std::array<U, 3>;
 struct Box {
@@ -71,18 +72,24 @@ struct Calibration {
     Wide fingerprint = 0;
     double seconds = 0;
 };
+struct TailCalibration {
+    U max_bits = 0;
+    Wide checked = 0;
+    double seconds = 0;
+};
 class NumericEnvironment {
   public:
     static void validate();
     static const Calibration& exponential();
     static const Calibration& logarithm();
+    static const TailCalibration& exponential_tail();
     static float exp(float x);
     static float log(float x);
 };
 struct Row {
     std::vector<float> scores;
     double u;
-    void validate() const;
+    void validate(float min_temperature) const;
 };
 struct SolverStats {
     Wide visits = 0, singleton = 0, decisions = 0, weights = 0, fragments = 0;

@@ -145,22 +145,34 @@ struct Work {
                     double d = double(z[j]) - double(z[0]);
                     double left = down(down(down(d) / l) - err);
                     double right = up(up(up(d) / h) + err);
-                    low = std::max(low, float(left));
-                    high = std::min(high, float(right));
+                    const double bottom = -double(std::numeric_limits<float>::max());
+                    if (left >= bottom)
+                        low = std::max(low, float(left));
+                    high = std::min(high, float(std::max(right, bottom)));
                 }
                 check(low <= high, "inconsistent exponent enclosure");
                 if (low == high) {
                     wl = wh = Env::exp(low);
                     ++stats.weights;
-                } else if (low < -128.f) {
+                } else if (low < -128.f && dom.axes[0].least_positive() >= .5f) {
                     wl = 0;
                     wh = 1;
                 } else {
                     U g = Env::exponential().exp_drop;
-                    U el = bits(Env::exp(low)), eh = bits(Env::exp(high));
-                    wl = value(el > g ? el - g : 0);
-                    wh = value(std::min(bits(1.f), eh + g));
-                    stats.weights += 2;
+                    if (low < -128.f) {
+                        wl = 0;
+                        wh = value(Env::exponential_tail().max_bits);
+                    } else {
+                        U el = bits(Env::exp(low));
+                        wl = value(el > g ? el - g : 0);
+                        wh = 0;
+                        stats.weights++;
+                    }
+                    if (high >= -128.f) {
+                        U eh = bits(Env::exp(high));
+                        wh = std::max(wh, value(std::min(bits(1.f), eh + g)));
+                        stats.weights++;
+                    }
                 }
             }
             lo[j + 1] = lo[j] + wl;
@@ -182,6 +194,15 @@ struct Work {
         return -1;
     }
     void classify(U a, U b, const Lengths& candidates) {
+        if (a == 0 && dom.axes[0].start == 0) {
+            for (U n : candidates)
+                if (layers[n].intersects(0, 1)) {
+                    ++stats.decisions;
+                    layers[n].emit(0, 1, 0);
+                }
+            if (++a == b)
+                return;
+        }
         if (dom.axes[0].size <= enumeration_limit && b > a + 1) {
             // Explicit temperature control with symbolic threshold rectangles.
             Sums exact, scratch;
@@ -287,7 +308,12 @@ IntervalSolver::IntervalSolver(ParameterDomain d, Wide v, Wide f, bool joint, bo
       enumeration_limit_(limit) {
     Env::validate();
     check(v > 0 && v <= 1000000000 && f > 0 && f <= 1000000000, "invalid solver budget");
+    if (domain_.axes[0].start == 0)
+        check(Env::exp(-std::numeric_limits<float>::infinity()) == 0.f,
+              "temperature zero requires expf(-inf) == 0");
     const auto& m = domain_.axes[2];
+    if (domain_.axes[0].least_positive() == 0.f)
+        return;
     log_runs_.push_back(0);
     if (m.size <= 65536 || !m.grid.empty()) {
         float prev = -std::numeric_limits<float>::infinity();
@@ -309,12 +335,18 @@ IntervalSolver::IntervalSolver(ParameterDomain d, Wide v, Wide f, bool joint, bo
 }
 Partition IntervalSolver::split(const Row& row, const RegionSet& pop) const {
     Env::validate();
-    row.validate();
+    row.validate(domain_.axes[0].least_positive());
     check(!pop.empty(), "empty population");
     for (auto& z : pop)
         for (int i = 0; i < 3; i++)
             check(z.hi[i] <= domain_.axes[i].size, "region outside domain");
     auto total = volume(pop);
+    if (domain_.axes[0].least_positive() == 0.f) {
+        Partition result;
+        result.buckets.push_back({0, pop});
+        result.stats.fragments = pop.size();
+        return result;
+    }
     U k = U(row.scores.size());
     Work w{row,
            domain_,

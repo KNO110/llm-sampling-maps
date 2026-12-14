@@ -1,5 +1,5 @@
-#include "sampling_maps/core.hpp"
 #include "sampling_maps/coordinates.hpp"
+#include "sampling_maps/core.hpp"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -77,8 +77,8 @@ U Axis::index(float x) const {
 }
 ParameterDomain::ParameterDomain(Axis t, Axis p, Axis m)
     : axes{std::move(t), std::move(p), std::move(m)} {
-    check(axes[0].start >= bits(.5f) && axes[0].at(axes[0].size - 1) <= bits(1.5f),
-          "unsupported temperature outside [0.5, 1.5]");
+    // Axis already excludes negative and nonfinite values. Positive
+    // temperatures are checked against the actual score head at each split.
     check(axes[1].start > 0 && axes[1].at(axes[1].size - 1) <= bits(1.f), "top-p outside (0,1]");
     check(axes[2].at(axes[2].size - 1) <= bits(1.f), "min-p outside [0,1]");
 }

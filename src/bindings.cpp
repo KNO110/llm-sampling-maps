@@ -140,6 +140,19 @@ PYBIND11_MODULE(_core, m) {
           py::arg("profile") = "native");
     m.def("native_profile", &SamplerPolicy::native_profile);
     m.def("validate", &NumericEnvironment::validate);
+    m.def("calibrate_tail", []() {
+        const TailCalibration* c;
+        {
+            py::gil_scoped_release release;
+            NumericEnvironment::validate();
+            c = &NumericEnvironment::exponential_tail();
+        }
+        py::dict out;
+        out["count"] = c->checked;
+        out["maximum_bits"] = c->max_bits;
+        out["seconds"] = c->seconds;
+        return out;
+    });
     m.def("calibrate", [](bool log) {
         const Calibration* c;
         {

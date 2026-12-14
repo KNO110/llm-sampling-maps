@@ -5,20 +5,30 @@
 #include <random>
 
 namespace lsm {
-void Row::validate() const {
+void Row::validate(float min_temperature) const {
     check(scores.size() > 0 && scores.size() <= max_k, "head size outside [1,128]");
+    check(std::isfinite(min_temperature) && min_temperature >= 0.f, "invalid temperature");
+    if (min_temperature == 0.f)
+        check(NumericEnvironment::exp(-std::numeric_limits<float>::infinity()) == 0.f,
+              "temperature zero requires expf(-inf) == 0");
     check(u >= 0 && u < 1, "invalid RNG draw");
     float last = std::numeric_limits<float>::infinity();
+    const double limit = min_temperature > 0.f
+                             ? double(std::numeric_limits<float>::max()) * min_temperature
+                             : std::numeric_limits<double>::infinity();
     for (float z : scores) {
-        check(std::isfinite(z / .5f) && z <= last, "non-finite or unordered head");
+        check(std::isfinite(z) && z <= last, "non-finite or unordered head");
+        check(std::abs(double(z)) <= limit, "temperature division may overflow binary32");
         last = z;
     }
 }
 // Intentionally separate from the range classifier. Reproduce b13171's scalar loop order.
 U SamplerPolicy::select(const Row& r, float t, float p, float m) {
     NumericEnvironment::validate();
-    r.validate();
-    check(t >= .5f && t <= 1.5f && p > 0 && p <= 1 && m >= 0 && m <= 1, "unsupported point");
+    check(std::isfinite(t) && t >= 0 && p > 0 && p <= 1 && m >= 0 && m <= 1, "unsupported point");
+    r.validate(t);
+    if (t == 0.f)
+        return 0;
     auto& z = r.scores;
     U n = U(z.size());
     std::array<float, max_k> w;

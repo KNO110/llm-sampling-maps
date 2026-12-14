@@ -80,6 +80,8 @@ lsm view out/nanbeige.lsmap
 
 TOML relative paths resolve against the configuration file. Use `temperature.range = [0.5, 1.5]`, `temperature.grid = [0.5, 1.0, 1.5]` or `temperature = 1.0`. The same conventions apply independently to the two thresholds.
 
+For a greedy comparison on a discrete axis, try `temperature.grid = [0.0, 0.125, 0.5, 1.0, 2.0]`. For a wider dense interval use a positive lower bound, such as `temperature.range = [0.03125, 4.0]`. See [arithmetic restrictions](numerics.md).
+
 Choose `mode = "strict"` for one sequence. For experimental multi-sequence execution set `mode = "fast"`, `strategy = "level"` or `"frontier"` and `parallel = 8` in the model section. The adapter reserves an extra sequence for the prompt. Never treat a fast map as a verified substitute for strict inference.
 
 ~~~sh

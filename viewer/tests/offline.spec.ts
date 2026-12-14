@@ -187,6 +187,28 @@ test("software slice fallback without WebGL", async ({ page }) => {
   await expect(page.locator(".response").first()).toBeVisible();
 });
 
+test("greedy comparison includes zero and high temperature", async ({
+  page,
+}) => {
+  const file = resolve("../out/temperatures.lsmap");
+  test.skip(!existsSync(file), "Build the extended temperature example first");
+  await ready(page);
+  await page.getByLabel("Select map file").setInputFiles(file);
+  await expect(page.locator(".filename span")).toHaveText("temperatures.lsmap");
+  const temperature = page.getByRole("textbox", { name: "Temperature" });
+  await expect(temperature).toHaveValue("0");
+  await expect(
+    page.getByRole("button", { name: /Token sequence/ }),
+  ).toContainText("6.25%");
+  await temperature.press("ArrowUp");
+  await expect(temperature).toHaveValue("0.03125");
+  await temperature.fill("4");
+  await temperature.press("Enter");
+  await expect(page.locator(".response").first()).toContainText(
+    "Lisbon Lyon Athens Lyon",
+  );
+});
+
 test("exact nearest token from an unfinished branch", async ({ page }) => {
   const file = resolve("../out/frontier.lsmap");
   test.skip(

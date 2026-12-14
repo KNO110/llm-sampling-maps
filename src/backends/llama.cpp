@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cmath>
 #include <ggml-backend.h>
+#include <limits>
 #include <llama.h>
 #include <map>
 #include <memory>
@@ -382,7 +383,7 @@ class Model {
     py::bytes decode(const Tokens& ids) const { return decode_tokens(vocab, ids); }
     std::pair<Tokens, std::vector<Head>> direct(U seed, int limit, float t, float p, float m) {
         check(seed != UINT32_MAX && limit >= 1 && limit <= window - int(prompt.size()) &&
-                  t >= .5f && t <= 1.5f && p > 0 && p <= 1 && m >= 0 && m <= 1,
+                  std::isfinite(t) && t >= 0.f && p > 0 && p <= 1 && m >= 0 && m <= 1,
               "invalid native sampler arguments");
         Tokens ids;
         std::vector<Head> trace;
@@ -393,6 +394,12 @@ class Model {
         for (int j = 0; j < limit; ++j) {
             trace.push_back(heads({ids}).front());
             auto& h = trace.back();
+            if (t > 0.f && t < 1.f) {
+                double limit = double(std::numeric_limits<float>::max()) * t;
+                check(std::abs(double(h.second.front())) <= limit &&
+                          std::abs(double(h.second.back())) <= limit,
+                      "temperature division may overflow binary32");
+            }
             std::vector<llama_token_data> a;
             for (int i = 0; i < k; ++i)
                 a.push_back({h.first[i], h.second[i], 0});

@@ -152,8 +152,8 @@ async function read(buffer: ArrayBuffer): Promise<Parsed> {
         seq.every(
           (v, j) =>
             Number.isInteger(v) &&
-            v >= [0x3f000000, 1, 0][i] &&
-            v <= (i === 0 ? 0x3fc00000 : 0x3f800000) &&
+            v >= [0, 1, 0][i] &&
+            v <= (i === 0 ? 0x7f7fffff : 0x3f800000) &&
             (j === 0 || (a.grid ? v > seq[j - 1] : v >= seq[j - 1])),
         ),
       "Invalid coordinate axis",

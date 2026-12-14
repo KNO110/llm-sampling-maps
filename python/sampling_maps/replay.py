@@ -13,6 +13,7 @@ from .backends import Head, ModelBackend, file_hash
 from .checkpoint import CheckpointStore, checksum, head_checksum
 from .domain import Domain, merge_boxes
 from .map import SamplingMap
+from .numerics import certificates_for
 from .storage import canonical, parse, require, sha
 
 
@@ -180,21 +181,7 @@ def arithmetic(identity, domain):
         and _core.native_profile() == identity["native"],
         "numerical profile differs from recording",
     )
-    certs = {}
-    for name, log, needed in (
-        ("expf", False, domain.axes[0].size > 64),
-        ("logf", True, domain.axes[2].grid is None and domain.axes[2].size > 65536),
-    ):
-        if needed or name in identity["certificates"]:
-            cert = {k: v for k, v in _core.calibrate(log).items() if k != "seconds"}
-            if name in identity["certificates"]:
-                require(
-                    canonical(cert) == canonical(identity["certificates"][name]),
-                    "scalar function profile differs",
-                )
-            if needed:
-                certs[name] = cert
-    return certs
+    return certificates_for(domain, identity["certificates"])
 
 
 def replay(

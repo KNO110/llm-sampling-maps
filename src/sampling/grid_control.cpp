@@ -18,8 +18,8 @@ GridControl::GridControl(ParameterDomain d) : dom(std::move(d)) {
 std::vector<std::vector<U>> GridControl::group(const Row& r, const std::vector<U>& population,
                                                int* uniform) const {
     NumericEnvironment::validate();
-    r.validate();
     const auto& T = dom.axes[0];
+    r.validate(T.least_positive());
     const auto& P = dom.axes[1];
     const auto& M = dom.axes[2];
     const auto& z = r.scores;
@@ -60,6 +60,8 @@ std::vector<std::vector<U>> GridControl::group(const Row& r, const std::vector<U
     std::vector<U> ranks(T.size * k);
     for (U i = 0; i < T.size; i++) {
         float t = value(T.at(i));
+        if (t == 0.f)
+            continue; // first ranked item, regardless of filter length
         std::array<double, max_k> sums;
         double den = 0;
         U j = 0;
