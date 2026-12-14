@@ -44,6 +44,7 @@ jobs:
       - run: lsm verify out/demo.lsmap
       - run: lsm export out/demo.lsmap
       - run: lsm export examples/ratio-71.lsmap --include examples/ratio-42.lsmap --output out/collection.html
+      - run: python scripts/pack_viewer.py
       - run: python tests/stress_map.py out/stress.lsmap
       - if: runner.os == 'Linux'
         working-directory: viewer

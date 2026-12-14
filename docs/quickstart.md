@@ -4,6 +4,8 @@
 
 Double-click the standalone viewer HTML file, then choose **Open map** or drop an `.lsmap` file on the page. A current browser with WebAssembly is required. WebGL2 enables the 3D view. Slices and the table work without it. The standalone file contains its fonts, scripts, decompressor, index and an example. It does not need a model, Python, an inference GPU or a network connection.
 
+After building the viewer and installing the Python package, run `python scripts/pack_viewer.py` from the repository root to produce a local `dist/llm-sampling-maps.html` and a ZIP with both example seeds, a short guide, notices and checksums. The packaging script uses an explicit allowlist. It never searches private experiment directories.
+
 The bundled example is a measured Nanbeige4.3-3B response map for a short arithmetic prompt. At (1, 0.95, 0.05), seed 71, the model answered 540. The requested number of additional liters is 54 / 0.30 − 54 = 126. Use **Nearest change** to move to a witness. **Change coordinates** lists the witness and zero-based token position. The example was selected after observing the outputs. It illustrates the interface, not expected model accuracy.
 
 - Drag to rotate, scroll to zoom, right-drag to pan and click a visible surface to select a point. Use **Clip** to expose interior regions.
