@@ -46,6 +46,7 @@ struct Work {
     const ParameterDomain& dom;
     Wide visit_budget, fragment_budget;
     bool tight;
+    U enumeration_limit;
     std::vector<Layer> layers;
     SolverStats stats;
     U k;
@@ -181,8 +182,23 @@ struct Work {
         return -1;
     }
     void classify(U a, U b, const Lengths& candidates) {
-        if (dom.axes[0].size <= 64 && b > a + 1) {
-            for (U i = a; i < b; ++i) classify(i, i + 1, candidates);
+        if (dom.axes[0].size <= enumeration_limit && b > a + 1) {
+            // Explicit temperature control with symbolic threshold rectangles.
+            Sums exact, scratch;
+            for (U i = a; i < b; ++i) {
+                bounds(i, i + 1, candidates.back(), exact, scratch);
+                U j = 1;
+                for (U n : candidates) {
+                    if (!layers[n].intersects(i, i + 1))
+                        continue;
+                    ++stats.decisions;
+                    while (j < n && exact[j] < row.u * exact[n])
+                        ++j;
+                    if (++spans > visit_budget * max_k || spans > fragment_budget * 8)
+                        throw BudgetExceeded("temperature span budget");
+                    layers[n].emit(i, i + 1, j - 1);
+                }
+            }
             return;
         }
         Lengths active;
@@ -266,8 +282,9 @@ struct Work {
     }
 };
 } // namespace
-IntervalSolver::IntervalSolver(ParameterDomain d, Wide v, Wide f, bool joint, bool tight)
-    : domain_(std::move(d)), visit_budget_(v), fragment_budget_(f), joint_(joint), tight_(tight) {
+IntervalSolver::IntervalSolver(ParameterDomain d, Wide v, Wide f, bool joint, bool tight, U limit)
+    : domain_(std::move(d)), visit_budget_(v), fragment_budget_(f), joint_(joint), tight_(tight),
+      enumeration_limit_(limit) {
     Env::validate();
     check(v > 0 && v <= 1000000000 && f > 0 && f <= 1000000000, "invalid solver budget");
     const auto& m = domain_.axes[2];
@@ -299,7 +316,15 @@ Partition IntervalSolver::split(const Row& row, const RegionSet& pop) const {
             check(z.hi[i] <= domain_.axes[i].size, "region outside domain");
     auto total = volume(pop);
     U k = U(row.scores.size());
-    Work w{row, domain_, visit_budget_, fragment_budget_, tight_, std::vector<Layer>(k + 1), {}, k};
+    Work w{row,
+           domain_,
+           visit_budget_,
+           fragment_budget_,
+           tight_,
+           enumeration_limit_,
+           std::vector<Layer>(k + 1),
+           {},
+           k};
     w.thresholds(pop, log_runs_);
     auto result = w.finish(joint_);
     Count n;

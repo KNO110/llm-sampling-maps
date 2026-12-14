@@ -29,6 +29,7 @@ import {
   ScanLine,
   Info,
   Copy,
+  Pin,
   FileBox,
   Focus,
   FileJson,
@@ -238,6 +239,9 @@ function Detail({
   label,
   colors,
   other,
+  pinned,
+  pin,
+  select,
 }: {
   map: MapData;
   q: Point;
@@ -245,10 +249,17 @@ function Detail({
   label: number;
   colors: string[];
   other?: MapData;
+  pinned?: Point;
+  pin: (v: Point | undefined) => void;
+  select: (v: Point) => void;
 }) {
   const [showTokens, tokens] = useState(false);
   const [copied, copy] = useState(false);
-  const alt = other && other.answers[labelOf(other, q) - 1];
+  const alt = other
+    ? other.answers[labelOf(other, q) - 1]
+    : pinned
+      ? map.answers[labelOf(map, pinned) - 1]
+      : undefined;
   const diff = answer && alt ? firstDifference(answer, alt) : -1;
   const text = showTokens ? answer?.ids.join(" ") : answer?.text;
   return (
@@ -280,6 +291,15 @@ function Detail({
             {answer.stop === "eog" ? "EOG" : "Limit"}
           </span>
           <div className="flex">
+            {!other && (
+              <button
+                title={pinned ? "Unpin answer" : "Pin answer for comparison"}
+                aria-pressed={!!pinned}
+                onClick={() => pin(pinned ? undefined : q)}
+              >
+                <Pin size={14} />
+              </button>
+            )}
             <button
               onClick={() => tokens(!showTokens)}
               aria-pressed={showTokens}
@@ -303,10 +323,32 @@ function Detail({
           </div>
         </div>
       )}
-      {other && (
+      {(other || pinned) && (
         <div className="versus">
-          <strong>{other.name}</strong>
-          <div className="response">{alt ? asText(alt.text) : "Unknown"}</div>
+          {other ? (
+            <strong>
+              {other.name} · {other.metadata.mode}
+            </strong>
+          ) : (
+            pinned && (
+              <button className="jump" onClick={() => select(pinned)}>
+                Pinned {id(labelOf(map, pinned))} ·{" "}
+                {coord(map, pinned).map(number).join(" / ")}
+                <ArrowUpRight size={13} />
+              </button>
+            )
+          )}
+          <div className="response">
+            {alt
+              ? showTokens
+                ? alt.ids.map((v, k) => (
+                    <span key={k} className={diff === k ? "diff" : ""}>
+                      {v}{" "}
+                    </span>
+                  ))
+                : asText(alt.text)
+              : "Unknown"}
+          </div>
           {alt && answer && (
             <div className="tiny">
               {diff < 0
@@ -323,6 +365,7 @@ function Detail({
 function App() {
   const [map, setMap] = useState<MapData>();
   const [other, compare] = useState<MapData>();
+  const [pinned, pin] = useState<Point>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [q, setQ] = useState<Point>([0, 0, 0]);
@@ -346,10 +389,12 @@ function App() {
   const main = useRef<HTMLElement>(null);
   const selected = map ? labelOf(map, q) : 0;
   const weights = useMemo(() => (map ? labelWeights(map) : null), [map]);
+  const colorFocus =
+    mode === "Stability" || mode === "First divergence" ? selected : 0;
   const colors = useMemo(
     () =>
-      map && weights ? colorTable(map, mode, selected, weights.ordered) : [],
-    [map, mode, selected, weights],
+      map && weights ? colorTable(map, mode, colorFocus, weights.ordered) : [],
+    [map, mode, colorFocus, weights],
   );
   const plot = useMemo<Plot | undefined>(
     () =>
@@ -368,20 +413,42 @@ function App() {
         : undefined,
     [map, mode, q, other, colors, selected, ordinal, clip, view, isolated],
   );
-  const boxes = useMemo(() => {
+  const cutKey =
+    view === "3D" ? clip.map((flag, i) => (flag ? q[i] : -1)).join(",") : "";
+  const pieces = useMemo(() => {
     try {
-      return plot ? displayBoxes(geometry(plot), plot.map, ordinal) : [];
-    } catch {
-      return [];
+      return {
+        items:
+          plot && view !== "1D"
+            ? displayBoxes(geometry(plot), plot.map, ordinal)
+            : [],
+        issue: "",
+      };
+    } catch (e) {
+      return { items: [], issue: (e as Error).message };
     }
-  }, [plot, ordinal]);
+  }, [
+    map,
+    other,
+    mode,
+    colors,
+    ordinal,
+    view,
+    cutKey,
+    isolated,
+    isolated ? selected : 0,
+  ]);
+  const boxes = pieces.items;
   const stable = useMemo(
     () => (map ? [nearest(map, q), nearest(map, q, true)] : []),
     [map, q],
   );
   const changes = useMemo(
-    () => (map && view === "1D" ? segments(map, axis, q) : []),
-    [map, view, axis, q],
+    () =>
+      map && view === "1D"
+        ? segments(map, axis, q, mode === "Comparison" ? other : undefined)
+        : [],
+    [map, view, axis, q, other, mode],
   );
   const visible = useMemo(
     () =>
@@ -420,6 +487,7 @@ function App() {
     setLoading(true);
     try {
       const data = await read(buf, name);
+      pin(undefined);
       if (comparison && map) {
         if (!compatible(map, data))
           throw Error("Comparison requires identical axes.");
@@ -836,7 +904,7 @@ function App() {
                                 edge(map.axes[axis], c.start, ordinal)) *
                                 100 +
                               "%",
-                            background: colors[c.label],
+                            background: c.compareColor ?? colors[c.label],
                           }}
                           onClick={() => update(axis, c.start)}
                         />
@@ -864,7 +932,9 @@ function App() {
                           <span>
                             <i
                               className="dot"
-                              style={{ background: colors[c.label] }}
+                              style={{
+                                background: c.compareColor ?? colors[c.label],
+                              }}
                             />
                             {id(c.label)}
                           </span>
@@ -873,9 +943,10 @@ function App() {
                     </div>
                   </div>
                 )}
-                {!boxes.length && (
+                {view !== "1D" && !boxes.length && (
                   <div className="empty">
-                    No visible regions. Reset the clipping planes or selection.
+                    {pieces.issue ||
+                      "No visible regions. Reset the clipping planes or selection."}
                   </div>
                 )}
                 {view === "3D" && (
@@ -931,6 +1002,9 @@ function App() {
                 )}
                 <Detail
                   map={map}
+                  pinned={pinned}
+                  pin={pin}
+                  select={choose}
                   q={q}
                   answer={answer}
                   label={selected}

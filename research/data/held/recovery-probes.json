@@ -1,0 +1,98 @@
+{
+  "grid_27_token": {
+    "state": "over",
+    "observed": 0.5
+  },
+  "grid_27_verdict": {
+    "state": "unchanged",
+    "observed": null
+  },
+  "random_27_token": {
+    "state": "over",
+    "observed": 0.32024897157774906
+  },
+  "random_27_verdict": {
+    "state": "unchanged",
+    "observed": null
+  },
+  "sobol_27_token": {
+    "state": "over",
+    "observed": 0.12251091003417969
+  },
+  "sobol_27_verdict": {
+    "state": "unchanged",
+    "observed": null
+  },
+  "adaptive_27_token": {
+    "state": "over",
+    "observed": 0.11198544502258301
+  },
+  "adaptive_27_verdict": {
+    "state": "unchanged",
+    "observed": null
+  },
+  "grid_125_token": {
+    "state": "over",
+    "observed": 0.25
+  },
+  "grid_125_verdict": {
+    "state": "unchanged",
+    "observed": null
+  },
+  "random_125_token": {
+    "state": "over",
+    "observed": 0.1318759824056032
+  },
+  "random_125_verdict": {
+    "state": "unchanged",
+    "observed": null
+  },
+  "sobol_125_token": {
+    "state": "over",
+    "observed": 0.11291858841929713
+  },
+  "sobol_125_verdict": {
+    "state": "unchanged",
+    "observed": null
+  },
+  "adaptive_125_token": {
+    "state": "over",
+    "observed": 0.11198484897613525
+  },
+  "adaptive_125_verdict": {
+    "state": "unchanged",
+    "observed": null
+  },
+  "grid_729_token": {
+    "state": "over",
+    "observed": 0.125
+  },
+  "grid_729_verdict": {
+    "state": "unchanged",
+    "observed": null
+  },
+  "random_729_token": {
+    "state": "over",
+    "observed": 0.07677374439865484
+  },
+  "random_729_verdict": {
+    "state": "unchanged",
+    "observed": null
+  },
+  "sobol_729_token": {
+    "state": "over",
+    "observed": 0.05397123098373413
+  },
+  "sobol_729_verdict": {
+    "state": "unchanged",
+    "observed": null
+  },
+  "adaptive_729_token": {
+    "state": "over",
+    "observed": 0.04468655586242676
+  },
+  "adaptive_729_verdict": {
+    "state": "unchanged",
+    "observed": null
+  }
+}

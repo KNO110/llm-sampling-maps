@@ -31,12 +31,18 @@ class Scheduler:
             return
         if self.mode == "nearest":
             priority = min(self.metric.lower(b) for b in node.regions)
+        elif self.mode == "progressive":
+            priority = (min(self.metric.lower(b) for b in node.regions), -len(node.prefix))
         elif self.mode == "bounded_dfs":
             priority = (-len(node.prefix), min(self.metric.lower(b) for b in node.regions))
         elif self.mode == "volume":
             priority = -sum(self.metric.domain.measure(b) for b in node.regions)
         elif self.mode == "level":
             priority = len(node.prefix)
+        elif self.mode == "frontier":
+            priority = -len(node.prefix)
+        elif self.mode == "prefix_order":
+            priority = node.prefix
         else:
             priority = -node.id
         heapq.heappush(self.queue, (priority, node.id))
@@ -61,6 +67,8 @@ class MapBuilder:
         *,
         strategy=None,
         checker=None,
+        thinking=None,
+        prefix_pruning=False,
         solver_visits=8000000,
         solver_fragments=1000000,
     ):
@@ -68,18 +76,36 @@ class MapBuilder:
         self.domain = domain if domain is not None else Domain()
         self.mode = mode
         require(mode in ("strict", "fast"), "invalid arithmetic mode")
+        require(
+            mode != "strict" or not getattr(model, "experimental", False),
+            "experimental backend requires mode='fast'",
+        )
         if (
             mode == "strict"
             and model.batch_capacity > 1
             and not getattr(model, "batch_invariant", False)
         ):
             raise ValueError("strict mode requires one sequence per model evaluation")
-        self.strategy = strategy or ("dfs" if mode == "strict" else "level")
+        self.strategy = strategy or ("dfs" if mode == "strict" else "frontier")
+        self.search_strategy = "nearest" if strategy == "nearest" else "bounded_dfs"
         require(
-            self.strategy in ("dfs", "volume", "level", "nearest", "bounded_dfs"),
+            self.strategy
+            in (
+                "dfs",
+                "volume",
+                "level",
+                "nearest",
+                "bounded_dfs",
+                "frontier",
+                "progressive",
+                "prefix_order",
+            ),
             "unknown traversal strategy",
         )
         self.checker = checker
+        require(thinking is None or type(thinking) is bool, "thinking must be boolean")
+        self.thinking = thinking
+        self.prefix_pruning = prefix_pruning
         self.visits = solver_visits
         self.fragments = solver_fragments
         self.last_map = None
@@ -136,6 +162,7 @@ class MapBuilder:
         record_head=None,
         progress=None,
         compact=False,
+        resume_order=None,
     ):
         require(isinstance(prompt, str), "prompt must be a string")
         require(type(top_k) is int and 1 <= top_k <= 128, "top-k outside [1,128]")
@@ -152,6 +179,11 @@ class MapBuilder:
             max_regions >= 1 and max_ram_gib > 0 and min_disk_mib >= 0, "invalid resource limit"
         )
         require(goal != "search" or self.checker is not None, "verdict search requires a checker")
+        if self.prefix_pruning and goal == "search":
+            require(
+                self.mode == "strict" and callable(getattr(self.checker, "prefix_verdict", None)),
+                "prefix pruning requires strict mode and a prefix-aware checker",
+            )
         require(
             not compact or (goal == "stability" and not checkpoint),
             "compact certificates require a single uninterrupted stability query",
@@ -163,22 +195,41 @@ class MapBuilder:
         self.stop_requested = False
         self.last_map = None
         self.last_report = None
-        begin = time.monotonic()
+        begin = time.perf_counter()
         q = self.domain.anchor(anchor)
         metric = Metric(self.domain, q)
         strategy = (
             self.strategy
             if goal == "build"
-            else (
-                "bounded_dfs" if goal == "search" and self.strategy == "bounded_dfs" else "nearest"
-            )
+            else (self.search_strategy if goal == "search" else "nearest")
         )
         scheduler = Scheduler(strategy, metric)
+        if resume_order is not None:
+            require(
+                resume
+                and goal == "build"
+                and self.mode == "strict"
+                and resume_order in ("dfs", "volume", "prefix_order", "progressive"),
+                "rescheduling requires a strict full-map checkpoint",
+            )
+            scheduler = Scheduler(resume_order, metric)
         _core.validate()
         solver = _core.IntervalSolver(self.domain.native, self.visits, self.fragments)
         draws = _core.draws(seed, max_tokens, self.model.rng)
         profile = self.model.prepare(prompt, top_k, max_tokens)
+        certificates = {}
+        for name, log, needed in (
+            ("expf", False, self.domain.axes[0].size > 64),
+            ("logf", True, self.domain.axes[2].grid is None and self.domain.axes[2].size > 65536),
+        ):
+            if needed:
+                certificates[name] = {
+                    k: v for k, v in _core.calibrate(log).items() if k != "seconds"
+                }
         identity = {
+            "thinking": self.thinking,
+            "thinking_opened": prompt.endswith("<think>\n"),
+            "certificates": certificates,
             "mode": self.mode,
             "profile": profile,
             "top_k": top_k,
@@ -190,6 +241,7 @@ class MapBuilder:
             "core_sha256": file_hash(_core.__file__),
             "draws_sha256": sha(canonical(draws)),
             "strategy": strategy,
+            "prefix_pruning": bool(self.prefix_pruning and goal == "search"),
             "checker": self.checker.spec() if hasattr(self.checker, "spec") else None,
         }
         task = {
@@ -295,15 +347,21 @@ class MapBuilder:
             if store:
                 store.save(changed, stats, last_id)
         stats["attempts"] += 1
+        stats.setdefault("execution_orders", []).append(scheduler.mode)
         stats["start_nodes"] = stats["nodes"]
-        stats["setup_s"] = time.monotonic() - begin
+        stats["setup_s"] = time.perf_counter() - begin
         elapsed_before = stats["seconds"]
         process = psutil.Process()
         batch = (
-            self.model.batch_capacity if self.mode == "fast" and scheduler.mode == "level" else 1
+            self.model.batch_capacity
+            if self.mode == "fast" and scheduler.mode in ("level", "frontier")
+            else 1
         )
         reference = None
         nearest = {}
+        previous_node = None
+        advance = getattr(self.model, "advance", None) if self.model.batch_capacity == 1 else None
+        matched_prefixes = set()
 
         def register(n):
             nonlocal reference
@@ -321,7 +379,7 @@ class MapBuilder:
         reason = "complete"
 
         def update():
-            stats["seconds"] = elapsed_before + time.monotonic() - begin
+            stats["seconds"] = elapsed_before + time.perf_counter() - begin
             stats["peak_rss"] = max(stats["peak_rss"], process.memory_info().rss)
             stats["last_backend"] = self.model.stats()
             stats["pending"] = len(scheduler.pending)
@@ -356,14 +414,26 @@ class MapBuilder:
                         elif scheduler.queue[0][0] >= best:
                             reason = "nearest_bound"
                             break
+                    if identity["prefix_pruning"]:
+                        candidate = scheduler.pending[scheduler.queue[0][1]]
+                        stable = self.model.stable_text(candidate.prefix)
+                        if stable is not None and self.checker.prefix_verdict(stable) == v:
+                            heapq.heappop(scheduler.queue)
+                            matched_prefixes.add(candidate.id)
+                            continue
                 if max_nodes is not None and stats["nodes"] >= max_nodes:
                     reason = "node_limit"
                     break
-                if max_seconds is not None and time.monotonic() - begin >= max_seconds:
+                if max_seconds is not None and time.perf_counter() - begin >= max_seconds:
                     reason = "time_limit"
                     break
                 if stats["nodes"] % 32 == 0 or stats["nodes"] == stats["start_nodes"]:
                     update()
+                    if (stats["last_backend"].get("peak_device_bytes") or 0) > (
+                        stats["last_backend"].get("device_budget_bytes") or math.inf
+                    ):
+                        reason = "vram_limit"
+                        break
                     if process.memory_info().rss >= max_ram_gib * (1 << 30):
                         reason = "ram_limit"
                         break
@@ -376,7 +446,12 @@ class MapBuilder:
                     batch if max_nodes is None else min(batch, max_nodes - stats["nodes"])
                 )
                 try:
-                    heads = self.model.batch([node.prefix for node in todo])
+                    if advance and len(todo) == 1 and todo[0].parent == previous_node:
+                        prefix = todo[0].prefix
+                        heads = [advance(prefix[-1], len(prefix))]
+                    else:
+                        heads = self.model.batch([node.prefix for node in todo])
+                    previous_node = todo[0].id if len(todo) == 1 else None
                 except MissingPrefix:
                     if len(todo) != 1:
                         raise
@@ -421,7 +496,11 @@ class MapBuilder:
                             if self.checker:
                                 start = time.perf_counter()
                                 try:
-                                    verdict = self.checker(text)
+                                    verdict = (
+                                        self.checker.grade(text, eog)
+                                        if hasattr(self.checker, "grade")
+                                        else self.checker(text)
+                                    )
                                 except TimeoutError:
                                     verdict = "timeout"
                                 except Exception:  # noqa: BLE001 - isolate checker failures
@@ -437,7 +516,7 @@ class MapBuilder:
                     # A prefix is committed as one unit. No partial split is observable.
                     scheduler.pending.pop(n.id)
                     if store:
-                        changed[n.id] = Node(n.id, n.parent, n.prefix, [])
+                        changed[n.id] = n.retired()
                     for child in children:
                         if child.answer is None:
                             scheduler.add(child)
@@ -462,7 +541,11 @@ class MapBuilder:
                 save()
             raise
         if reason == "complete" and scheduler.pending:
-            reason = "nearest_bound" if stats.get("pruned") else "unresolved"
+            if len(matched_prefixes) == len(scheduler.pending):
+                reason = "grade_certified"
+            else:
+                reason = "nearest_bound" if stats.get("pruned") else "unresolved"
+        stats["matching_grade_prefixes"] = len(matched_prefixes)
         stats["reason"] = reason
         save()
         answers = []
@@ -474,7 +557,10 @@ class MapBuilder:
         for i in sorted(scheduler.pending):
             regions.extend((*r, 0) for r in scheduler.pending[i].regions)
         result = SamplingMap(
-            self.domain, answers, regions, {**identity, "stats": stats, "goal": goal}
+            self.domain,
+            answers,
+            regions,
+            {**identity, "stats": stats, "goal": goal, "anchor": task["anchor"]},
         )
         self.last_map = result
         if goal != "build":
@@ -493,6 +579,29 @@ class MapBuilder:
                         bounds.consider(b, diff)
                 report["token"] = bounds.report()
                 report["answer"] = reference.answer
+                if matched_prefixes:
+                    grades = Bounds(metric)
+                    for j, n in enumerate((leaves[k] for k in sorted(leaves)), 1):
+                        verdict = n.answer["verdict"]
+                        if verdict != reference.answer["verdict"]:
+                            diff = divergence(reference.prefix, n.prefix)
+                            for b in n.regions:
+                                grades.consider(
+                                    b, diff, j, unresolved=verdict not in ("pass", "fail")
+                                )
+                    for n in scheduler.pending.values():
+                        if n.id not in matched_prefixes:
+                            for b in n.regions:
+                                grades.consider(b, unresolved=True)
+                    report["verdict"] = grades.report()
+                    result.metadata["verdict_certificate"] = {
+                        "anchor": task["anchor"],
+                        "result": report["verdict"],
+                    }
+                result.metadata["token_certificate"] = {
+                    "anchor": task["anchor"],
+                    "result": report["token"],
+                }
             report["summary"] = result.summary()
             self.last_report = report
         return result

@@ -1,0 +1,55 @@
+# Negative results, failures and limits
+
+Preserve failed attempts separately from corrected measurements. [Study results](results.md) · [Raw tables](data)
+
+## Batch invariance did not hold
+
+On Nanbeige and Qwen3, three original tasks per model and two repetitions, level-order execution gave these totals. A batch size indicates the maximum active sequence count. The model may see fewer sequences when the frontier is small. Width one used the strict DFS reference.
+
+| Capacity | Time, s | Identical whole maps / 12 | Identical anchor sequences / 12 |
+|---:|---:|---:|---:|
+| 1 | 11.86 | 12 | 12 |
+| 2 | 16.59 | 0 | 4 |
+| 4 | 12.50 | 0 | 6 |
+| 8 | 9.61 | 0 | 2 |
+| 16 | 8.02 | 0 | 4 |
+| 32 | 6.55 | 0 | 2 |
+| 64 | 5.48 | 0 | 2 |
+
+Deepest-frontier execution took 5.30 s at width 64, again with zero matching whole maps. At width two it matched two whole maps. This is not a speedup of the strict task. Host storage and KV layout, dispatch choices, numerical precision and batching can all affect logits. [Level order](data/batch.jsonl) · [Deepest frontier](data/frontier.jsonl)
+
+In controlled short-prefix probes, duplicate continuations, repeated evaluation, reordered rows, rollback and replay each reproduced the same head in 72 of 72 within-geometry comparisons. Only 7 of 72 comparisons between a batch and a singleton agreed bitwise. Even singleton evaluation under a changed context geometry matched the original single-sequence head in only 48 of 96 comparisons. This is evidence against assuming numerical invariance. The tests do not isolate every possible cause or prove the correctness of cache reuse on other architectures. [Diagnostic records](data/diagnostics.jsonl)
+
+## General verdict search can lose
+
+On 80 development maps the initial global priority search visited 15,280 prefixes and replayed another 37,595 tokens. Its 112.61 s exceeded 40.50 s for complete construction. An interleaved comparison on the same tasks measured 111.82 s for global priority, 46.88 s for bounded DFS and 41.26 s for a complete map with its verdict query. Bounded DFS eliminated the replayed tokens, but the queue and distance calculations still cost time. Only two cases had changing verdicts. The default verdict traversal is bounded DFS. The original global priority strategy remains available. [Scheduler trials](data/schedules.jsonl)
+
+The checker-specific optimization in the follow-up requires a proof that a prefix cannot change its grade. It will save little work if the grade depends on the final token or if almost every prefix remains valid. It cannot safely skip arbitrary program execution or semantic grading.
+
+## Coverage can be low for long sequences
+
+The full range at a 2,048-prefix cap covered only about 1.20% of binary32 settings at 64 tokens for the catalog prompt and 0.28% for the multilingual prompt. With the same budget at 2,048 tokens the covered fractions were approximately 1.31 × 10⁻¹¹ and 3.64 × 10⁻⁹. Counting bit patterns gives a different result from measuring geometric width. Neither number is an estimate of answer quality. [Scaling rows](data/scaling.jsonl)
+
+The two complete 2,048-token narrow maps in the initial length experiment each had one answer. Two later nontrivial maps deliberately straddled a change identified on the anchor trajectory. Their completion does not imply that wide maps of comparable length are tractable.
+
+## Experiment log
+
+| Observation | Response |
+|---|---|
+| A long prompt plus 2,048 outputs did not fit the pilot context of 3,072. | Preserve the first 38 successful calls. Repeat all four long trajectory checks at 6,144 context slots. [Pilot](data/pilot.jsonl) · [Repeat](data/pilotlong.jsonl) |
+| The first 64-way test reserved 65 sequences including the prompt but only 64 possible outputs. llama.cpp aborted during initialization. | Preserve the smaller-width results. Reserve a 128-output batch when 65 sequences are required. Rerun the full comparison. [Original attempts](data/batch-initial.jsonl) |
+| A finite-grid harness used an inverted top-p interval. | Domain validation rejected it before collecting results. Correct the upper endpoints and rerun the native grid and top-k studies. |
+| In-memory profile tuples compared unequal to arrays after JSON round-trip. | Compare canonical serialized profile values. Verify that true profile changes still fail. Repeat the recovery study. |
+| One held-out map reached 3,072 prefixes. Six searches hit 24 s, all for seed 65537. | The difficult map was stopped at 2,048 prefixes in a new run, restored, and completed at 4,261. Every region agreed with the uninterrupted run. All six renewed searches agreed with their full maps. [Recovery](data/recovery.jsonl) |
+| One additional weight-profile search reached its 20 s limit. | The corresponding complete map and its offline query are available. The censored duration stays in the raw table. [Weight profiles](data/quantdev/summary.jsonl) |
+| A Ukrainian task stopped after 5,000 nodes, then a separate volume-first attempt stopped after 420 s at 10,744 nodes. | The latter checkpoint resumed in lexicographic prefix order. The final map covered 18,332 prefixes. The two incomplete files were retained. [Extension](data/uk-partial.json) · [Final](data/uk-resumed.json) |
+| Native device top-k did not always return sorted scores. | Sort the returned candidate pairs, retain a guard candidate for tie detection, and mark device selection experimental. [Host comparison](data/device.jsonl) |
+
+## Scope of the evidence
+
+- The original tasks were reused for arithmetic and implementation checks. They are not independent replications of the method's usefulness. Several later performance studies also share prompts.
+- The held-out and follow-up checks compare a single typed-output protocol at short limits. A low pass rate can make prefix rejection easier. A stable incorrect answer is still incorrect.
+- Tokenization, prompt formatting, EOG handling, RNG conversion and quantization all matter. A shared seed across different execution profiles does not imply a shared answer.
+- The reported timings are from a single rented host and local development machines. Package compilation, VM activity, CPU scheduling and concurrent non-inference work can affect wall-clock observations. Process-local calibration is excluded from warmed comparisons. It can dominate a short one-off job.
+- MOE-specific state handling, general speculative decoding, penalties, grammar changes, unbounded temperature ranges, portable correctly rounded libm and guaranteed fast-mode invariance have not been established. No custom fused CUDA classifier or universal service-speed claim is made.
+- A public release, dependency license review for every distribution target and independent external replication remain separate decisions.

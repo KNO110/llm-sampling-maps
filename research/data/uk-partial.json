@@ -1,0 +1,18 @@
+{
+  "name": "uk",
+  "seconds": 420.24815841100644,
+  "verified": true,
+  "comparison": {
+    "same": "458048115533836142012",
+    "different": "0",
+    "unknown": "21430140562327786871038",
+    "graded": "458048115533836142012",
+    "verdict_different": "0"
+  },
+  "complete": false,
+  "nodes": 10744,
+  "answers": 1389,
+  "unknown": "302348001865548885563",
+  "anchor_grade": "fail",
+  "reason": "time_limit"
+}

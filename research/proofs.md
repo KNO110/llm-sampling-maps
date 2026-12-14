@@ -93,7 +93,21 @@ Every retained point has matched all earlier tokens. Otherwise it would already 
 
 For verdict search, a completed alternative with a different deterministic grade supplies an upper bound $u$. Unresolved regions have the lower bounds from projection. Any region with lower bound at least $u$ cannot improve the radius. The traversal may process the smallest lower bound first or visit siblings by increasing lower bound while descending depth first. Both give the same optimum when all necessary checks finish. Missing grades and grader errors remain unresolved for this query.
 
-## 5. Worst-case cost
+## 5. Checker-specific exclusions
+
+Let a deterministic checker return a terminal label $G(y)$. Suppose a text prefix $s$ is guaranteed to remain a prefix of every decoded continuation of a node, and the checker can prove $G(su)=v$ for every possible text suffix $u$. If the anchor verdict is $v$, no setting in the node can be an opposite-verdict witness. Excluding that node cannot change the sought minimum. No sampler probabilities are modified. A branch excluded this way remains unresolved for the full-answer map. The grade search can still return a complete certificate.
+
+The llama.cpp adapter concatenates token-piece bytes and incrementally decodes UTF-8. At a prefix boundary it excludes an incomplete trailing code point from the committed text. This hypothesis can fail for a decoder that retrospectively normalizes or replaces earlier text. Such backends return no stable prefix by default.
+
+For the integer checker the accepted text consists of whitespace, an optional sign, optional leading zeros, the target decimal magnitude and optional trailing whitespace. Zero permits either sign and requires at least one zero. The implementation uses the following necessary conditions on a committed prefix.
+
+1. After removing leading whitespace, the observed sign must allow the target sign. A missing sign cannot be inserted before already emitted digits.
+2. The remaining non-whitespace characters must be ASCII decimal digits. Removing leading zeros leaves a prefix of the target magnitude.
+3. If whitespace already follows a nonempty numeric part, the part must already pass. Further non-whitespace characters would place whitespace inside the result.
+
+Violation implies failure under every extension. Prefixes containing only whitespace, a compatible sign or only compatible leading zeros need more evidence and remain open. For exact stripped text, a prefix that can neither grow into the target nor already equal it after stripping cannot pass. For substring inclusion, a substring already present inside the stripped prefix cannot disappear through concatenation. The JSON, last-integer and general code checkers use no such rule.
+
+## 6. Worst-case cost
 
 In an unrestricted deterministic prefix-oracle model suppose that each reachable, unqueried nonterminal prefix admits two possible next heads giving different next IDs for at least one setting reaching that prefix. If an algorithm reporting every exact answer skips that query, the oracle can be changed only at this prefix. The transcript of queries is unchanged but at least one required answer differs. No such algorithm is correct for both oracles. It follows that $V$ reachable nonterminal prefixes require at least $V$ oracle results under these assumptions. Batched kernels may return many results per call.
 

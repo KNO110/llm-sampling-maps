@@ -1,0 +1,39 @@
+# Qwen3-1.7B or Nanbeige4.3-3B, using the model's embedded GGUF template.
+[model]
+backend = "llama.cpp"
+model = "../models/qwen17.gguf"
+profile = "llama-b13171"
+gpu_layers = 99
+threads = 4
+context = 18432
+kv = "q4_0"
+
+[chat]
+thinking = true
+system = "Solve the problem. Finish with a separate final line beginning with #### followed by the integer result."
+user = "A school has 84 students. Each student studies at least one of algebra, geometry, and logic. The three courses have 47, 42, and 39 students. Each pair of courses shares exactly 18 students, including anyone in all three. How many study all three?"
+
+[domain]
+temperature.grid = [0.55, 0.6, 0.65]
+top_p.grid = [0.93, 0.95, 0.97]
+min_p.grid = [0.0, 0.01, 0.03]
+
+[generation]
+seed = 42
+max_tokens = 16384
+top_k = 20
+mode = "strict"
+strategy = "progressive"
+anchor = [0.6, 0.95, 0.0]
+
+[checker]
+kind = "gsm8k"
+expected = 10
+
+[limits]
+max_seconds = 1800
+max_ram_gib = 48
+
+[output]
+map = "../out/thinking.lsmap"
+checkpoint = "../out/thinking.lsmwork"

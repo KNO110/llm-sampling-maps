@@ -7,8 +7,9 @@ from fractions import Fraction
 
 from . import _core
 from .analysis import Bounds, divergence
-from .domain import Domain, Metric, volume
-from .storage import MapReader, require, write
+from .domain import NAMES, Domain, Metric, volume
+from .storage import MapReader, canonical, require, write
+from .thinking import completion
 
 
 class SamplingMap:
@@ -88,8 +89,45 @@ class SamplingMap:
             for key, val in weights.items()
         }
 
-    def lookup(self, temperature=1.0, top_p=0.95, min_p=0.05):
-        q = self.domain.index(temperature, top_p, min_p)
+    def distribution(self, **axis_weights):
+        """Integrate a product measure. Override point weights for any explicit grid."""
+        if not set(axis_weights).issubset(NAMES):
+            raise ValueError("unknown distribution axis")
+        sums = {}
+        for i, axis in enumerate(self.domain.axes):
+            if NAMES[i] not in axis_weights:
+                continue
+            weight = axis_weights[NAMES[i]]
+            if axis.grid is None or len(weight) != axis.size:
+                raise ValueError("supply one weight per explicit grid point")
+            partial = [Fraction(0)]
+            for w in weight:
+                x = Fraction(str(w))
+                if x < 0:
+                    raise ValueError("negative weight")
+                partial.append(partial[-1] + x)
+            if partial[-1] == 0:
+                raise ValueError("zero total weight")
+            sums[i] = [x / partial[-1] for x in partial]
+        result = Counter()
+        for r in self.regions:
+            p = Fraction(1)
+            for i, axis in enumerate(self.domain.axes):
+                a, b = r[2 * i : 2 * i + 2]
+                p *= sums[i][b] - sums[i][a] if i in sums else axis.measure(a, b)
+            result[r[-1]] += p
+        return dict(result)
+
+    def _index(self, temperature, top_p, min_p):
+        if temperature is not None and top_p is not None and min_p is not None:
+            return self.domain.index(temperature, top_p, min_p)
+        default = self.domain.values(self.domain.anchor(self.metadata.get("anchor")))
+        return self.domain.index(
+            *(v if v is not None else x for v, x in zip((temperature, top_p, min_p), default))
+        )
+
+    def lookup(self, temperature=None, top_p=None, min_p=None):
+        q = self._index(temperature, top_p, min_p)
         r = self.regions[self.index.lookup(q)]
         a = {
             "point": self.domain.values(q),
@@ -99,10 +137,23 @@ class SamplingMap:
         }
         if r[-1]:
             a.update(self.answers[r[-1] - 1])
+            if self.metadata.get("thinking") is not None:
+                parts = self.completion(r[-1])
+                a.update(thinking_state=parts.state, final_text=parts.final)
         return a
 
-    def stability(self, temperature=1.0, top_p=0.95, min_p=0.05):
-        q = self.domain.index(temperature, top_p, min_p)
+    def completion(self, label):
+        require(0 < label <= len(self.answers), "unknown answer")
+        a = self.answers[label - 1]
+        return completion(
+            a["text"],
+            bool(self.metadata.get("thinking")),
+            opened=self.metadata.get("thinking_opened", False),
+            finished=a["stop"] == "eog",
+        )
+
+    def stability(self, temperature=None, top_p=None, min_p=None):
+        q = self._index(temperature, top_p, min_p)
         label = self.regions[self.index.lookup(q)][-1]
         if not label:
             return {"status": "unknown_anchor", "token": None, "verdict": None}
@@ -110,6 +161,12 @@ class SamplingMap:
         metric = Metric(self.domain, q)
         token = Bounds(metric)
         verdict = Bounds(metric) if ref.get("verdict") in ("pass", "fail") else None
+        finals = (
+            {i: self.completion(i).final for i in range(1, len(self.answers) + 1)}
+            if self.metadata.get("thinking") is not None
+            else {}
+        )
+        visible = Bounds(metric) if finals.get(label) else None
         differences = {i: divergence(ref["ids"], a["ids"]) for i, a in enumerate(self.answers, 1)}
         for b in self.regions:
             j = b[-1]
@@ -119,29 +176,56 @@ class SamplingMap:
                 token.consider(b, unresolved=True)
                 if verdict:
                     verdict.consider(b, unresolved=True)
+                if visible:
+                    visible.consider(b, unresolved=True)
                 continue
             a = self.answers[j - 1]
             diff = differences[j]
             token.consider(b, diff, j)
+            if visible:
+                if not finals[j]:
+                    visible.consider(b, unresolved=True)
+                elif finals[j] != finals[label]:
+                    visible.consider(b, diff, j)
             if verdict:
                 if a.get("verdict") not in ("pass", "fail"):
                     verdict.consider(b, unresolved=True)
                 elif a["verdict"] != ref["verdict"]:
                     verdict.consider(b, diff, j)
-        return {
+        report = {
             "status": "known",
             "point": self.domain.values(q),
             "label": label,
             "token": token.report(),
+            "final_text": visible.report() if visible else None,
             "verdict": verdict.report() if verdict else None,
         }
+        # An on-line query can have additional evidence for this exact anchor.
+        # Distinguish recorded evidence from what the geometric labels alone imply.
+        for kind in ("token", "verdict"):
+            cert = self.metadata.get(kind + "_certificate")
+            if cert and cert.get("result") and self.domain.index(*cert["anchor"]) == q:
+                report[kind] = cert["result"]
+                report[kind + "_source"] = "recorded_certificate"
+        return report
 
-    def compare(self, other, *, allow_different_profiles=False):
+    def compare(self, other, *, allow_different_profiles=False, numeric=False):
         if self.domain.spec() != other.domain.spec():
             raise ValueError("comparison requires identical domains")
         if not allow_different_profiles:
-            for field in ("mode", "profile", "seed", "prompt_sha256", "top_k", "max_tokens", "rng"):
-                if self.metadata.get(field) != other.metadata.get(field):
+            for field in (
+                "mode",
+                "profile",
+                "seed",
+                "prompt_sha256",
+                "top_k",
+                "max_tokens",
+                "rng",
+                "native",
+                "draws_sha256",
+                "checker",
+            ):
+                if canonical(self.metadata.get(field)) != canonical(other.metadata.get(field)):
                     raise ValueError(f"{field} differs, explicit cross-profile comparison required")
         totals = Counter()
         for r in self.regions:
@@ -149,7 +233,8 @@ class SamplingMap:
                 b = other.regions[i]
                 overlap = 1
                 for j in (0, 2, 4):
-                    overlap *= min(r[j + 1], b[j + 1]) - max(r[j], b[j])
+                    lo, hi = max(r[j], b[j]), min(r[j + 1], b[j + 1])
+                    overlap *= self.domain.axes[j // 2].measure(lo, hi) if numeric else hi - lo
                 if not r[-1] or not b[-1]:
                     totals["unknown"] += overlap
                     continue
@@ -180,6 +265,58 @@ class SamplingMap:
             self.regions,
             compress,
         )
+
+    def completed_window(self, anchor=None):
+        """Extract the largest wholly known open L-infinity ball about the anchor.
+
+        Distances use the parent domain's spans. The result is a standalone map
+        that can be queried even after the private checkpoint is removed.
+        """
+        q = self.domain.anchor(anchor if anchor is not None else self.metadata.get("anchor"))
+        metric = Metric(self.domain, q)
+        distance = min((metric.lower(b) for b in self.regions if not b[-1]), default=None)
+        if distance == 0:
+            return None
+        window = metric.interior(distance) if distance is not None else self.domain.full
+        axes = []
+        for i, a in enumerate(self.domain.axes):
+            lo, hi = window[2 * i : 2 * i + 2]
+            axes.append(
+                [a.native.at(j) for j in range(lo, hi)]
+                if a.grid
+                else (a.native.at(lo), a.native.at(hi - 1))
+            )
+        domain = Domain(*axes)
+        answers = []
+        labels = {}
+        regions = []
+        for j in sorted(self.index.intersect(window)):
+            box = self.regions[j]
+            label = box[6]
+            require(label > 0, "unknown box intersects a supposedly complete window")
+            if label not in labels:
+                answers.append(self.answers[label - 1])
+                labels[label] = len(answers)
+            clipped = []
+            for i in (0, 2, 4):
+                clipped.extend(
+                    [max(box[i], window[i]) - window[i], min(box[i + 1], window[i + 1]) - window[i]]
+                )
+            regions.append((*clipped, labels[label]))
+        meta = {
+            k: v
+            for k, v in self.metadata.items()
+            if k not in ("token_certificate", "verdict_certificate")
+        }
+        meta["anchor"] = self.domain.values(q)
+        meta["window"] = {
+            "parent_domain": self.domain.spec(),
+            "first_unknown": metric.exact(distance),
+            "parent_points": str(self.domain.count),
+            "parent_unknown": str(self.counts[0]),
+            "ordinal_bounds": window,
+        }
+        return SamplingMap(domain, answers, regions, meta)
 
     @classmethod
     def open(cls, path):

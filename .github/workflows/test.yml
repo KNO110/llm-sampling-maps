@@ -33,6 +33,7 @@ jobs:
         working-directory: viewer
       - run: python -m pip install ".[test]"
       - run: python -m pytest -q
+      - run: python benchmarks/report.py --check
       - run: lsm build examples/demo.toml
       - run: lsm verify out/demo.lsmap
       - run: lsm export out/demo.lsmap

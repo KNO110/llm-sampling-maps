@@ -1,0 +1,230 @@
+{
+  "rows": 192,
+  "complete": 191,
+  "tasks": 24,
+  "checks": 1147,
+  "mismatch": 0,
+  "transfer": {
+    "token": {
+      "n": 24,
+      "unchanged": 0,
+      "rho": 0.19994672394310145,
+      "ci": [
+        -0.2900154023269112,
+        0.590511782356922
+      ],
+      "undefined_bootstrap": 0
+    },
+    "verdict": {
+      "n": 24,
+      "unchanged": 19,
+      "rho": -0.7605395894927246,
+      "ci": [
+        -0.9532780708364732,
+        -0.49788571958575034
+      ],
+      "undefined_bootstrap": 77
+    }
+  },
+  "methods": {
+    "build": {
+      "seconds": 271.45324408606393,
+      "nodes": 40046,
+      "build_time_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "replayed": 0,
+      "latency_s": [
+        0.03836323850846384,
+        0.5835720384930028,
+        3.3119481853907935
+      ]
+    },
+    "search": {
+      "seconds": 508.77705339496606,
+      "nodes": 27824,
+      "build_time_ratio": [
+        0.5025389414209582,
+        0.4382846164917535,
+        0.5978832485015859
+      ],
+      "replayed": 48852.0,
+      "latency_s": [
+        0.039419983100378884,
+        0.6867624709993834,
+        6.020017988400655
+      ]
+    },
+    "stability": {
+      "seconds": 19.55208683697856,
+      "nodes": 1607,
+      "build_time_ratio": [
+        12.895184440021861,
+        10.285924255944813,
+        16.089535904788047
+      ],
+      "replayed": 0,
+      "latency_s": [
+        0.03707106310757809,
+        0.06825275649316609,
+        0.20224091540439987
+      ]
+    }
+  },
+  "probes": {
+    "grid_27_token": {
+      "unchanged": 21,
+      "miss": 0,
+      "over": 170,
+      "equal": 0
+    },
+    "grid_27_verdict": {
+      "unchanged": 162,
+      "miss": 3,
+      "over": 26,
+      "equal": 0
+    },
+    "random_27_token": {
+      "unchanged": 21,
+      "miss": 17,
+      "over": 153,
+      "equal": 0
+    },
+    "random_27_verdict": {
+      "unchanged": 162,
+      "miss": 9,
+      "over": 20,
+      "equal": 0
+    },
+    "sobol_27_token": {
+      "unchanged": 21,
+      "miss": 13,
+      "over": 157,
+      "equal": 0
+    },
+    "sobol_27_verdict": {
+      "unchanged": 162,
+      "miss": 8,
+      "over": 21,
+      "equal": 0
+    },
+    "adaptive_27_token": {
+      "unchanged": 21,
+      "miss": 13,
+      "over": 153,
+      "equal": 4
+    },
+    "adaptive_27_verdict": {
+      "unchanged": 162,
+      "miss": 8,
+      "over": 21,
+      "equal": 0
+    },
+    "grid_125_token": {
+      "unchanged": 21,
+      "miss": 0,
+      "over": 170,
+      "equal": 0
+    },
+    "grid_125_verdict": {
+      "unchanged": 162,
+      "miss": 1,
+      "over": 28,
+      "equal": 0
+    },
+    "random_125_token": {
+      "unchanged": 21,
+      "miss": 12,
+      "over": 158,
+      "equal": 0
+    },
+    "random_125_verdict": {
+      "unchanged": 162,
+      "miss": 7,
+      "over": 22,
+      "equal": 0
+    },
+    "sobol_125_token": {
+      "unchanged": 21,
+      "miss": 10,
+      "over": 160,
+      "equal": 0
+    },
+    "sobol_125_verdict": {
+      "unchanged": 162,
+      "miss": 6,
+      "over": 23,
+      "equal": 0
+    },
+    "adaptive_125_token": {
+      "unchanged": 21,
+      "miss": 10,
+      "over": 144,
+      "equal": 16
+    },
+    "adaptive_125_verdict": {
+      "unchanged": 162,
+      "miss": 6,
+      "over": 18,
+      "equal": 5
+    },
+    "grid_729_token": {
+      "unchanged": 21,
+      "miss": 0,
+      "over": 170,
+      "equal": 0
+    },
+    "grid_729_verdict": {
+      "unchanged": 162,
+      "miss": 1,
+      "over": 28,
+      "equal": 0
+    },
+    "random_729_token": {
+      "unchanged": 21,
+      "miss": 8,
+      "over": 162,
+      "equal": 0
+    },
+    "random_729_verdict": {
+      "unchanged": 162,
+      "miss": 7,
+      "over": 22,
+      "equal": 0
+    },
+    "sobol_729_token": {
+      "unchanged": 21,
+      "miss": 5,
+      "over": 165,
+      "equal": 0
+    },
+    "sobol_729_verdict": {
+      "unchanged": 162,
+      "miss": 4,
+      "over": 25,
+      "equal": 0
+    },
+    "adaptive_729_token": {
+      "unchanged": 21,
+      "miss": 5,
+      "over": 136,
+      "equal": 29
+    },
+    "adaptive_729_verdict": {
+      "unchanged": 162,
+      "miss": 4,
+      "over": 16,
+      "equal": 9
+    }
+  },
+  "lookup_median_ns": {
+    "1": 6400.0,
+    "10": 48800.0,
+    "100": 483300.0,
+    "1000": 4853200.0,
+    "10000": 48920200.0
+  },
+  "open_median_s": 0.01084899999841582
+}

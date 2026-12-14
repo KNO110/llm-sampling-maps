@@ -26,6 +26,7 @@ from .grading import Checker
 from .llama import LlamaCpp
 from .map import SamplingMap
 from .storage import MapReader, require
+from .thinking import FinalChecker
 
 
 def config_file(path):
@@ -33,7 +34,8 @@ def config_file(path):
     with path.open("rb") as f:
         cfg = tomllib.load(f)
     require(
-        set(cfg) <= {"model", "domain", "generation", "limits", "checker", "output", "benchmark"},
+        set(cfg)
+        <= {"model", "domain", "generation", "limits", "checker", "output", "benchmark", "chat"},
         "unrecognized configuration section",
     )
     for group, key in [("model", "model"), ("output", "checkpoint"), ("output", "map")]:
@@ -80,15 +82,29 @@ def run(cfg, goal, overrides, resume=None, model=None):
     opts = dict(cfg["generation"])
     mode = opts.pop("mode", "strict")
     strategy = opts.pop("strategy", None)
+    prefix_pruning = opts.pop("prefix_pruning", False)
     checker = Checker(**cfg["checker"]) if "checker" in cfg else None
+    backend = model or create_model(cfg["model"])
+    thinking = None
+    if "chat" in cfg:
+        require(
+            "prompt" not in opts and hasattr(backend, "render_chat"),
+            "use either explicit chat or a raw prompt with a compatible backend",
+        )
+        opts["prompt"] = backend.render_chat(**cfg["chat"])
+        thinking = cfg["chat"].get("thinking", True)
+        if checker:
+            checker = FinalChecker(checker, thinking, opts["prompt"].endswith("<think>\n"))
     limits = dict(cfg.get("limits", {}))
     limits.update(overrides)
     builder = MapBuilder(
-        model or create_model(cfg["model"]),
+        backend,
         domain,
         mode,
         strategy=strategy,
         checker=checker,
+        thinking=thinking,
+        prefix_pruning=prefix_pruning,
         solver_visits=limits.pop("solver_visits", 8000000),
         solver_fragments=limits.pop("solver_fragments", 1000000),
     )
@@ -162,6 +178,8 @@ def dispatch(a):
         if getattr(a, "compact", False):
             overrides["compact"] = True
         if op == "resume":
+            if a.resume_order:
+                overrides["resume_order"] = a.resume_order
             manifest = CheckpointStore.read_manifest(a.path)
             require(
                 isinstance(manifest.get("config"), dict),
@@ -209,8 +227,17 @@ def dispatch(a):
     m = SamplingMap.open(a.path)
     if op == "verify":
         return {"valid": True, **m.summary()}
+    if op == "window":
+        part = m.completed_window(a.anchor)
+        if part is None:
+            raise ValueError("the anchor is unknown")
+        require(a.output.resolve() != a.path.resolve(), "choose a separate window file")
+        part.save(a.output)
+        return {"map": str(a.output), "window": part.metadata["window"], **part.summary()}
     if op == "compare":
-        return m.compare(SamplingMap.open(a.other), allow_different_profiles=a.cross_profile)
+        return m.compare(
+            SamplingMap.open(a.other), allow_different_profiles=a.cross_profile, numeric=a.numeric
+        )
     if op == "measure":
         return m.measures()
     if op == "query":
@@ -228,6 +255,7 @@ def parser():
         "search",
         "stability",
         "resume",
+        "window",
         "inspect",
         "verify",
         "query",
@@ -249,14 +277,24 @@ def parser():
             a.add_argument("--solver-visits", type=int)
             a.add_argument("--solver-fragments", type=int)
         if op == "query":
-            for k, default in zip(NAMES, (1.0, 0.95, 0.05)):
-                a.add_argument("--" + k.replace("_", "-"), type=float, default=default)
+            for k in NAMES:
+                a.add_argument("--" + k.replace("_", "-"), type=float)
             a.add_argument("--stability", action="store_true")
         if op == "stability":
             a.add_argument("--compact", action="store_true")
+        if op == "resume":
+            a.add_argument(
+                "--resume-order", choices=["dfs", "volume", "prefix_order", "progressive"]
+            )
+        if op == "window":
+            a.add_argument("--output", type=Path, required=True)
+            a.add_argument("--anchor", type=float, nargs=3)
         if op == "compare":
             a.add_argument("other", type=Path)
             a.add_argument("--cross-profile", action="store_true")
+            a.add_argument(
+                "--numeric", action="store_true", help="report exact fractions of numeric volume"
+            )
         if op in ("export", "view"):
             a.add_argument("--output", type=Path)
             a.add_argument("--format", choices=["html"], default="html")

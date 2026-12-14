@@ -4,7 +4,12 @@
 #include <chrono>
 #include <climits>
 #include <cmath>
+#include <cstdlib>
+#include <deque>
+#include <future>
 #include <limits>
+#include <memory>
+#include <thread>
 
 #if defined(__FAST_MATH__) || defined(_M_FP_FAST)
 #error "The interval solver requires IEEE floating point operations"
@@ -29,7 +34,7 @@ void NumericEnvironment::validate() {
     check(std::fegetround() == FE_TONEAREST && probe > 0.f && bits(probe + probe) == 2,
           "round-to-nearest and gradual underflow required");
 }
-static Calibration scan(bool logarithm) {
+static Calibration serial_scan(bool logarithm) {
     NumericEnvironment::validate();
     auto begin = Clock::now();
     Calibration c;
@@ -65,6 +70,80 @@ static Calibration scan(bool logarithm) {
     c.seconds = std::chrono::duration<double>(Clock::now() - begin).count();
     return c;
 }
+namespace {
+struct Piece {
+    std::unique_ptr<U[]> data;
+    U size;
+};
+Piece sample(bool logarithm, U first, U end, U last) {
+    NumericEnvironment::validate();
+    Piece p{std::make_unique_for_overwrite<U[]>(end - first), end - first};
+    for (U i = first; i < end; ++i) {
+        float y = logarithm ? NumericEnvironment::log(value(i))
+                            : NumericEnvironment::exp(-value(last - i + 1));
+        p.data[i - first] = bits(y);
+    }
+    return p;
+}
+Calibration scan(bool logarithm) {
+    NumericEnvironment::validate();
+    U workers = std::min(4u, std::thread::hardware_concurrency());
+    if (auto* s = std::getenv("LSM_SCAN_THREADS")) {
+        check(s[0] >= '1' && s[0] <= '8' && s[1] == '\0',
+              "LSM_SCAN_THREADS must be between 1 and 8");
+        workers = U(s[0] - '0');
+    }
+    if (workers <= 1)
+        return serial_scan(logarithm);
+    const auto begin = Clock::now();
+    const U last = logarithm ? bits(1.f) : bits(128.f);
+    constexpr U chunk = 1u << 20;
+    std::deque<std::future<Piece>> pending;
+    U first = 1, peak = 0, next = 1;
+    float prev = -std::numeric_limits<float>::infinity();
+    Wide h = 14695981039346656037ull;
+    Calibration c;
+    // Evaluate disjoint chunks in parallel. The single ordered reduction includes
+    // every cross-chunk pair and produces the same digest as the serial scan.
+    while (!pending.empty() || first <= last) {
+        while (first <= last && pending.size() < workers) {
+            U end = std::min(first + chunk, last + 1);
+            pending.emplace_back(
+                std::async(std::launch::async, sample, logarithm, first, end, last));
+            first = end;
+        }
+        Piece part = pending.front().get();
+        pending.pop_front();
+        for (U j = 0; j < part.size; ++j) {
+            U b = part.data[j];
+            if (logarithm) {
+                const float y = value(b);
+                check(std::isfinite(y) && y <= 0.f, "unsupported logf");
+                if (y < prev) {
+                    if (c.log_breaks.size() >= 1000000)
+                        throw BudgetExceeded("too many nonmonotone logf runs");
+                    c.log_breaks.push_back(next + j);
+                }
+                prev = y;
+            } else {
+                check(b <= bits(1.f), "unsupported expf");
+                if (b < peak)
+                    c.exp_drop = std::max(c.exp_drop, peak - b);
+                peak = std::max(peak, b);
+            }
+            h = (h ^ b) * 1099511628211ull;
+        }
+        next += part.size;
+    }
+    check(next == last + 1 && NumericEnvironment::exp(0.f) == 1.f &&
+              NumericEnvironment::exp(-0.f) == 1.f,
+          "incomplete scan or unsupported expf(0)");
+    c.checked = last;
+    c.fingerprint = h;
+    c.seconds = std::chrono::duration<double>(Clock::now() - begin).count();
+    return c;
+}
+} // namespace
 const Calibration& NumericEnvironment::exponential() {
     static const Calibration c = scan(false);
     return c;

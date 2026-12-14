@@ -4,23 +4,28 @@ __version__ = "0.1.0"
 
 from .backends import Head, ModelBackend, Recorded, Synthetic
 from .builder import MapBuilder
+from .cache import PrefixCache
 from .domain import Domain
 from .grading import Checker
 from .llama import LlamaCpp
 from .map import SamplingMap
 from .storage import MapReader
+from .thinking import FinalChecker, completion
 from .transformers import Transformers
 
 __all__ = [
     "Checker",
     "Domain",
+    "FinalChecker",
     "Head",
     "LlamaCpp",
     "MapBuilder",
     "MapReader",
     "ModelBackend",
+    "PrefixCache",
     "Recorded",
     "SamplingMap",
     "Synthetic",
     "Transformers",
+    "completion",
 ]

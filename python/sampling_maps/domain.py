@@ -168,6 +168,30 @@ class Metric:
     def lower(self, box: Sequence[int]) -> int:
         return self.distance(project(box, self.anchor))
 
+    def interior(self, radius: int) -> Box:
+        """Exact ordinal box d < radius, where radius is in metric numerator units."""
+        if radius <= 0:
+            raise ValueError("the anchor is unresolved")
+        center = []
+        for i, a in enumerate(self.anchor):
+            lo, hi = 0, a
+            while lo < hi:
+                mid = (lo + hi) // 2
+                if self.delta(i, mid) < radius:
+                    hi = mid
+                else:
+                    lo = mid + 1
+            center.append(lo)
+            lo, hi = a + 1, self.domain.axes[i].size
+            while lo < hi:
+                mid = (lo + hi) // 2
+                if self.delta(i, mid) >= radius:
+                    hi = mid
+                else:
+                    lo = mid + 1
+            center.append(lo)
+        return tuple(center)
+
     def radius(self, n: int | None):
         if n is None:
             return None

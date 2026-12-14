@@ -40,24 +40,7 @@ def live_boxes(bounds):
     if bounds.best is None:
         return [full]
     radius = bounds.best.distance
-    center = []
-    for i, a in enumerate(anchor):
-        lo, hi = 0, a
-        while lo < hi:
-            mid = (lo + hi) // 2
-            if metric.delta(i, mid) < radius:
-                hi = mid
-            else:
-                lo = mid + 1
-        center.append(lo)
-        lo, hi = a + 1, full[2 * i + 1]
-        while lo < hi:
-            mid = (lo + hi) // 2
-            if metric.delta(i, mid) >= radius:
-                hi = mid
-            else:
-                lo = mid + 1
-        center.append(lo)
+    center = metric.interior(radius)
     boxes = [tuple(center)]
     for k, w in enumerate(bounds.directions):
         i = k // 2
@@ -91,7 +74,7 @@ def certify(
         if max_nodes is not None and j >= max_nodes:
             stats["reason"] = "node_limit"
             break
-        if max_seconds is not None and time.monotonic() - begin >= max_seconds:
+        if max_seconds is not None and time.perf_counter() - begin >= max_seconds:
             stats["reason"] = "time_limit"
             break
         try:
@@ -125,12 +108,20 @@ def certify(
         if builder.model.eog(prefix[-1]) or len(prefix) == len(draws):
             done = True
             break
-    stats["seconds"] = time.monotonic() - begin
+    stats["seconds"] = time.perf_counter() - begin
     stats["last_backend"] = builder.model.stats()
     if done:
         text = builder.model.decode(prefix)
         try:
-            verdict = builder.checker(text) if builder.checker else None
+            verdict = (
+                builder.checker(text)
+                if builder.checker and not hasattr(builder.checker, "grade")
+                else (
+                    builder.checker.grade(text, builder.model.eog(prefix[-1]))
+                    if builder.checker
+                    else None
+                )
+            )
         except TimeoutError:
             verdict = "timeout"
         except Exception:  # noqa: BLE001 - isolate checker failures
@@ -159,7 +150,13 @@ def certify(
         metric.domain,
         [answer] if done else [],
         regions,
-        {**identity, "stats": stats, "goal": "stability", "token_certificate": report.get("token")},
+        {
+            **identity,
+            "stats": stats,
+            "anchor": point,
+            "goal": "stability",
+            "token_certificate": {"anchor": point, "result": report.get("token")},
+        },
     )
     report["summary"] = builder.last_map.summary()
     builder.last_report = report

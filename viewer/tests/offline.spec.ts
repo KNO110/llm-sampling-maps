@@ -1,10 +1,24 @@
 import { test, expect, type Page } from "@playwright/test";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, existsSync } from "node:fs";
 const url = pathToFileURL(resolve("dist/index.html")).href;
 const shots = resolve("../output/playwright");
 mkdirSync(shots, { recursive: true });
+test("the exported file opens without network or library paths", async ({
+  page,
+}) => {
+  const file = resolve("../out/demo.html");
+  test.skip(
+    !existsSync(file),
+    "Run lsm export on the synthetic example first.",
+  );
+  await page.context().setOffline(true);
+  await page.goto(pathToFileURL(file).href);
+  await expect(page.getByText("Embedded map")).toBeVisible();
+  await expect(page.locator("footer")).toContainText("270 settings");
+  await expect(page.locator(".response").first()).not.toBeEmpty();
+});
 async function ready(page: Page) {
   page.on("pageerror", (error) => console.error(error.message));
   page.on("console", (msg) => {
@@ -51,8 +65,11 @@ test("exact point, camera, cut planes, slices, bounds and comparison", async ({
   });
   await ready(page);
   await expect(page.getByText("540", { exact: true }).first()).toBeVisible();
+  await page.getByTitle("Pin answer for comparison").click();
   await page.getByRole("button", { name: /Verdict 8.52%/ }).click();
   await expect(page.locator(".response").first()).toHaveText("126");
+  await expect(page.locator(".versus")).toContainText("First difference");
+  await page.getByTitle("Unpin answer").click();
   await expect(page.locator(".badge").first()).toHaveText("pass");
   await page.getByText("Exact region bounds").click();
   await page.getByRole("button", { name: "Token IDs" }).click();
@@ -92,13 +109,11 @@ test("exact point, camera, cut planes, slices, bounds and comparison", async ({
   await page.getByRole("textbox", { name: "Search answers" }).fill("126");
   await page.locator(".answers button").first().click();
   await expect(page.locator(".badge").first()).toHaveText("pass");
-  await page
-    .getByLabel("Select map file")
-    .setInputFiles({
-      name: "broken.lsmap",
-      mimeType: "application/octet-stream",
-      buffer: Buffer.from("invalid"),
-    });
+  await page.getByLabel("Select map file").setInputFiles({
+    name: "broken.lsmap",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from("invalid"),
+  });
   await expect(page.getByRole("alert")).toBeVisible();
   await expect(page.locator(".filename span")).toHaveText("ratio-42.lsmap");
   expect(external).toEqual([]);

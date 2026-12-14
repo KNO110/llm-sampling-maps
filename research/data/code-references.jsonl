@@ -1,0 +1,8 @@
+{"dataset": "humaneval", "index": 88, "reference": "pass", "empty": "fail", "image": "python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016"}
+{"dataset": "humaneval", "index": 146, "reference": "pass", "empty": "fail", "image": "python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016"}
+{"dataset": "humaneval", "index": 112, "reference": "pass", "empty": "fail", "image": "python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016"}
+{"dataset": "humaneval", "index": 53, "reference": "pass", "empty": "fail", "image": "python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016"}
+{"dataset": "mbpp", "index": 177, "reference": "pass", "empty": "fail", "image": "python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016"}
+{"dataset": "mbpp", "index": 224, "reference": "pass", "empty": "fail", "image": "python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016"}
+{"dataset": "mbpp", "index": 107, "reference": "pass", "empty": "fail", "image": "python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016"}
+{"dataset": "mbpp", "index": 69, "reference": "pass", "empty": "fail", "image": "python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016"}

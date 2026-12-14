@@ -10,8 +10,10 @@ set(LSM_LLAMA_REVISION "" CACHE STRING "Override the verified git revision for a
 
 add_library(sampling_maps STATIC
   src/geometry/domain.cpp src/geometry/index.cpp src/numerics/environment.cpp
-  src/sampling/interval.cpp src/sampling/policy.cpp)
+  src/sampling/interval.cpp src/sampling/policy.cpp src/sampling/grid_control.cpp)
 target_compile_features(sampling_maps PUBLIC cxx_std_20)
+find_package(Threads REQUIRED)
+target_link_libraries(sampling_maps PUBLIC Threads::Threads)
 set_target_properties(sampling_maps PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_include_directories(sampling_maps PUBLIC include)
 if(MSVC)
@@ -50,4 +52,6 @@ if(LSM_TESTS)
   add_executable(core_tests tests/core.cpp)
   target_link_libraries(core_tests PRIVATE sampling_maps Catch2::Catch2WithMain)
   add_test(NAME core COMMAND core_tests)
+  add_executable(exhaustive tests/exhaustive.cpp)
+  target_link_libraries(exhaustive PRIVATE sampling_maps)
 endif()

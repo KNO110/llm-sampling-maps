@@ -23,13 +23,19 @@ class Node:
     prefix: tuple
     regions: list
     answer: dict | None = None
+    archived_depth: int | None = None
+
+    def retired(self):
+        # A committed internal prefix needs only the new token and parent ID.
+        return Node(self.id, self.parent, self.prefix[-1:], [], archived_depth=len(self.prefix))
 
     def record(self):
         token = self.prefix[-1] if self.prefix else -1
         data = b"".join(BOX.pack(*b) for b in self.regions)
         answer = canonical(self.answer) if self.answer is not None else b""
-        digest = checksum(self.id, self.parent, token, len(self.prefix), data, answer)
-        return self.id, self.parent, token, len(self.prefix), data, answer, digest
+        depth = len(self.prefix) if self.archived_depth is None else self.archived_depth
+        digest = checksum(self.id, self.parent, token, depth, data, answer)
+        return self.id, self.parent, token, depth, data, answer, digest
 
 
 def checksum(i, parent, token, depth, areas, answer):

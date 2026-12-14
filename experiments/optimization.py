@@ -95,11 +95,11 @@ def schedules(modeldir, aliases, out, caps, repeat):
         gc.collect()
 
 
-def batch(modeldir, aliases, out, cap, repeat):
+def batch(modeldir, aliases, out, cap, repeat, strategy="level", sizes=(1, 2, 4, 8, 16, 32, 64)):
     for alias in aliases:
         controls = {}
         # Fixed commands and task subset. Model loading is always outside the per-map times.
-        for capacity in (1, 2, 4, 8, 16, 32, 64):
+        for capacity in sizes:
             engine = LlamaCpp(modeldir / (alias + ".gguf"), parallel=capacity, context=512)
             engine.reference("One, two,", 35183, 20, 8, ANCHOR)
             for rep in range(repeat):
@@ -108,7 +108,7 @@ def batch(modeldir, aliases, out, cap, repeat):
                     key = (i, rep)
                     mode = "strict" if capacity == 1 else "fast"
                     row, m, heads = measure(
-                        engine, task, alias, 42, "dfs" if capacity == 1 else "level", cap, 16, mode
+                        engine, task, alias, 42, "dfs" if capacity == 1 else strategy, cap, 16, mode
                     )
                     if capacity == 1:
                         controls[key] = m, heads
@@ -143,9 +143,14 @@ if __name__ == "__main__":
     p.add_argument("--aliases", nargs="+", default=["nanbeige"])
     p.add_argument("--cap", type=int, default=4096)
     p.add_argument("--repeat", type=int, default=1)
+    p.add_argument("--strategy", choices=["level", "frontier"], default="level")
+    p.add_argument("--sizes", type=int, nargs="+", default=[1, 2, 4, 8, 16, 32, 64])
     args = p.parse_args()
     print(_core.calibrate(False), _core.calibrate(True), flush=True)
     with args.output.open("x") as f:
-        (batch if args.experiment == "batch" else schedules)(
-            args.modeldir, args.aliases, f, args.cap, args.repeat
-        )
+        if args.experiment == "batch":
+            if args.sizes[0] != 1:
+                raise ValueError("the first batch size must be the strict control")
+            batch(args.modeldir, args.aliases, f, args.cap, args.repeat, args.strategy, args.sizes)
+        else:
+            schedules(args.modeldir, args.aliases, f, args.cap, args.repeat)

@@ -45,7 +45,7 @@ def test_three_scenarios(seed):
                 == token["token"]["axes"][a][side]["upper_exact"]
             )
     search = builder.search("Test", seed=seed)
-    dfs = MapBuilder(backend, D, checker=C, strategy="bounded_dfs").search("Test", seed=seed)
+    dfs = MapBuilder(backend, D, checker=C, strategy="nearest").search("Test", seed=seed)
     assert dfs["verdict"]["upper_exact"] == search["verdict"]["upper_exact"]
     for key, source, distances in (
         ("token", token, token_distance),
@@ -84,6 +84,12 @@ def test_storage_and_limits(tmp_path):
         assert got.complete and int(expected.compare(got)["same"]) == D.count
         assert got.metadata["stats"]["attempts"] == 2
         assert runner.resume(work).regions == got.regions
+    work = tmp_path / "reorder.lsmwork"
+    x = MapBuilder(Synthetic(), D, strategy="volume", checker=C)
+    x.build("Test", checkpoint=work, max_nodes=3)
+    restored = x.resume(work, resume_order="prefix_order")
+    assert restored.metadata["stats"]["execution_orders"] == ["volume", "prefix_order"]
+    assert int(restored.compare(expected)["same"]) == D.count
     for compress in (False, True):
         path = tmp_path / "test.lsmap"
         expected.save(path, compress=compress)
@@ -103,7 +109,7 @@ def test_storage_and_limits(tmp_path):
     with sqlite3.connect(work / "tree.sqlite3") as conn:
         conn.execute("UPDATE nodes SET token=42 WHERE id=1")
     with pytest.raises(ValueError, match="damaged"):
-        runner.resume(work)
+        x.resume(work)
     assert builder.build("Test", max_seconds=0).counts[0] == D.count
     assert builder.build("Test", max_regions=1).counts[0] == D.count
     refusing = MapBuilder(Synthetic(), D, solver_visits=1)
@@ -144,6 +150,17 @@ def test_fast_separate():
     with pytest.raises(ValueError):
         fast.compare(strict)
     assert fast.compare(strict, allow_different_profiles=True)["different"] == "0"
+
+
+def test_comparison_survives_json_tuple_roundtrip(tmp_path):
+    m = MapBuilder(Synthetic(), D).build("Test")
+    m.metadata["profile"]["libc"] = ("glibc", "2.39")
+    m.save(tmp_path / "roundtrip.lsmap")
+    restored = SamplingMap.open(tmp_path / "roundtrip.lsmap")
+    assert m.compare(restored)["different"] == "0"
+    restored.metadata["profile"]["libc"][1] = "other"
+    with pytest.raises(ValueError):
+        m.compare(restored)
 
 
 def test_cli(tmp_path):

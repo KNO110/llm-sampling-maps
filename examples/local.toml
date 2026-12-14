@@ -1,0 +1,43 @@
+# Small local CPU/GPU split. This profile is distinct from the 4090 results.
+[model]
+backend = "llama.cpp"
+model = "../models/nanbeige.gguf"
+profile = "llama-b13171"
+gpu_layers = 12
+threads = 4
+context = 512
+kv = "q4_0"
+
+[domain]
+temperature.range = [0.5, 1.5]
+top_p.range = [0.9, 1.0]
+min_p.range = [0.0, 0.1]
+
+[generation]
+prompt = """<|im_start|>system
+Reply with the final answer as one integer. No units, punctuation or explanation.<|im_end|>
+<|im_start|>user
+A tank is 30 percent full with 54 liters. How many more liters are needed to fill it?<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+
+"""
+seed = 71
+max_tokens = 16
+top_k = 20
+mode = "strict"
+prefix_pruning = true
+
+[checker]
+kind = "integer"
+expected = 126
+
+[limits]
+max_nodes = 1024
+max_seconds = 180
+max_ram_gib = 6
+
+[output]
+map = "../out/local.lsmap"

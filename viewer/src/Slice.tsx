@@ -34,11 +34,10 @@ export function Slice({
       ctx.scale(scale, scale);
       w = Math.max(1, W - ox - 36);
       h = Math.max(1, H - oy - 76);
-      const plane = ratio(map.axes[fixed], q[fixed], ordinal);
       for (const r of boxes) {
-        if (r.low[fixed] > plane || r.high[fixed] < plane) continue;
-        const base = r.row * 7 + 2 * fixed;
-        if (!(map.rows[base] <= q[fixed] && q[fixed] < map.rows[base + 1]))
+        if (!(
+          r.ordinalLow![fixed] <= q[fixed] && q[fixed] < r.ordinalHigh![fixed]
+        ))
           continue;
         const l = ox + w * r.low[x],
           t = oy + h * (1 - r.high[y]),

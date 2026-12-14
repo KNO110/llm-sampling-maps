@@ -101,15 +101,26 @@ struct SamplerPolicy {
     static std::vector<double> draws(U seed, U count, const std::string& profile);
     static std::string native_profile();
 };
+class GridControl {
+    ParameterDomain dom;
+    U count;
+
+  public:
+    explicit GridControl(ParameterDomain domain);
+    std::vector<std::vector<U>> group(const Row&, const std::vector<U>& population,
+                                      int* uniform = nullptr) const;
+};
 class IntervalSolver {
     ParameterDomain domain_;
     Wide visit_budget_, fragment_budget_;
     bool joint_, tight_;
+    U enumeration_limit_;
     std::vector<U> log_runs_;
 
   public:
     IntervalSolver(ParameterDomain domain, Wide visit_budget = 8000000,
-                   Wide fragment_budget = 1000000, bool joint = true, bool tight = true);
+                   Wide fragment_budget = 1000000, bool joint = true, bool tight = true,
+                   U enumeration_limit = 64);
     Partition split(const Row& row, const RegionSet& population) const;
 };
 } // namespace lsm

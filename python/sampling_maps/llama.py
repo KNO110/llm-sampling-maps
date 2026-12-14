@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import codecs
 import hashlib
 import os
 import pathlib
@@ -13,6 +14,7 @@ import time
 from functools import lru_cache
 
 from .backends import Head, ModelBackend, file_hash
+from .resources import memory
 
 REVISIONS = {
     "llama-b13171": "88405c1afe4557e6e90e078650d94d61a3a568aa",
@@ -100,6 +102,9 @@ class LlamaCpp(ModelBackend):
         kv="q4_0",
         add_special=False,
         library_dir=None,
+        vram_fraction=0.90,
+        auto_batch=False,
+        device_top_k=False,
     ):
         path = pathlib.Path(model).resolve(strict=True)
         library_dir = library_dir or os.environ.get("LSM_LLAMA_LIB")
@@ -114,11 +119,13 @@ class LlamaCpp(ModelBackend):
         if REVISIONS.get(profile) != _llama.revision:
             raise ValueError(f"Adapter built for {_llama.revision}, incompatible profile {profile}")
         self.model_path = str(path)
+        self.experimental = bool(device_top_k)
         self.batch_capacity = parallel
         self.add_special = add_special
         begin = time.perf_counter()
         self.id = {
             "backend": "llama.cpp",
+            "device_top_k": bool(device_top_k),
             "revision": _llama.revision,
             "model_sha256": digest(path),
             "adapter": digest(_llama.__file__),
@@ -133,7 +140,34 @@ class LlamaCpp(ModelBackend):
             "flash_attention": True,
         }
         libdir = str(pathlib.Path(library_dir).resolve()) if library_dir else ""
-        self.engine = _llama.Model(str(path), gpu_layers, context, threads, parallel, kv, libdir)
+        if not 0 < vram_fraction <= 1:
+            raise ValueError("vram_fraction must be in (0,1]")
+        before = memory(allow_cli=True) if gpu_layers else None
+        self.peak_vram = None
+        self.vram_limit = None if not before else before[1] + int(before[0] * vram_fraction)
+        while True:
+            try:
+                self.engine = _llama.Model(
+                    str(path), gpu_layers, context, threads, parallel, kv, libdir, device_top_k
+                )
+                after = memory(allow_cli=True) if before else None
+                if after:
+                    self.peak_vram = after[1]
+                    if after[1] > self.vram_limit:
+                        del self.engine
+                        raise MemoryError("model and KV exceed the available VRAM budget")
+                break
+            except (MemoryError, ValueError) as e:
+                if (
+                    not auto_batch
+                    or parallel == 1
+                    or (not isinstance(e, MemoryError) and "context creation" not in str(e))
+                ):
+                    raise
+                parallel = max(1, parallel // 2)
+        self.batch_capacity = parallel
+        self.id["parallel"] = parallel
+        self.id["batch"] = 128 if parallel == 64 else 64
         self.id["libraries"] = library_digests()
         self.load_seconds = time.perf_counter() - begin
 
@@ -151,14 +185,33 @@ class LlamaCpp(ModelBackend):
     def batch(self, prefixes):
         return [_head(h) for h in self.engine.heads(prefixes)]
 
+    def advance(self, token, depth):
+        return _head(self.engine.advance(token, depth))
+
+    def render_chat(self, user, system=None, thinking=True):
+        from .thinking import render_template
+
+        return render_template(self.engine.chat_template(), user, system, thinking)
+
     def eog(self, token):
         return self.engine.eog(token)
 
     def decode(self, ids):
         return self.engine.decode(ids).decode("utf8", errors="replace")
 
+    def stable_text(self, prefix):
+        # A token boundary may be inside a UTF-8 code point.
+        return codecs.utf_8_decode(self.engine.decode(prefix), "replace", False)[0]
+
     def stats(self):
-        return {"load_s": self.load_seconds, **self.engine.stats()}
+        if self.vram_limit is not None and (current := memory()):
+            self.peak_vram = max(self.peak_vram or 0, current[1])
+        return {
+            "load_s": self.load_seconds,
+            "peak_device_bytes": self.peak_vram,
+            "device_budget_bytes": self.vram_limit,
+            **self.engine.stats(),
+        }
 
     def reference(self, prompt, seed, top_k, max_tokens, point):
         self.prepare(prompt, top_k, max_tokens)

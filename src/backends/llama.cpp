@@ -42,6 +42,7 @@ void init(const std::string& path) {
 }
 class Model {
     std::unique_ptr<llama_model, decltype(&llama_model_free)> model{nullptr, llama_model_free};
+    Sampler chain{nullptr, llama_sampler_free};
     std::unique_ptr<llama_context, decltype(&llama_free)> ctx{nullptr, llama_free};
     std::unique_ptr<llama_batch_ext, decltype(&llama_batch_ext_free)> batch{nullptr,
                                                                             llama_batch_ext_free};
@@ -75,6 +76,37 @@ class Model {
     }
     Head choose(int i) {
         auto t = Clock::now();
+        if (chain) {
+            auto c = ctx.get();
+            auto* values = llama_get_sampled_logits_ith(c, i);
+            auto* ids = llama_get_sampled_candidates_ith(c, i);
+            check(values && ids && llama_get_sampled_logits_count_ith(c, i) == U(k + 1) &&
+                      llama_get_sampled_candidates_count_ith(c, i) == U(k + 1),
+                  "device did not return the requested truncated head");
+            Head result;
+            bool tied = false;
+            std::array<int, max_k + 1> order;
+            for (int j = 0; j <= k; j++) {
+                check(std::isfinite(values[j]) && ids[j] >= 0 && ids[j] < vocab_size,
+                      "invalid device candidate");
+                order[j] = j;
+            }
+            // ggml_top_k is a selection operator. Its output need not be sorted.
+            std::sort(order.begin(), order.begin() + k + 1, [&](int a, int b) {
+                return values[a] != values[b] ? values[a] > values[b] : ids[a] < ids[b];
+            });
+            for (int j = 0; j <= k; j++) {
+                if (j)
+                    tied |= values[order[j]] == values[order[j - 1]];
+                if (j < k) {
+                    result.first.push_back(ids[order[j]]);
+                    result.second.push_back(values[order[j]]);
+                }
+            }
+            counters["tied_device_heads"] += int(tied);
+            counters["top_k_s"] += elapsed(t);
+            return result;
+        }
         const float* z = llama_get_logits_ith(ctx.get(), i);
         check(z != nullptr, "no logits available");
         for (int j = 0; j < vocab_size; ++j)
@@ -137,7 +169,7 @@ class Model {
 
   public:
     Model(const std::string& file, int layers, int context, int threads, int parallel,
-          const std::string& kv, const std::string& libdir)
+          const std::string& kv, const std::string& libdir, bool device)
         : capacity(parallel), window(context) {
         NumericEnvironment::validate();
         check(window >= 64 && window <= 1048576 && threads >= 1 && threads <= 256 &&
@@ -163,7 +195,14 @@ class Model {
         slots.resize(sequences);
         cp.n_ctx = U(window) * sequences;
         cp.n_seq_max = sequences;
-        cp.n_batch = cp.n_ubatch = 64;
+        // The extra sequence holds the common prompt. b13171 reserves one
+        // output per sequence even when the user requests only decode logits.
+        cp.n_batch = cp.n_ubatch = sequences > 64 ? 128 : 64;
+        if (device) {
+            check(capacity == 1, "device head currently requires one sequence");
+            cp.n_outputs_max_per_seq = 1;
+            chain.reset(llama_sampler_chain_init(llama_sampler_chain_default_params()));
+        }
         cp.n_threads = cp.n_threads_batch = threads;
         cp.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED;
         cp.type_k = cp.type_v = type;
@@ -182,6 +221,14 @@ class Model {
         check(width >= 1 && width <= int(max_k) && width <= vocab_size, "invalid top-k");
         check(text.size() <= INT32_MAX && limit > 0 && limit < window,
               "invalid prompt or generation budget");
+        if (chain && k != width) {
+            check(width < vocab_size, "device top-k needs one guard candidate");
+            if (k)
+                check(llama_set_sampler(ctx.get(), 0, nullptr), "cannot detach sampler");
+            chain.reset(llama_sampler_chain_init(llama_sampler_chain_default_params()));
+            llama_sampler_chain_add(chain.get(), llama_sampler_init_top_k(width + 1));
+            check(llama_set_sampler(ctx.get(), 0, chain.get()), "backend sampling unavailable");
+        }
         k = width;
         top.reset(llama_sampler_init_top_k(k));
         int n =
@@ -236,15 +283,29 @@ class Model {
             }
             used[slot] = true;
             assigned.push_back(slot);
-            auto& current = slots[slot];
-            while (current.size() + 1 < ids.size()) {
-                llama_batch_ext_clear(batch.get());
-                auto token = ids[current.size()];
-                append(slot, int(prompt.size() + current.size()), token, true);
-                forward(1);
-                current.push_back(token);
-                counters["replayed_tokens"]++;
+        }
+        // In single-sequence mode replay one step at a time, exactly as in
+        // the reference. Multi-sequence mode may combine missing suffixes.
+        for (;;) {
+            llama_batch_ext_clear(batch.get());
+            int count = 0;
+            const int limit = capacity == 1 ? 1 : 64;
+            for (size_t i = 0; i < histories.size() && count < limit; i++) {
+                int slot = assigned[i];
+                auto& current = slots[slot];
+                const auto& ids = histories[i];
+                while (current.size() + 1 < ids.size() && count < limit) {
+                    auto token = ids[current.size()];
+                    append(slot, int(prompt.size() + current.size()), token, true);
+                    current.push_back(token);
+                    ++count;
+                }
             }
+            if (!count)
+                break;
+            forward(count);
+            counters["replayed_tokens"] += count;
+            counters["replay_calls"]++;
         }
         llama_batch_ext_clear(batch.get());
         for (size_t i = 0; i < histories.size(); ++i) {
@@ -259,6 +320,21 @@ class Model {
             result.push_back(choose(int(i)));
         }
         return result;
+    }
+    Head advance(llama_token token, size_t depth) {
+        check(capacity == 1 && !prompt.empty() && slots[0].size() + 1 == depth,
+              "incremental step requires the current single-sequence parent");
+        llama_batch_ext_clear(batch.get());
+        append(0, int(prompt.size() + slots[0].size()), token, true);
+        forward(1);
+        slots[0].push_back(token);
+        counters["incremental_steps"]++;
+        return choose(0);
+    }
+    std::string chat_template() const {
+        const char* text = llama_model_chat_template(model.get(), nullptr);
+        check(text && *text, "model does not include a chat template");
+        return text;
     }
     bool eog(llama_token id) const { return llama_vocab_is_eog(vocab, id); }
     py::bytes decode(const Tokens& ids) const {
@@ -311,9 +387,11 @@ PYBIND11_MODULE(_llama, m) {
     m.attr("revision") = LSM_REVISION;
     py::class_<Model>(m, "Model")
         .def(py::init<const std::string&, int, int, int, int, const std::string&,
-                      const std::string&>())
+                      const std::string&, bool>())
         .def("prepare", &Model::prepare)
+        .def("chat_template", &Model::chat_template)
         .def("heads", &Model::heads)
+        .def("advance", &Model::advance)
         .def("direct", &Model::direct)
         .def("stats", &Model::stats)
         .def("eog", &Model::eog)

@@ -1,0 +1,47 @@
+# Architecture
+
+The C++ library owns floating-point arithmetic, threshold partitioning, interval classification, geometry, the spatial index and the optional llama.cpp binding. Python owns orchestration, experiment logic, SQLite persistence and the high-level file API. Browser code uses the same ordinal interval predicates in a freestanding WebAssembly module.
+
+## Numerical core
+
+- `ParameterDomain` exposes ordinal coordinates for dense axes and irregular grids. `Count` implements checked arithmetic on four 32-bit limbs. The native index verifies disjointness and builds a median-split bounding volume hierarchy.
+- `NumericEnvironment` checks the current floating-point mode. Scalar function scans are immutable, process-local values. The code does not share model or RNG state globally.
+- `SamplerPolicy` exposes direct selection and RNG draws. `IntervalSolver` returns the complete partition for a single ordered score head or fails without committing any child. `GridControl` is a separate materialized baseline for small finite domains.
+- The llama.cpp binding owns model, context, batch and sampler handles with RAII. Engine registration is initialized once per process. Isolate different engine builds in separate processes.
+
+## Prefix traversal
+
+`MapBuilder` owns the current query. A node has a stable numeric ID, a parent, generated token IDs, a set of regions and an optional terminal answer. The next head is requested once for each visited prefix. The scheduler supports depth first, increasing depth, deepest active level, decreasing numeric volume, increasing distance and depth-first branch and bound. Increasing depth and deepest level can batch independent histories in fast mode.
+
+Checkpoints store changed rows and the state record in one transaction at 1,000 processed nodes or 30 seconds, whichever comes first, checked between model calls. The initial root and graceful stop also commit. SQLite uses a single writer, WAL and full synchronization. A failed prefix split retains its original area. Budget checks are cooperative and can be exceeded during one model evaluation, classification, serialization or validation. A hard wall-time limiter must surround a rented job.
+
+`PrefixCache` optionally stores the ordered top-k at previously evaluated full prefixes. Cache keys include the model identity, prompt hash, top-k and complete generated sequence. The cache is safe across seeds and domains only for a deterministic head provider. Its in-memory LRU limit is approximate. Disk storage is optional and contains original scores. Cache hits can save an oracle call but can still require KV replay on the next miss. Measure that cost.
+
+## Backends
+
+The default strict build uses depth first, and the default verdict search uses bounded DFS. Select `strategy="nearest"` for global distance priority. The experimental fast build uses the deepest active level by default. A strict map may resume with `resume_order="prefix_order"` to keep adjacent histories together. Every resumed attempt must still pass the original identity check.
+
+Prefix grading is opt-in. Set `prefix_pruning=True` in the builder or `prefix_pruning = true` under `[generation]` in TOML. Only discard a node when its definite grade equals the anchor's. The answer remains unknown, even when a verdict is proven. A backend must supply an immutable text prefix. See [checker exclusions](../research/proofs.md#5-checker-specific-exclusions).
+
+Implement `ModelBackend` with these operations:
+
+| Method | Contract |
+|---|---|
+| `prepare(prompt, top_k, max_tokens)` | Tokenize, reset state and return a reproducible JSON-compatible identity. Include every factor that can alter scores. |
+| `head(prefix)` | Return ordered, distinct native token IDs and their corresponding binary32 scores before the three changing filters. |
+| `eog(token)` | Return the exact terminal predicate used by the control. |
+| `decode(ids)` | Decode a full answer for display, omitting terminal EOG. |
+| `batch(prefixes)` | Optional. Return one head per complete history in input order. |
+| `reference(...)` | Override the generic direct scalar control with the backend's native independent sampler where compatible. |
+
+History-dependent deterministic edits may be applied before the head only when the exact edited head is supplied to all decisions and controls. A text-only remote API cannot provide this interface. The optional Transformers provider uses local safetensors, full-prefix eager inference, CPU stable sorting with ID tie order and the explicit sampling policy. It provides no guarantee about other libraries' default samplers.
+
+## KV behavior and resources
+
+The single-sequence adapter retains an active path and rewinds to the common prefix. Missing suffixes are replayed one token at a time. Full prompt replay handles unsupported partial removal in single-sequence mode. Hybrid and recurrent networks cannot request multiple slots. For multi-sequence decoding, sequence zero retains the prompt and the other slots copy matching parent state. Missing suffixes can be batched. The numerical effect of this change is measured separately.
+
+Single-device monitoring uses NVML when installed, otherwise a coarse pre/post loading check with nvidia-smi where available. The limit defaults to 90% of space free at model load, allowing for existing usage. `auto_batch=True` can shrink the requested multi-sequence capacity when context initialization fails or the initial budget is exceeded. It never silently changes KV precision or weight placement. Limits are not a device allocation sandbox. Use explicit GPU reservation on a shared host.
+
+## Viewer
+
+A worker decodes and hashes blocks, checks coverage with BigInt and builds a WebAssembly spatial index. Main-thread selection uses the full index even when rendering cannot resolve microscopic intervals. Three.js displays instanced axis-aligned volumes. CPU canvas code draws slices. The 1D table gives inclusive binary32 endpoints. A file can be viewed offline with no backend. Rebuild the generated WebAssembly module with Zig 0.14.1 by running `node scripts/wasm.mjs` in the viewer directory.

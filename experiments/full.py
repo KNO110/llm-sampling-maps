@@ -46,7 +46,10 @@ def one(engine, alias, task, seed, limit, cap, seconds, folder, methods, order):
     order.shuffle(methods)
     # A mispredicted anchor still has a valid fail-to-pass search problem.
     for method in methods:
-        builder = MapBuilder(engine, d, checker=checker)
+        # Preserve the registered baseline even if the product default changes.
+        builder = MapBuilder(
+            engine, d, checker=checker, strategy="nearest" if method == "search" else "dfs"
+        )
         heads = {}
         start = time.perf_counter()
         obj = getattr(builder, method)(

@@ -92,6 +92,8 @@ export type Piece = {
   row: number;
   color: string;
   label: number;
+  ordinalLow?: Point;
+  ordinalHigh?: Point;
 };
 export type Plot = {
   map: MapData;
@@ -163,7 +165,7 @@ export function displayBoxes(boxes: Piece[], map: MapData, ordinal: boolean) {
     const high = dims.map((i) =>
       edge(map.axes[i], b.high[i], ordinal),
     ) as Point;
-    return { ...b, low, high };
+    return { ...b, low, high, ordinalLow: b.low, ordinalHigh: b.high };
   });
 }
 export function labelWeights(map: MapData) {
@@ -190,9 +192,20 @@ export function labelWeights(map: MapData) {
     .sort((a, b) => shares[b] - shares[a]);
   return { ordered, shares, centers };
 }
-export function segments(map: MapData, axis: number, q: Point) {
-  const slices: { start: number; end: number; label: number; row: number }[] =
-    [];
+type Segment = {
+  start: number;
+  end: number;
+  label: number;
+  row: number;
+  compareColor?: string;
+};
+export function segments(
+  map: MapData,
+  axis: number,
+  q: Point,
+  other?: MapData,
+): Segment[] {
+  const slices: Segment[] = [];
   for (let r = 0; r < map.n; r++) {
     const k = 7 * r;
     if (
@@ -218,9 +231,40 @@ export function segments(map: MapData, axis: number, q: Point) {
       last.end = s.end;
     else out.push(s);
   }
-  return out;
+  if (!other) return out;
+  const overlay = segments(other, axis, q);
+  const merged: Segment[] = [];
+  let i = 0,
+    j = 0;
+  while (i < out.length && j < overlay.length) {
+    const a = out[i],
+      b = overlay[j];
+    const compareColor =
+      !a.label || !b.label
+        ? grey
+        : firstDifference(
+              map.answers[a.label - 1],
+              other.answers[b.label - 1],
+            ) < 0
+          ? valid
+          : bad;
+    merged.push({
+      ...a,
+      start: Math.max(a.start, b.start),
+      end: Math.min(a.end, b.end),
+      compareColor,
+    });
+    if (a.end <= b.end) i++;
+    if (b.end <= a.end) j++;
+  }
+  return merged;
 }
 export function locate(box: Piece, idx: Point, map: MapData): Point {
+  if (box.ordinalLow && box.ordinalHigh) {
+    return dims.map((i) =>
+      Math.max(box.ordinalLow![i], Math.min(box.ordinalHigh![i] - 1, idx[i])),
+    ) as Point;
+  }
   return pointIn(map.rows, box.row, idx);
 }
 export function samePoint(a: Point, b: Point) {

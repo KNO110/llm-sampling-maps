@@ -70,6 +70,10 @@ class ModelBackend(ABC):
     def stats(self) -> dict:
         return {}
 
+    def stable_text(self, prefix: tuple[int, ...]) -> str | None:
+        """Return a text prefix guaranteed to persist for every possible continuation."""
+        return None
+
     def reference(self, prompt, seed, top_k, max_tokens, point):
         self.prepare(prompt, top_k, max_tokens)
         prefix = ()
@@ -120,6 +124,9 @@ class Synthetic(ModelBackend):
 
     def eog(self, token):
         return token == 0
+
+    def stable_text(self, prefix):
+        return self.decode(prefix)
 
     def decode(self, ids):
         return " ".join(self.vocab[i - 1] if i <= 8 else f"[{i}]" for i in ids if i)
