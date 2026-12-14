@@ -35,6 +35,7 @@ lsm export out/demo.lsmap
 | `lsm snapshot` | Export a partial full-length map or a complete shorter map without inference |
 | `lsm window` | Extract a guaranteed complete region from a partially known map |
 | `lsm replay` | Repartition [recorded score heads](docs/replay.md) on a second domain without loading the model |
+| `lsm audit` | Plan or run a [minimum set of trajectories](docs/head-audit.md) covering every recorded head |
 
 ~~~python
 from sampling_maps import SamplingMap

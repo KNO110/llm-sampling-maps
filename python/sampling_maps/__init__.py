@@ -2,6 +2,7 @@
 
 __version__ = "0.1.0"
 
+from .audit import audit_heads
 from .backends import Head, ModelBackend, Recorded, Synthetic
 from .builder import MapBuilder
 from .cache import PrefixCache
@@ -30,6 +31,7 @@ __all__ = [
     "SamplingMap",
     "Synthetic",
     "Transformers",
+    "audit_heads",
     "checkpoint_map",
     "completion",
     "replay",

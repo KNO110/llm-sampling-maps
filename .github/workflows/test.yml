@@ -41,6 +41,7 @@ jobs:
       - run: lsm build examples/demo.toml
       - run: lsm build examples/temperatures.toml
       - run: lsm build examples/recording.toml
+      - run: lsm audit out/recording.lsmwork --config examples/recording.toml
       - run: lsm replay out/recording.lsmwork --domain examples/finer.toml --output out/known.lsmap
       - run: lsm build examples/finer.toml --reuse out/recording.lsmwork
       - run: lsm verify out/demo.lsmap

@@ -19,6 +19,7 @@ else:
     import tomli as tomllib
 
 from . import __version__, _core
+from .audit import audit_heads
 from .backends import Synthetic
 from .builder import MapBuilder
 from .checkpoint import CheckpointStore, progress
@@ -253,6 +254,9 @@ def dispatch(a):
         return MapReader(a.path).meta
     if op == "status":
         return progress(a.path)
+    if op == "audit":
+        model = create_model(config_file(a.config)["model"]) if a.config else None
+        return audit_heads(a.path, model, max_seconds=a.max_seconds, max_probes=a.max_probes)
     if op == "replay":
         domain = None
         if a.domain:
@@ -321,6 +325,7 @@ def parser():
         "stability",
         "resume",
         "status",
+        "audit",
         "window",
         "snapshot",
         "replay",
@@ -358,6 +363,14 @@ def parser():
             a.add_argument("--limits", type=int, nargs="+")
         if op == "stability":
             a.add_argument("--compact", action="store_true")
+        if op == "audit":
+            a.add_argument(
+                "--config",
+                type=Path,
+                help="load this trusted model configuration to execute the plan",
+            )
+            a.add_argument("--max-seconds", type=float)
+            a.add_argument("--max-probes", type=int)
         if op in ("build", "stability", "search"):
             a.add_argument("--record-heads", action="store_true")
         if op == "replay":
