@@ -38,7 +38,7 @@ In the order 1, 2, 4, 4, 2, 1, running separate processes reduced aggregate thro
 
 ## First fixed-order kernel on the RTX 3050 Laptop
 
-The Windows diagnostic used a separate SM86 build of the [lab code](../experiments/cuda/README.md) at commit `b257d22`. Its binary hash is recorded in each trial. The controls compare the original singleton, the modified engine with both options disabled, isolated interventions and the combined path. All rerun the same input IDs and parent mappings.
+The Windows diagnostic used a separate SM86 build of the [lab code](../experiments/cuda/README.md) at commit `33786ad`. Its binary hash is recorded in each trial. The controls compare the original singleton, the modified engine with both options disabled, isolated interventions and the combined path. All rerun the same input IDs and parent mappings.
 
 | Dense projection | Attention split | Different ordered heads / 64 |
 |---|---|---:|

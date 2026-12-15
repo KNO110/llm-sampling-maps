@@ -1,26 +1,46 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="920" height="224" viewBox="0 0 920 224" role="img" aria-labelledby="title description">
-<title id="title">Two settings, one shared beginning</title><desc id="description">Two outputs share 1,421 tokens. A passes the tests. B has a syntax error.</desc>
-<rect x=".5" y=".5" width="919" height="223" rx="15" fill="#fff" stroke="#dbe4ef"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="312" viewBox="0 0 920 312" role="img" aria-labelledby="title description">
+<title id="title">How a complete map branches</title><desc id="description">Qwen4 on HumanEval/154. All settings share 2,050 tokens. Two temperature intervals select different next tokens. Later splits produce seven complete outputs.</desc>
+<rect x=".5" y=".5" width="919" height="311" rx="15" fill="#fff" stroke="#dbe4ef"/>
 <g font-family="system-ui,Arial,sans-serif">
-<text x="28" y="36" text-anchor="start" font-size="20" font-weight="700" fill="#162e4b">One prompt, two sampling settings</text>
-<text x="890" y="35" text-anchor="end" font-size="15" font-weight="500" fill="#49617c">HumanEval/76   ·   Nanbeige   ·   Seed 71</text>
-<rect x="27" y="95" width="250" height="80" rx="10" fill="#ebf3ff"/>
-<text x="152" y="126" text-anchor="middle" font-size="20" font-weight="700" fill="#205fc8">1,421 shared tokens</text>
-<text x="152" y="152" text-anchor="middle" font-size="15" font-weight="500" fill="#49617c">Computed once</text>
-<rect x="277" y="133.5" width="27" height="3" rx="0" fill="#205fc8"/>
-<path d="M304 135 C338 135 328 93 366 93 H389" fill="none" stroke="#087664" stroke-width="3"/>
-<rect x="389" y="62" width="503" height="62" rx="10" fill="#e8f7f3"/>
-<rect x="403" y="77" width="32" height="32" rx="8" fill="#087664"/>
-<text x="419" y="99" text-anchor="middle" font-size="16" font-weight="700" fill="white">A</text>
-<text x="451" y="99" text-anchor="start" font-size="15" font-weight="500" fill="#49617c">Reference</text>
-<text x="573" y="99" text-anchor="start" font-size="17" font-weight="650" fill="#162e4b">8,064 tokens</text>
-<text x="873" y="99" text-anchor="end" font-size="16" font-weight="700" fill="#087664">Tests passed</text>
-<path d="M304 135 C338 135 328 175 366 175 H389" fill="none" stroke="#af422a" stroke-width="3"/>
-<rect x="389" y="144" width="503" height="62" rx="10" fill="#fff0ea"/>
-<rect x="403" y="159" width="32" height="32" rx="8" fill="#af422a"/>
-<text x="419" y="181" text-anchor="middle" font-size="16" font-weight="700" fill="white">B</text>
-<text x="451" y="181" text-anchor="start" font-size="15" font-weight="500" fill="#49617c">Joint change</text>
-<text x="573" y="181" text-anchor="start" font-size="17" font-weight="650" fill="#162e4b">8,213 tokens</text>
-<text x="873" y="181" text-anchor="end" font-size="16" font-weight="700" fill="#af422a">Syntax error</text>
-<circle cx="304" cy="135" r="6" fill="#205fc8" stroke="#fff" stroke-width="2"/>
+<text x="28" y="35" text-anchor="start" font-size="18" font-weight="700" fill="#162e4b">Shared prefix</text>
+<text x="330" y="35" text-anchor="start" font-size="18" font-weight="700" fill="#162e4b">First split by temperature</text>
+<text x="663" y="35" text-anchor="start" font-size="18" font-weight="700" fill="#162e4b">Final lengths in tokens</text>
+<rect x="28" y="52" width="864" height="1" rx="0" fill="#dae4ef"/>
+<rect x="27" y="119" width="210" height="78" rx="10" fill="#eef3fa"/>
+<text x="132" y="150" text-anchor="middle" font-size="22" font-weight="700" fill="#162e4b">2,050 tokens</text>
+<text x="132" y="176" text-anchor="middle" font-size="15" font-weight="500" fill="#49617c">All settings agree</text>
+<rect x="237" y="156.5" width="28" height="3" rx="0" fill="#6384ad"/>
+<path d="M265 158 C293 158 283 103 329 103" fill="none" stroke="#205fc8" stroke-width="3"/>
+<rect x="329" y="67" width="241" height="72" rx="10" fill="#eaf2ff"/>
+<text x="449" y="99" text-anchor="middle" font-size="18" font-weight="700" fill="#205fc8">10,723 temperatures</text>
+<text x="449" y="123" text-anchor="middle" font-size="15" font-weight="500" fill="#49617c">Next token ID 11</text>
+<path d="M570 103 C615 103 610 79.0 651 79.0" fill="none" stroke="#205fc8" stroke-width="1.7"/>
+<rect x="663" y="73.0" width="70.35" height="12" rx="4" fill="#205fc8"/>
+<text x="890" y="84.0" text-anchor="end" font-size="15" font-weight="600" fill="#162e4b">6,543</text>
+<path d="M570 103 C615 103 610 103.0 651 103.0" fill="none" stroke="#205fc8" stroke-width="1.7"/>
+<rect x="663" y="97.0" width="83.6" height="12" rx="4" fill="#205fc8"/>
+<text x="890" y="108.0" text-anchor="end" font-size="15" font-weight="600" fill="#162e4b">7,775</text>
+<path d="M570 103 C615 103 610 127.0 651 127.0" fill="none" stroke="#205fc8" stroke-width="1.7"/>
+<rect x="663" y="121.0" width="112.33" height="12" rx="4" fill="#205fc8"/>
+<text x="890" y="132.0" text-anchor="end" font-size="15" font-weight="600" fill="#162e4b">10,447</text>
+<path d="M265 158 C293 158 283 210 329 210" fill="none" stroke="#087664" stroke-width="3"/>
+<rect x="329" y="174" width="241" height="72" rx="10" fill="#e5f6f1"/>
+<text x="449" y="206" text-anchor="middle" font-size="18" font-weight="700" fill="#087664">6,055 temperatures</text>
+<text x="449" y="230" text-anchor="middle" font-size="15" font-weight="500" fill="#49617c">Next token ID 283</text>
+<path d="M570 210 C615 210 610 174.0 651 174.0" fill="none" stroke="#087664" stroke-width="1.7"/>
+<rect x="663" y="168.0" width="61.24" height="12" rx="4" fill="#087664"/>
+<text x="890" y="179.0" text-anchor="end" font-size="15" font-weight="600" fill="#162e4b">5,695</text>
+<path d="M570 210 C615 210 610 198.0 651 198.0" fill="none" stroke="#087664" stroke-width="1.7"/>
+<rect x="663" y="192.0" width="73.06" height="12" rx="4" fill="#087664"/>
+<text x="890" y="203.0" text-anchor="end" font-size="15" font-weight="600" fill="#162e4b">6,795</text>
+<path d="M570 210 C615 210 610 222.0 651 222.0" fill="none" stroke="#087664" stroke-width="1.7"/>
+<rect x="663" y="216.0" width="84.27" height="12" rx="4" fill="#087664"/>
+<text x="890" y="227.0" text-anchor="end" font-size="15" font-weight="600" fill="#162e4b">7,837</text>
+<path d="M570 210 C615 210 610 246.0 651 246.0" fill="none" stroke="#087664" stroke-width="1.7"/>
+<rect x="663" y="240.0" width="160.12" height="12" rx="4" fill="#087664"/>
+<text x="890" y="251.0" text-anchor="end" font-size="15" font-weight="600" fill="#162e4b">14,891</text>
+<circle cx="265" cy="158" r="5" fill="#375779" stroke="white" stroke-width="2"/>
+<rect x="28" y="270" width="864" height="1" rx="0" fill="#dae4ef"/>
+<text x="28" y="296" text-anchor="start" font-size="15" font-weight="500" fill="#49617c">Qwen4-35B-A3B   ·   HumanEval/154   ·   Seed 137</text>
+<text x="890" y="296" text-anchor="end" font-size="15" font-weight="650" fill="#162e4b">11 regions   ·   7 complete outputs</text>
 </g></svg>

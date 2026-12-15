@@ -86,6 +86,17 @@ These are different queries. The ratio describes how many full-prefix calls a na
 
 ## Qwen4 grade boundary
 
+**Complete map of long responses.** With seed 137, the [Qwen4 HumanEval/154 map](../examples/rotation.lsmap) covers every binary32 setting in the local box. Its 11 regions yield seven distinct outputs, ranging from 5,695 to 14,891 tokens. All seven end naturally. The first 2,050 tokens are common to the entire box. At the next step the lower 10,723 temperatures select token 11 and the upper 6,055 select token 283, for every top-p and min-p in the box.
+
+| Search domain | Distinct prefix evaluations | Nearest verdict change |
+|---|---:|---:|
+| 27 grid points | 24,658 | 50% |
+| 125 grid points | 32,942 | 50% |
+| 729 grid points | 32,942 | 50% |
+| Complete local box | 32,942 | 44.93% |
+
+For each setting, divide each parameter change by its own axis span and take the largest of the three fractions. The table shows the smallest such distance to an opposite verdict. The grid rows count unique prefixes by grouping recorded outputs at the sampled points. This comparison measures coverage and distance resolution. It does not time an independent grid implementation. [Raw grid controls](data/compute/extensions/refq154.json) · [Proof of the distance rule](proofs.md#4-nearest-changes-and-a-bounded-representation-for-one-trajectory)
+
 The full singleton extended a censored run by 4,372 prefixes, preserving all 28,570 previously recorded heads and every known assignment. All seven completions reached EOG. Six passed the official tests. A second isolated suite checked 15,876 pairs of nonempty binary strings of lengths one to six for each completion. It agreed with every original grade. The failing program produced the wrong result even for the separate input pair `("a", "aa")`.
 
 The nearest token change has normalized distance 2334/16777. The nearest grade change has distance 377/839 and witness (0.5997018814086914, 0.9499550461769104, 0). All three ordinary grids with 3, 5 and 9 values per axis estimated the latter as 1/2. At the witness, increasing either temperature or top-p by one binary32 step gives a passing solution. On that temperature line the first failing interval comprises two consecutive values. There are six verdict transitions over 16,778 temperatures. The original engine reproduced 61,209 token and ordered-head comparisons over seven runs at five distinct points. Two controls repeat coordinates to check reproducibility. [Native observations](data/compute/extensions/controls154.jsonl) · [Grading](data/compute/extensions/refq154.json) · [Independent suite](data/compute/extensions/rotation154.json)

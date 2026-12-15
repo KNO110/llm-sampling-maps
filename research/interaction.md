@@ -32,11 +32,11 @@ The input, seed and output length limit matter. All 32 distinct extracted progra
 The reference metric divides each absolute change by the original rounded axis width. The measured distances satisfy
 
 $$
-r_\mathrm{verdict} = \frac{7547}{16777216}
-< d(A,U) = \frac{1205}{1677722}.
+r_{\mathrm{verdict}} = \frac{7547}{16777216}
+\lt  d(A,U) = \frac{1205}{1677722}.
 $$
 
-Here $U$ is the union of unresolved boxes. The left side is approximately 0.0449836% of a normalized axis span. The open ball strictly inside that distance contains **21,488,541,687,741,141 settings**, all assigned a passing label. B is on its boundary and has the opposite verdict. This supplies both bounds. Completing the remote branches of this map cannot reduce the distance under the same checker and inference profile.
+Here $U$ is the union of unresolved boxes. The [certificate proof](proofs.md#certifying-a-verdict-change) explains why these two distances suffice. The left side is approximately 0.0449836% of a normalized axis span. The open ball strictly inside that distance contains **21,488,541,687,741,141 settings**, all assigned a passing label. B is on its boundary and has the opposite verdict. This supplies both bounds. Completing the remote branches of this map cannot reduce the distance under the same checker and inference profile.
 
 Run the independent verifier with the standard Python library.
 

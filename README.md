@@ -1,57 +1,72 @@
 # LLM Sampling Maps
 
-**How much can you change a language model’s settings before its answer changes?**
+**How far can you adjust the sampling settings before the answer changes?**
 
-LLM Sampling Maps shows which combinations of **temperature**, **top-p** and **min-p** produce the same response to a prompt. Pick a point to read the answer. Jump to the nearest setting where the wording changes or the code stops passing its tests.
+LLM Sampling Maps finds the nearest change in a token, the final text or a test verdict. It divides ranges of **temperature**, **top-p** and **min-p** into regions that select the same token, so one model prediction can cover many settings.
 
-[**Open saved maps offline**](docs/quickstart.md#open-a-map) · [**Use your own model**](docs/quickstart.md#build-your-first-gguf-map) · [CLI and Python](docs/quickstart.md#build-and-install) · [AI agents](docs/agents.md)
+[**Algorithm**](docs/algorithm.md) · [**Mathematical proofs**](research/proofs.md) · [**Build your first map**](docs/quickstart.md#build-your-first-gguf-map) · [**Explore saved maps**](docs/examples.md)
 
-[![A three-dimensional map with temperature, top-p and min-p on the axes. The selected response appears on the right.](docs/viewer.png)](docs/quickstart.md)
+[![Sampling map showing the settings for one selected response and the nearest changes in tokens, text and test verdict](docs/viewer.png)](docs/quickstart.md#viewer-controls)
 
-Each color groups settings that produce the same sequence of tokens. Press **V** to color by test results or **L** to compare maps.
+Each color groups settings that produce the same token sequence. Click a region to read the response. Press **V** to see test verdicts.
 
-## How it works
+## How the algorithm works
 
-The model generates one token at a time. Settings that share the same answer so far also share the work of predicting the next token. When they choose different tokens, the engine follows each continuation separately.
+For each shared token history, the model predicts the next token scores once. The engine finds the regions where top-p and min-p retain the same candidates. It then uses bounds on rounded token weights to decide whether a whole temperature interval selects one token. Only uncertain intervals need further subdivision.
 
-![Two recorded responses share 1,421 tokens before splitting into programs of 8,064 and 8,213 tokens.](docs/shared-prefix.svg)
+### Mathematical foundations
 
-With the model, prompt and seed fixed, the engine evaluated **50,127 distinct prefixes** to cover the selected range. You can inspect every point offline without rerunning the model.
+| Question | Proof |
+|---|---|
+| Which settings select the same token? | [Filter thresholds](research/proofs.md#1-threshold-rectangles) · [Temperature bounds](research/proofs.md#2-temperature-enclosure) |
+| What guarantees full coverage? | [Partition by token history](research/proofs.md#3-complete-answers-and-partial-coverage) |
+| Can a single generation certify the nearest token change? | [Distance and memory bound](research/proofs.md#4-nearest-changes-and-a-bounded-representation-for-one-trajectory) |
+| When can a partial map prove the nearest verdict change? | [Certificate proof](research/proofs.md#certifying-a-verdict-change) · [Verified example](research/interaction.md#why-this-minimum-is-exact-despite-incomplete-coverage) |
+| What can we recover from unfinished paths? | [First differing token](research/frontier.md) · [Fully mapped windows](research/progressive.md) · [Reusing scores](research/replay.md) |
 
-[Compare the programs](docs/examples.md#beyond-a-27-point-grid) · [Verify the result](research/code-holdout-results.md#engineering-follow-up-on-humaneval76)
+The guarantees apply to a fixed model, prompt, draw sequence and [numerical profile](docs/numerics.md). Even the order of float32 operations can change the result.
 
-## Build a map
+## The nearest verdict change on a partial map
 
-With the [build tools](docs/quickstart.md#build-your-first-gguf-map) installed, run this from the repository root with your own compatible GGUF. Setup creates an isolated environment and a starter configuration.
+On **HumanEval/129**, Nanbeige generated code that passed the tests at all 27 grid points. Starting at **A**, changing either temperature or top-p to its value at **B** preserved the verdict. Changing both reversed it.
+
+[![Temperature and top-p at A, B and two single-axis controls. A magnified strip shows 53 verdict changes in 256 adjacent temperatures.](docs/interaction.svg)](research/interaction.md)
+
+At B’s fixed top-p and min-p, the verdict switched **53 times across 256 consecutive float32 temperatures**. A search assuming a single threshold would miss that structure.
+
+The program at A used **4,855 tokens** and the one at B used **5,584**. The map proved the minimum distance to a change in verdict. Every unexplored region lay farther from A than B did. [Inspect the six control runs](research/interaction.md#observation) · [Verify the distance](benchmarks/verify_witness.py)
+
+## A complete map of long responses
+
+**Qwen4-35B-A3B · HumanEval/154** — All seven outputs reached an end token after **5,695–14,891 tokens**. The map covered every float32 setting in the selected ranges.
+
+![The first 2,050 tokens are shared. Two temperature intervals select different tokens, then further splits produce seven complete outputs.](docs/shared-prefix.svg)
+
+A grid of 729 points covered the same **32,942 distinct prefixes** as the complete map. Yet the closest verdict change on the grid was **50%** of the normalized range away. The complete map placed it at **44.93%**. [How we compared the two](research/throughput-extension.md#qwen4-grade-boundary)
+
+## Performance on one RTX 4090
+
+![Time to build and save three maps. Batched construction took 118.53, 89.64 and 137.91 seconds in the three trials.](docs/build-times.svg)
+
+Each pair produced the same map with matching candidate scores at every prefix. These times cover construction and export. Batching is experimental. [Setup costs and all trials](research/throughput-extension.md)
+
+## What you can do
+
+- [Tune sampling settings](docs/algorithm.md#interpretation) by measuring how far a response stays unchanged for a particular prompt and seed.
+- [Compare seeds or reasoning modes](docs/examples.md#comparing-two-maps) at the same coordinates.
+- [Check an inference backend](docs/head-audit.md) against recorded tokens and candidate scores.
+
+## Quick start
+
+From a checkout with the [build tools](docs/quickstart.md#build-your-first-gguf-map) installed, supply a compatible GGUF. Add `--cuda 89` to setup for an RTX 4090. Review the prompt and expected answer in `study.toml` before building.
 
 ~~~sh
 python scripts/maps.py setup --model "models/nanbeige.gguf"
-~~~
-
-Review the prompt and expected answer in `study.toml`, then run
-
-~~~sh
 python scripts/maps.py build study.toml --progress
 python scripts/maps.py view out/study.lsmap
 ~~~
 
-The default uses the CPU. For an RTX 4090 with the CUDA toolkit, add `--cuda 89` to setup. [Installation and troubleshooting](docs/quickstart.md#build-your-first-gguf-map)
-
-## Measured performance
-
-![Map build and export times on an RTX 4090. Batched construction took 137.91, 89.64 and 39.41 seconds on three selected runs.](docs/build-times.svg)
-
-Each pair built and saved the same map on one GPU. The bars exclude setup and reload. On HumanEval/38, batching measured **6.46×** in the trial shown and **6.25×** when we reversed the run order. Batching is experimental. [All trials and methods](research/throughput-extension.md)
-
-## More to explore
-
-- **[Long responses](docs/examples.md#trace-long-responses)** — Two outputs share 2,248 tokens and end at 22,930 and 28,162.
-- **[Partial maps](research/interaction.md)** — Find the nearest verdict change before every region is computed.
-- **[Seed comparisons](research/code-holdout-results.md#seed-sensitivity)** — Two seeds each give a stable program. Only one program passes.
-
-Results apply to the selected prompt, seed and [numerical profile](docs/numerics.md). Coverage measures settings explored. Pass and Fail grade the generated answer.
-
-[Algorithm](docs/algorithm.md) · [Long runs](docs/long-runs.md) · [Replay](docs/replay.md) · [Verification](docs/head-audit.md) · [Reproduction](docs/reproducibility.md) · [Numerical limits](research/negative-results.md) · [Related work](research/related-work.md)
+[CLI](docs/quickstart.md#build-and-install) · [Python](docs/quickstart.md#python-api) · [AI agents](docs/agents.md) · [Long runs](docs/long-runs.md) · [Reproduction](docs/reproducibility.md) · [Related work](research/related-work.md)
 
 ## Project
 

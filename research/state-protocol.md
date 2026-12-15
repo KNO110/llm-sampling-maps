@@ -54,7 +54,7 @@ python experiments/hybrid_state.py runs/branch4 --cpu --until "$STOP"
 python experiments/hybrid_state.py runs/branch_gpu --source runs/arch-repeat/qwen4_35b --until "$STOP"
 ~~~
 
-The original CPU replacement trials and the single-fork GPU trial use the branch implementation at `e0d351d`. For the CPU ablation vary `--slots` from 1 to 4, with a different output directory each time. The later variant retains existing slots and skips a save when full. On the GPU target only one fork needs saving, so the capacity of two is sufficient without replacement. Keep the observed execution profile in the results.
+The original CPU replacement trials and the single-fork GPU trial use the branch implementation at `db6707f`. For the CPU ablation vary `--slots` from 1 to 4, with a different output directory each time. The later variant retains existing slots and skips a save when full. On the GPU target only one fork needs saving, so the capacity of two is sufficient without replacement. Keep the observed execution profile in the results.
 
 The follow-up CPU check for the revised policy uses the same fixed arithmetic prompt and eight previously specified seeds. Run a reference geometry, two extra slots without retention and two slots with retention. Keep all mismatches. Seed 42 was already used to diagnose the original failure. Seven seeds are additional probes on each model, with the same input and the same finite grid of 45 points.
 

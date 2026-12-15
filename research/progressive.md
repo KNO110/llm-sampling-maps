@@ -8,7 +8,7 @@ For each pending prefix $P$, let $S(P)$ be its union of boxes. Define $d_P=\min_
 
 Choose the least $d_P$ and break ties in favor of the deepest prefix. If the minimizer remains nonterminal, the just-generated child with that bound outranks every other previously pending node. This follows from the tie-breaking rule and the increase of depth by one. A trajectory can therefore continue in place without restoring a different parent until the current minimum is resolved. Several settings may attain the minimum. The policy does not guarantee a globally minimum amount of KV replay.
 
-After each fully committed partition, let $u$ be the smallest distance to any unresolved box. The entire open ball $d(x,c)<u$ has known final labels, and any larger radius includes a closest unresolved point. This gives a maximal open-ball certificate in the original metric. For a finite domain the endpoints are obtained by integer search with a strict comparison. At $u=0$ no such nonempty ball is certified. With no pending nodes the entire parent domain is complete.
+After each fully committed partition, let $u$ be the smallest distance to any unresolved box. The entire open ball $d(x,c)\lt u$ has known final labels, and any larger radius includes a closest unresolved point. This gives a maximal open-ball certificate in the original metric. For a finite domain the endpoints are obtained by integer search with a strict comparison. At $u=0$ no such nonempty ball is certified. With no pending nodes the entire parent domain is complete.
 
 ## Maximum rectangular extraction
 
@@ -18,8 +18,8 @@ For each unknown box $B$, let $q_B$ be the clipped projection of $c$ onto $B$. E
 
 An unknown box is consequently represented by one forbidden point. If a point differs from the anchor on exactly one axis, it forces the corresponding face in every feasible solution. Apply all such cuts and discard points outside the restricted domain. For a remaining forbidden point $q$ still inside a candidate $A$, a feasible subset must make at least one of the following cuts on an axis where $q_i\ne c_i$.
 
-- For $q_i<c_i$, raise the lower face to $q_i+1$.
-- For $q_i>c_i$, lower the exclusive upper face to $q_i$.
+- For $q_i\lt c_i$, raise the lower face to $q_i+1$.
+- For $q_i\gt c_i$, lower the exclusive upper face to $q_i$.
 
 There are at most three children. They may overlap in the search space. Every feasible descendant is contained in at least one child. Monotonicity makes the parent objective an upper bound. Process candidates by decreasing objective, deduplicate identical face tuples and start with the radial certificate as a feasible lower bound. Stop at a feasible candidate with objective at least the maximum remaining bound or when no candidate can improve the incumbent. This proves optimality among anchor-containing boxes in the **already certified** part of the map. Interrupted optimization returns both the incumbent and the remaining bound.
 
@@ -27,7 +27,7 @@ The finite search may still be costly. With $n$ distinct forbidden points a coar
 
 ## Uniform depth projection
 
-Let $h$ be the minimum length of any pending prefix, or $L$ when there is none. For every coordinate the map determines the first $h$ sampled IDs or a terminal EOG before that length. Truncate each existing history at $h$ and merge identical results. Fixed tokenization, draw stream, context geometry and termination ensure the same result as a length-$h$ run. This theorem concerns a fixed prefix oracle. A model that changes arithmetic when the requested length changes needs an independently specified profile. An unfinished root has $h=0$.
+Let $h$ be the minimum length of any pending prefix, or $L$ when there is none. For every coordinate the map determines the first $h$ sampled IDs or a terminal EOG before that length. Truncate each existing history at $h$ and merge identical results. Fixed tokenization, draw stream, context geometry and termination ensure the same result as a run capped at $h$ tokens. This theorem concerns a fixed prefix oracle. A model that changes arithmetic when the requested length changes needs an independently specified profile. An unfinished root has $h=0$.
 
 ## Retrospective experiment
 
@@ -41,7 +41,7 @@ We reconstructed the exact prefix trees of 192 Nanbeige maps from the independen
 | 50% | 167 | 38.79% | 63.69% |
 | 75% | 181 | 67.97% | 84.41% |
 
-This is a geometry comparison on previously measured trees. The work fractions are not elapsed GPU fractions. A separate simulation orders active prefixes by their largest blocked orthant. The orthant of a point $q$ contains those $x$ for which the anchor-to-$x$ rectangle also contains $q$. At half work this increased mean rectangular coverage from 63.69% to 64.22%, while estimated single-path replay rose from 7,579 to 11,168 tokens. Ordering by raw numeric volume achieved 59.67% and 24,224 replay tokens. A single-face bound gave the same ordering as distance on these cases. No alternate ordering displaced the distance-first default for progressive runs.
+This is a geometry comparison on previously measured trees. The work fractions are not elapsed GPU fractions. A separate simulation orders active prefixes by their largest blocked orthant. The orthant of a point $q$ contains those $x$ for which the rectangle from the anchor to $x$ also contains $q$. At half work this increased mean rectangular coverage from 63.69% to 64.22%, while estimated single-path replay rose from 7,579 to 11,168 tokens. Ordering by raw numeric volume achieved 59.67% and 24,224 replay tokens. A single-face bound gave the same ordering as distance on these cases. No alternate ordering displaced the distance-first default for progressive runs.
 
 [Window records](data/window-study.jsonl) · [Traversal simulation](data/order-study.jsonl) · [Implementation](../python/sampling_maps/window.py)
 

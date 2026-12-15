@@ -10,7 +10,9 @@ Define $R_\epsilon=D$. At each expanded source prefix $u$, run the verified sing
 
 **Proposition.** If the arithmetic is compatible and no target split is refused, the resolved set of this procedure is exactly
 
-$$\{x\in D:F(x)\in Y_S\}.$$
+$$
+\lbrace x \in D \mid F(x) \in Y_S \rbrace.
+$$
 
 *Proof.* The root relation holds by definition. Suppose the incoming set at $u$ consists precisely of target points with that prefix that have not terminated earlier. The head is a function of $u$ and the fixed prompt. The partition theorem therefore assigns each of these points the actual next token under its own coordinates. It partitions the set without gaps or overlaps. This gives the induction step on every recorded edge. If the source node is terminal, the fixed stopping rule gives the same output pair to every incoming setting.
 
