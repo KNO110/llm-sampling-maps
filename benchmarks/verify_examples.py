@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import ast
 import hashlib
 import json
+import re
 import struct
 from collections import Counter
 from pathlib import Path
@@ -73,6 +75,27 @@ def check_ledger(m, record):
         and changes["verdict"]["status"] == "unchanged",
         "ledger cutoff or first difference changed",
     )
+
+
+def check_programs(m):
+    """Parse the original graded snippets without executing generated code."""
+    cases = read("compute/extensions/power76.json")["cases"]
+    errors = []
+    require(len(cases) == len(m.answers) == 12, "wrong program count")
+    for label, case in enumerate(cases, 1):
+        blocks = re.findall(
+            r"```(?:python3?|py)?[ \t]*\n(.*?)```",
+            m.completion(label).final,
+            re.IGNORECASE | re.DOTALL,
+        )
+        code = next(b.strip() for b in blocks if "def is_simple_power" in b)
+        require(hashlib.sha256(code.encode()).hexdigest() == case["program"], "wrong snippet")
+        try:
+            ast.parse(code)
+        except SyntaxError as exc:
+            require("abs(x) //= abs_n" in (exc.text or ""), "unexpected syntax error")
+            errors.append(label)
+    require(errors == [10, 11], "unexpected syntax error labels")
 
 
 def check():
@@ -154,6 +177,7 @@ def check():
                 and m.lookup(*m.stability()["verdict"]["point"])["text"].strip() == "126",
                 "water tank witness",
             )
+    check_programs(maps["power"])
     for key, pos in (("joint-change", 346), ("power", 1421), ("rotation", 4344)):
         m = maps[key]
         grade = m.stability()["verdict"]

@@ -10,7 +10,9 @@ Open the [offline viewer](https://github.com/KNO110/llm-sampling-maps/releases/d
 
 ## Beyond a 27-point grid
 
-The model’s code passed the HumanEval/76 tests at all 27 grid settings. LLM Sampling Maps found two other programs between those points. Both mishandled `is_simple_power(1, 1)`. Independent generations at five selected settings reproduced all 33,169 sampled tokens. See the [program checks and map verification](../research/code-holdout-results.md#engineering-follow-up-on-humaneval76).
+The model’s code passed the HumanEval/76 tests at all 27 grid settings. LLM Sampling Maps found two other programs between those points. Both contain `abs(x) //= abs_n`. Python rejects this assignment before the function can run.
+
+Independent generations at five selected settings reproduced all 33,169 sampled tokens. See the [program checks and map verification](../research/code-holdout-results.md#engineering-follow-up-on-humaneval76).
 
 Select **Compare the programs**. Point **A** pins the reference at temperature 0.6, top-p 0.95 and min-p 0. Point **B** is a nearest setting with a different verdict for these ranges and seed 71. The two outputs share their first 1,421 tokens.
 

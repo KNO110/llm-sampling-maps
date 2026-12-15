@@ -1,67 +1,57 @@
 # LLM Sampling Maps
 
-Explore how **temperature**, **top-p** and **min-p** change a model’s response. Find the nearest setting where a token, the final text or a test verdict changes. Inspect the saved map offline.
+**How much can you change a language model’s settings before its answer changes?**
 
-[**Download the desktop viewer**](https://github.com/KNO110/llm-sampling-maps/releases/download/v0.2.0/llm-sampling-maps-0.2.0-viewer.zip) · [Examples](docs/examples.md) · [CLI and Python](docs/quickstart.md) · [AI agents](docs/agents.md) · [Measurements](#what-the-runs-show)
+LLM Sampling Maps shows which combinations of **temperature**, **top-p** and **min-p** produce the same response to a prompt. Pick a point to read the answer. Jump to the nearest setting where the wording changes or the code stops passing its tests.
 
-[![Interactive response map for Nanbeige with the selected point, its answer and the closest changes](docs/viewer.png)](docs/examples.md)
+[**Open saved maps offline**](docs/quickstart.md#open-a-map) · [**Use your own model**](docs/quickstart.md#build-your-first-gguf-map) · [CLI and Python](docs/quickstart.md#build-and-install) · [AI agents](docs/agents.md)
 
-## Beyond a 27-point grid
+[![A three-dimensional map with temperature, top-p and min-p on the axes. The selected response appears on the right.](docs/viewer.png)](docs/quickstart.md)
 
-Unzip the [viewer](https://github.com/KNO110/llm-sampling-maps/releases/download/v0.2.0/llm-sampling-maps-0.2.0-viewer.zip) and open **index.html** in a desktop browser. It includes 12 recorded maps. No Python, GPU or network needed.
+Each color groups settings that produce the same sequence of tokens. Press **V** to color by test results or **L** to compare maps.
 
-On [HumanEval/76](research/code-holdout-results.md#engineering-follow-up-on-humaneval76), Nanbeige generated code that passed the tests at all 27 grid points. Mapping the intervals between them revealed two programs that mishandled `is_simple_power(1, 1)`.
+## How it works
 
-1. Choose **Examples → Beyond a 27-point grid → Compare the programs**.
-2. Switch between **A** and **B**. Changing temperature and min-p together changes the verdict. Try **T only** and **Min-p only** to isolate each change.
-3. Return to **B**, expand the response and select **Token IDs**. The first 1,421 tokens match. Jump to the first difference to see where the outputs diverge.
+The model generates one token at a time. Settings that share the same answer so far also share the work of predicting the next token. When they choose different tokens, the engine follows each continuation separately.
 
-[![Examples with measured token lengths for the twelve programs on HumanEval 76](docs/examples.png)](docs/examples.md)
+![Two recorded responses share 1,421 tokens before splitting into programs of 8,064 and 8,213 tokens.](docs/shared-prefix.svg)
 
-## Work from a terminal
+With the model, prompt and seed fixed, the engine evaluated **50,127 distinct prefixes** to cover the selected range. You can inspect every point offline without rerunning the model.
 
-Install a matching [release wheel](https://github.com/KNO110/llm-sampling-maps/releases/tag/v0.2.0) with `python -m pip install PATH_TO_WHEEL`. To build from a checkout, use Python 3.10+, CMake, a C++20 compiler and Node.js 24.
+[Compare the programs](docs/examples.md#beyond-a-27-point-grid) · [Verify the result](research/code-holdout-results.md#engineering-follow-up-on-humaneval76)
 
-~~~sh
-npm ci --prefix viewer
-npm run build --prefix viewer
-python -m pip install .
-~~~
+## Build a map
+
+With the [build tools](docs/quickstart.md#build-your-first-gguf-map) installed, run this from the repository root with your own compatible GGUF. Setup creates an isolated environment and a starter configuration.
 
 ~~~sh
-lsm doctor
-lsm summary demo:power
-lsm query demo:power --stability --brief
-lsm compare demo:schedule demo:schedule-plain --cross-profile --field verdict --transitions
-lsm view
+python scripts/maps.py setup --model "models/nanbeige.gguf"
 ~~~
 
-Use `--text` for terminal summaries or `--json` for scripts. Piped output defaults to JSON. Agents can use the [local MCP server and portable skill](docs/agents.md).
+Review the prompt and expected answer in `study.toml`, then run
 
-| Goal | Start with |
-|---|---|
-| Run a model-free experiment | `lsm init study.toml`, then `lsm build study.toml` |
-| Build a map from a GGUF | [Install the llama.cpp adapter](docs/quickstart.md#use-llamacpp) and use `lsm init study.toml --model MODEL.gguf` |
-| Find the nearest token or verdict change | [Stability and search](docs/algorithm.md) |
-| Track and resume a long run | [Checkpoints, snapshots and complete windows](docs/long-runs.md) |
-| Reuse or independently verify recorded scores | [Replay](docs/replay.md) · [Audit](docs/head-audit.md) |
-| Compare accelerated builds with a reference | [Experimental CUDA trees](docs/cuda-tree.md) · [Qwen4](docs/qwen4.md) |
+~~~sh
+python scripts/maps.py build study.toml --progress
+python scripts/maps.py view out/study.lsmap
+~~~
 
-## What the runs show
+The default uses the CPU. For an RTX 4090 with the CUDA toolkit, add `--cuda 89` to setup. [Installation and troubleshooting](docs/quickstart.md#build-your-first-gguf-map)
 
-| Question | Measured result | How to check |
-|---|---|---|
-| Can a partial map locate the nearest verdict change? | Yes, on HumanEval/129. Every unknown region was farther from the reference than the observed change. Six independent generations matched the recorded tokens. | [Verify the distance](research/interaction.md#why-this-minimum-is-exact-despite-incomplete-coverage) |
-| Can a long run reproduce a shorter one? | The two Ledger responses ended at **22,930 and 28,162 tokens**. Cutting both at 16,384 reproduced the earlier token sequences and regions throughout the same narrow range. | [Inspect both paths offline](docs/examples.md#trace-long-responses) |
-| How much faster was batched map construction on an RTX 4090? | Against single-sequence construction of each map, **6.36×** for Nanbeige HumanEval/38 (two pairs) and **5.33×** for Qwen4 HumanEval/76 (one pair). With setup and reload, 5.78× and 3.56×. | [Timing method](research/throughput-extension.md) · [All trials](research/run-table.md) |
+## Measured performance
 
-## Scope of a result
+![Map build and export times on an RTX 4090. Batched construction took 137.91, 89.64 and 39.41 seconds on three selected runs.](docs/build-times.svg)
 
-- **Coverage** tracks settings with recorded outputs. A complete map can include outputs that hit the token cap. When the run budget leaves regions unknown, the [distance bounds](docs/algorithm.md#interpretation) show what remains uncertain.
-- **Pass and Fail** grade the model’s answer against a specific checker. Percentages describe the selected parameter ranges for one prompt and seed. Measuring model accuracy requires a separate set of tasks.
-- **Reproduction** depends on the model, sampler, random draws and [numerical profile](docs/numerics.md). The reported CUDA speedups required matching scores at every visited prefix. New workloads need their own checks.
+Each pair built and saved the same map on one GPU. The bars exclude setup and reload. On HumanEval/38, batching measured **6.46×** in the trial shown and **6.25×** when we reversed the run order. Batching is experimental. [All trials and methods](research/throughput-extension.md)
 
-[Algorithm](docs/algorithm.md) · [Proofs](research/proofs.md) · [Reproduction](docs/reproducibility.md) · [Numerical limits and trial exclusions](research/negative-results.md) · [Related work](research/related-work.md) · [Architecture](docs/architecture.md) · [File format](docs/file-format.md)
+## More to explore
+
+- **[Long responses](docs/examples.md#trace-long-responses)** — Two outputs share 2,248 tokens and end at 22,930 and 28,162.
+- **[Partial maps](research/interaction.md)** — Find the nearest verdict change before every region is computed.
+- **[Seed comparisons](research/code-holdout-results.md#seed-sensitivity)** — Two seeds each give a stable program. Only one program passes.
+
+Results apply to the selected prompt, seed and [numerical profile](docs/numerics.md). Coverage measures settings explored. Pass and Fail grade the generated answer.
+
+[Algorithm](docs/algorithm.md) · [Long runs](docs/long-runs.md) · [Replay](docs/replay.md) · [Verification](docs/head-audit.md) · [Reproduction](docs/reproducibility.md) · [Numerical limits](research/negative-results.md) · [Related work](research/related-work.md)
 
 ## Project
 

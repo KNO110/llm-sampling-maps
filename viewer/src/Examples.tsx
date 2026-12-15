@@ -44,7 +44,7 @@ const stories: Story[] = [
     title: "Beyond a 27-point grid",
     task: "HumanEval 76",
     detail:
-      "The model’s code passed at all 27 grid settings. The map found two programs between those points that mishandle the same input. Compare the reference with the nearest change in verdict.",
+      "The code passed at all 27 sampled settings. Between them, two generated programs contain a Python syntax error. Try changing temperature and min-p separately, then together.",
     action: "Compare the programs",
     view: "boundary",
   },
