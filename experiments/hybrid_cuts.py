@@ -65,8 +65,19 @@ def run(args, sink):
     for group in (False, True):
         mode_switch(0)
         if group:
+            options = {}
+            if args.pool_rows:
+                options = {
+                    "pool_rows": args.pool_rows,
+                    "stream_width": args.microbatch or args.width,
+                }
             engine = LlamaCpp(
-                model, context=18432, parallel=args.width, stream_kv=True, guarded_top_k=True
+                model,
+                context=18432,
+                parallel=args.width,
+                stream_kv=True,
+                guarded_top_k=True,
+                **options,
             )
         else:
             engine = LlamaCpp(model, context=18432)
@@ -104,7 +115,7 @@ def run(args, sink):
                 "single_unchanged": unchanged,
                 "batch_unchanged": final == scores,
                 "scores_equal": other == final,
-                "first_layer": layers["first_layer"],
+                "first_layer": next(iter(layers["layer_differences"]), None),
                 "comparable": effect["comparable"],
                 "differences": effect["first"],
             }
@@ -130,6 +141,8 @@ if __name__ == "__main__":
     p.add_argument("--first", type=int, default=2)
     p.add_argument("--depth", type=int, default=2)
     p.add_argument("--width", type=int, default=3)
+    p.add_argument("--pool-rows", type=int)
+    p.add_argument("--microbatch", type=int)
     p.add_argument("--layer", type=int, default=11)
     p.add_argument("--flags", type=int, default=983075)
     p.add_argument("--operations", nargs="+", default=BOUNDARIES)

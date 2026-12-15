@@ -16,6 +16,9 @@ from sampling_maps.backends import file_hash
 from sampling_maps.storage import require
 
 LABELS = {
+    "nan-fan38": "holdout/he38-137",
+    "q4-fan76": "q4holdout/he76-137",
+    "q4-fan129": "arch/qwen4_35b-he129",
     "nan-box38": "holdout/he38-137",
     "q4-box76": "q4holdout/he76-137",
     "nan-window": "wide/nanbeige-he129-numeric",
@@ -102,11 +105,14 @@ def label(args, key):
     grid = None
     if trial.get("projected_reference"):
         extended = trial["case"] in {"nan-box38", "q4-box76"}
-        path = DATA / ("larger.json" if extended else "targets.json")
+        fanout = "-fan" in trial["case"]
+        path = DATA / ("fanout.json" if fanout else "larger.json" if extended else "targets.json")
+        points = "462045257865129840" if extended else "27"
+        if fanout:
+            points = "2894960426385766748" if trial["case"] == "nan-fan38" else "20"
         target = json.loads(path.read_text())[trial["case"]]
         require(
-            trial["control"] == target["file"]
-            and trial["points"] == target["points"] == ("462045257865129840" if extended else "27"),
+            trial["control"] == target["file"] and trial["points"] == target["points"] == points,
             "different projected control",
         )
         grid = target["domain"]

@@ -53,14 +53,20 @@ The example can return a partial map. Check `m.complete` and `m.counts[0]`. The 
 | `grouped` | Also share KV reads among three query heads on the supported q4_0 attention geometry. |
 | `folded` | Also compute the first three levels of each compatible key reduction within a lane. |
 | `adaptive` | Select the dense tile shape by the number of active columns and inner dimension, with folded attention on matching hardware. |
+| `shared` | Stage query fragments in shared memory and process six grouped q4_0 heads together with explicit rounding at tile boundaries. Requires the dedicated long-context build. |
 | `qwen4` | Use Qwen4-specific routed products, singleton router and BF16 projections, aligned sparse attention pools and singleton RMSNorm reduction order. |
+| `qwen4-wide` | Preserve single-column expert fusion above eight rows and the vector scoring path for the sparse indexer. Also batch the router as channels and use the measured Qwen4 projection shapes. Requires the wide build. |
 | `shortlist` | Optional guarded device readback for top-k 20. Ties, overflow and unsupported layouts retain the full-row path. |
 | `parallel` | Maximum number of live histories. Additional work remains queued. |
-| `stream_width` | Number of rows to pass to each forward. Defaults to the live capacity. |
+| `stream_width` | Maximum rows per forward. The dense default is at most 64. The hybrid default is at most eight. |
 | `reuse_prompt_slot` | Let the first live history occupy the prompt slot. Retain the prompt at the start of every history. |
-| `physical_kv_rows` | Optional reservation for the patched 44-layer q4_0 model. Must cover the actual prompt and the full requested output limit, rounded up to 256 positions. |
+| `physical_kv_rows` | Optional reservation for the patched 44-layer q4_0 model. With fixed storage, cover the prompt and full output limit rounded up to 256 positions. |
 
 The shipped dense presets were evaluated on the Nanbeige4.3-3B Q4_K_M deployment. They require a separate native build. No tensor precision is changed. Unsupported operations retain their engine dispatch and can still be sensitive to batch shape. The model's logical context is independent of the optional physical reservation. On a different GGUF or shape, validate against a new control.
+
+### Shared attention build
+
+Use the Linux build instructions above with `python experiments/cuda/long_context.py ../llama-tree` in place of the combined installer. Build the matching adapter with `-Ccmake.define.LSM_CUDA_SHORTLIST=ON` and omit the hybrid flags. Choose `kernel="shared"` and q4_0 KV. This profile targets the 48-query, eight-KV-head, 128-element-head geometry on SM89. The additional library entry point identifies its rounding and scheduling choices. A different toolchain requires a fresh singleton comparison.
 
 ## Verification
 
@@ -88,6 +94,15 @@ For the CLI use [the hybrid example](../examples/qwen4-tree.toml). The mapped GG
 
 An optional `pool_rows` sets a shared KV allocation for a maximum of 24 whole-state lanes. The row count must be divisible by 256, at least twice the logical context plus 256 and no greater than the ordinary reservation. At depth `d`, the scheduler limits live branches to the number that can fit even when charged the whole prompt plus `d` rows each. It reserves an additional copy of the original prompt and 256 spare rows. It retains excess work for later traversal. Set `stream_width` to control how these live histories are split into physical forwards. Changing the allocation is an experimental profile change.
 
+### More than eight rows
+
+Start from a new checkout and replace the installer command with `python experiments/cuda/tree.py ../llama-tree --wide`. Also pass `-Ccmake.define.LSM_HYBRID_WIDE=ON` when installing the Python adapter. The named wide profile requires the feature bit set by the final combined installer. An earlier diagnostic with only the higher capacity produced incorrect histories. The verified presets remain experimental on unobserved inputs. The capacity of a particular card depends on other allocations.
+
+~~~python
+model = CudaTree("models/qwen4_35b", kernel="qwen4-wide", context=18432,
+                 parallel=15, stream_width=15, pool_rows=65536, shortlist=True)
+~~~
+
 The [Windows SM86 build](../experiments/cuda/README.md) uses `apply.py --windows-sm86 --gqa` and `reserve.py --windows` on a separate clean checkout. The combined Linux installer and hybrid presets are outside that diagnostic.
 
 For the Qwen4-35B-A3B hybrid profile, whole-state retention is available without the CUDA patch. Use a fresh process with the unmodified engine and the [pinned split weights](qwen4.md). The measured state-copy trials use a single active sequence with additional retained states.
@@ -100,3 +115,21 @@ model = LlamaCpp("models/qwen4_35b", context=18432, branch_slots=2, guarded_top_
 To keep fork states in host RAM use `fork_mib=4096` in place of `branch_slots`. This policy serializes whole hybrid states at forks, compares the bytes on each restore and falls back to replay when no eligible state is available. The retained byte limit covers saved states and verification scratch. It excludes model weights, process memory and the working map. Use the same fast-mode controls as for retained device states.
 
 Use `mode="fast"` in the builder and compare to a fresh singleton without retention. The [hybrid experiments](../research/state-results.md) show why a match in sampled tokens alone is insufficient. Work on simultaneous hybrid rows is tracked separately from the dense presets.
+
+## Growing dense histories
+
+When most histories end before a long generation cap, reserving a full KV cache in every lane wastes device memory. For a dense q4_0 model on the combined build try
+
+~~~python
+model = CudaTree("models/nanbeige.gguf", kernel="adaptive", context=18432,
+                 parallel=48, physical_kv_rows=2048, reuse_prompt_slot=True,
+                 grow_cache=True, growth_mib=12288, shortlist=True)
+~~~
+
+The prompt must fit the first reservation. Reserve at least two full logical contexts in aggregate. For a new decode position that no longer fits, double the rows per lane up to the requested prompt and output budget rounded to 256. Reduce lane capacity to stay within the initial total number of rows. The model weights stay resident. The scheduler retains deferred work. Start a fresh backend for a new build after the layout has changed.
+
+With positive `growth_mib`, the adapter can temporarily save the active attention streams in host RAM. This bounded in-memory transfer is specific to the pinned sequence-state format. It checks the source header, cell counts and empty trailing descriptors, then re-serializes and compares every transferred state. If there are insufficient host resources, more active histories than destination lanes or a failed check, it repeats the prompt and replays the required histories. A zero transfer budget always uses replay. Checkpoint files remain independent of native KV snapshots.
+
+On the [115 test](../research/data/compute/trials/resize115.json), two changes restored 20 active states in total without a replay. The observed device peak fell from 18.64 to 8.13 GiB. Map construction rose from 66.96 to 73.00 seconds. The transient state buffer and verification scratch occupied up to 1,557,523,140 bytes. A periodic RSS sample can miss that allocation. Recent builds additionally report the process lifetime high-water mark, which can include earlier work in a long-lived Python process.
+
+With prompt slot reclamation, `parallel` may reach 128 while `stream_width` stays at or below 64. At a full frontier `deferred_mib` lets the executor preserve parents of children that remain queued. This budget covers serialized data, saved token IDs and one readback buffer. A layout change clears those temporary entries. For a fixed allocation, replay remains available if an entry is absent, evicted or fails verification. Count memory used by the rest of the process separately.

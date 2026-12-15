@@ -7,6 +7,8 @@ import os
 from contextlib import contextmanager
 from pathlib import Path
 
+import psutil
+
 from .llama import LlamaCpp, digest, library_digests
 from .storage import require
 
@@ -17,7 +19,9 @@ _PRESETS = {
     "grouped": (51, 3),
     "folded": (16435, 7),
     "adaptive": (49203, 15),
+    "shared": (33603643, 35),
     "qwen4": (9371683, 17),
+    "qwen4-wide": (1770979363, 209),
 }
 
 
@@ -48,6 +52,16 @@ class _Kernel:
         self.engine = ctypes.CDLL(str(self.llama))
         version = _entry(self.runtime, "lsm_tree_features", [])()
         self.features = version
+        if setting == "qwen4-wide":
+            require(
+                _entry(self.runtime, "lsm_qwen4_vector_profile", [])() == self.flags,
+                "the wide profile requires the singleton indexer",
+            )
+        if setting == "shared":
+            require(
+                _entry(self.runtime, "lsm_shared_attention_profile", [])() == self.flags,
+                "different shared attention arithmetic",
+            )
         require(
             version >> 8 == 1 and (version & required) == required,
             "The installed tree extension does not support this kernel preset",
@@ -63,14 +77,15 @@ class _Kernel:
             self.reserve = _entry(self.engine, "lsm_kv_capacity", [ctypes.c_int])
 
     @contextmanager
-    def allocation(self):
+    def allocation(self, rows=None):
         if not self.reserve:
             yield
             return
-        self.reserve(self.rows)
+        amount = self.rows if rows is None else rows
+        self.reserve(amount)
         try:
             yield
-            require(self.reserve(-1) == self.rows, "physical cache allocation was not applied")
+            require(self.reserve(-1) == amount, "physical cache allocation was not applied")
         finally:
             self.reserve(0)
 
@@ -116,13 +131,34 @@ class CudaTree(LlamaCpp):
         physical_kv_rows=None,
         shortlist=False,
         pool_rows=0,
+        grow_cache=False,
+        growth_mib=0,
+        deferred_mib=0,
     ):
-        require(type(parallel) is int and 2 <= parallel <= 64, "parallel must be 2 through 64")
+        require(
+            type(parallel) is int and 2 <= parallel <= (128 if reuse_prompt_slot else 64),
+            "parallel must be 2 through 64, or up to 128 when reclaiming prompt storage",
+        )
         require(isinstance(kernel, str) and kernel in _PRESETS, "unsupported CUDA tree kernel")
         require(type(gpu_layers) is int and gpu_layers > 0, "CUDA offload is required")
         require(type(shortlist) is bool, "shortlist must be a boolean")
-        require(not pool_rows or kernel == "qwen4", "pool_rows requires qwen4")
-        if kernel == "qwen4":
+        require(kernel != "shared" or kv == "q4_0", "shared attention requires q4_0 KV")
+        require(
+            type(grow_cache) is bool
+            and type(growth_mib) is int
+            and 0 <= growth_mib <= 32768
+            and (grow_cache or not growth_mib),
+            "growth_mib requires grow_cache and a bounded host budget",
+        )
+        hybrid = kernel in ("qwen4", "qwen4-wide")
+        require(
+            type(deferred_mib) is int
+            and 0 <= deferred_mib <= 32768
+            and (not deferred_mib or (not hybrid and reuse_prompt_slot)),
+            "deferred_mib requires reclaimed dense lanes and a bounded host budget",
+        )
+        require(not pool_rows or hybrid, "pool_rows requires qwen4")
+        if hybrid:
             require(
                 parallel <= (24 if pool_rows else 8)
                 and not reuse_prompt_slot
@@ -130,6 +166,11 @@ class CudaTree(LlamaCpp):
                 and kv == "q4_0",
                 "qwen4 needs whole-state lanes, a separate prompt and q4_0 KV",
             )
+            if type(stream_width) is int and stream_width > 8:
+                require(
+                    kernel == "qwen4-wide" and pool_rows,
+                    "more than eight rows per forward requires qwen4-wide and pool_rows",
+                )
         if physical_kv_rows is not None:
             require(
                 type(physical_kv_rows) is int
@@ -138,13 +179,20 @@ class CudaTree(LlamaCpp):
                 and kv == "q4_0",
                 "physical_kv_rows needs a positive multiple of 256 within the q4_0 context",
             )
+        if grow_cache:
+            require(
+                not hybrid
+                and reuse_prompt_slot
+                and physical_kv_rows
+                and context % 256 == 0
+                and parallel * physical_kv_rows >= 2 * context,
+                "grow_cache needs dense reclaimed lanes for at least two full contexts",
+            )
         root = library_dir or os.environ.get("LSM_LLAMA_LIB")
         if not root:
             raise ValueError("Set LSM_LLAMA_LIB to the trusted CUDA tree library directory")
         folder = Path(root).resolve(strict=True)
         self._kernels = _Kernel(folder, kernel, physical_kv_rows, shortlist)
-        if kernel == "qwen4" and type(stream_width) is int and stream_width > 8:
-            require(self._kernels.features & 64, "wide forwards require the whole-batch build")
         with self._kernels.allocation():
             super().__init__(
                 model,
@@ -164,7 +212,7 @@ class CudaTree(LlamaCpp):
                 pool_rows=pool_rows,
             )
         self._kernels.verify_linkage()
-        if kernel == "qwen4":
+        if hybrid:
             require(
                 hasattr(self.engine, "architecture") and self.engine.architecture() == "qwen4exp",
                 "qwen4 requires the Qwen4 hybrid GGUF and an updated native adapter",
@@ -180,11 +228,43 @@ class CudaTree(LlamaCpp):
         if physical_kv_rows:
             self.engine.constrain_cache(physical_kv_rows)
             self.id["physical_kv_rows"] = physical_kv_rows
+        if deferred_mib:
+            self.engine.configure_deferred(deferred_mib)
+            self.save_deferred = self.engine.save_deferred
+            self.id["deferred_mib"] = deferred_mib
+        if grow_cache:
+            self.engine.start_growth(context)
+            self._growth = _Growth(parallel, physical_kv_rows, context, growth_mib)
+            self.id.update(grow_cache=True, growth_mib=growth_mib, growth_policy=1)
+            self.lane_limit = self._growth.limit
+            self.ensure_depth = self._grow
 
     def prepare(self, prompt, top_k, max_tokens):
         if getattr(self, "id", {}).get("shortlist") and top_k != 20:
             raise ValueError("shortlist currently requires top_k=20")
-        return self._kernels.call(False, super().prepare, prompt, top_k, max_tokens)
+        growth = getattr(self, "_growth", None)
+        if growth:
+            require(not growth.changed, "use a fresh backend after a change of cache layout")
+        profile = self._kernels.call(False, super().prepare, prompt, top_k, max_tokens)
+        if growth:
+            growth.start(profile["prompt_token_count"], max_tokens)
+        return profile
+
+    def _grow(self, depth):
+        state = self._growth
+        target = state.next_layout(depth)
+        if target is None:
+            return True
+        lanes, rows = target
+        available = max(0, self._growth.ram_limit - psutil.Process().memory_info().rss)
+        host_mib = min(state.host_mib, available // (1 << 20))
+        with self._kernels.allocation(rows):
+            preserved = self._kernels.call(False, self.engine.resize_cache, lanes, rows, host_mib)
+        state.update(lanes, rows)
+        return preserved
+
+    def growth_ram_limit(self, bytes_available):
+        self._growth.ram_limit = bytes_available
 
     def head(self, prefix):
         return self._kernels.call(True, super().head, prefix)
@@ -197,3 +277,38 @@ class CudaTree(LlamaCpp):
 
     def direct(self, seed, max_tokens, point):
         return self._kernels.call(True, super().direct, seed, max_tokens, point)
+
+
+class _Growth:
+    """Keep the original row budget as prefixes exceed the initial reservation."""
+
+    def __init__(self, lanes, rows, context, host_mib):
+        self.budget = lanes * rows
+        self.lanes, self.rows = lanes, rows
+        self.context, self.host_mib = context, host_mib
+        self.ram_limit = 48 << 30
+        self.changed = False
+
+    def start(self, prompt, limit):
+        require(0 < prompt < self.rows and prompt + limit <= self.context, "invalid initial cache")
+        self.prompt = prompt
+        self.maximum = (prompt + limit + 255) // 256 * 256
+
+    def limit(self, depth):
+        return self.lanes
+
+    def next_layout(self, depth):
+        end = self.prompt + depth
+        if end <= self.rows:
+            return None
+        require(end <= self.maximum, "input exceeds the planned KV context")
+        rows = self.rows
+        while end > rows:
+            rows = min(rows * 2, self.maximum)
+        lanes = self.budget // rows
+        require(2 <= lanes <= self.lanes, "invalid growth geometry")
+        return lanes, rows
+
+    def update(self, lanes, rows):
+        self.lanes, self.rows = lanes, rows
+        self.changed = True

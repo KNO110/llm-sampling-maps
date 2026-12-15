@@ -36,6 +36,8 @@ export type Meta = {
     model_sha256?: string;
     revision?: string;
     kv?: string;
+    stream_width?: number;
+    parallel?: number;
     source?: { id?: string };
   };
   example?: { alias: string; question: string; task: string; target?: number };
@@ -56,7 +58,11 @@ export type Meta = {
     seconds?: number;
     reason?: string;
     depths?: Record<string, number>;
-    last_backend?: { replayed_tokens?: number };
+    last_backend?: {
+      replayed_tokens?: number;
+      peak_device_bytes?: number;
+      decode_calls?: number;
+    };
   };
 };
 export type Parsed = {

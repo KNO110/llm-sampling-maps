@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import type { Meta } from "./data";
+import type { Answer, Meta } from "./data";
 
 const number = (n: number) =>
   n.toLocaleString("en-US", { maximumFractionDigits: 2 });
@@ -106,9 +106,29 @@ function Measurement({ meta }: { meta: Meta }) {
   );
 }
 
-export function Execution({ meta, partial }: { meta: Meta; partial: boolean }) {
+export function Execution({
+  meta,
+  partial,
+  answers,
+}: {
+  meta: Meta;
+  partial: boolean;
+  answers: Answer[];
+}) {
   const series = useMemo(() => measured(meta), [meta]);
-  const [cap, setCap] = useState(8);
+  const width = meta.profile?.stream_width;
+  const actual =
+    typeof width === "number" &&
+    Number.isSafeInteger(width) &&
+    width >= 1 &&
+    width <= 64
+      ? width
+      : null;
+  const [cap, setCap] = useState(actual ?? 8);
+  const capped = useMemo(
+    () => answers.filter((a) => a.stop === "limit").length,
+    [answers],
+  );
   const [cursor, setCursor] = useState<number>();
   const rounds = useMemo(
     () => series?.widths.reduce((sum, w) => sum + Math.ceil(w / cap), 0) || 0,
@@ -120,6 +140,23 @@ export function Execution({ meta, partial }: { meta: Meta; partial: boolean }) {
   const x = ((d + 0.5) * 100) / widths.length;
   const engine = meta.stats?.last_backend;
   const calls = engine?.replayed_tokens;
+  const lanes = meta.profile?.parallel;
+  const memory = engine?.peak_device_bytes;
+  const forwards = engine?.decode_calls;
+  const settings = [
+    typeof lanes === "number" && Number.isSafeInteger(lanes) && lanes > 0
+      ? `${number(lanes)} ${lanes === 1 ? "lane" : "lanes"}`
+      : null,
+    actual ? `up to ${number(actual)} rows per forward` : null,
+    typeof forwards === "number" &&
+    Number.isSafeInteger(forwards) &&
+    forwards >= 0
+      ? `${number(forwards)} decode calls`
+      : null,
+    typeof memory === "number" && Number.isSafeInteger(memory) && memory > 0
+      ? `${number(memory / 2 ** 30)} GiB peak GPU memory`
+      : null,
+  ].filter(Boolean);
   function inspectDepth(e: React.PointerEvent<HTMLDivElement>) {
     const r = e.currentTarget.getBoundingClientRect();
     const depth = Math.floor(
@@ -162,6 +199,18 @@ export function Execution({ meta, partial }: { meta: Meta; partial: boolean }) {
           </div>
         )}
       </div>
+      {meta.measurement && (
+        <div className="exec-record" aria-label="Measured workload">
+          <strong>
+            {number(answers.length)} distinct answers ·{" "}
+            {number(answers.length - capped)} EOG ·{" "}
+            <span className={capped ? "exec-capped" : ""}>
+              {number(capped)} at token limit
+            </span>
+          </strong>
+          {settings.length > 0 && <span>{settings.join(" · ")}</span>}
+        </div>
+      )}
       <div className="between">
         <h4>Prefixes by depth</h4>
         <output aria-live="polite">
@@ -249,11 +298,13 @@ export function Execution({ meta, partial }: { meta: Meta; partial: boolean }) {
         <label>
           Batch capacity
           <select value={cap} onChange={(e) => setCap(+e.target.value)}>
-            {[1, 2, 4, 8, 12, 16, 24, 32, 64].map((w) => (
-              <option key={w} value={w}>
-                {w}
-              </option>
-            ))}
+            {Array.from(new Set([1, 2, 4, 8, 12, 16, 24, 32, 64, actual ?? 8]))
+              .sort((a, b) => a - b)
+              .map((w) => (
+                <option key={w} value={w}>
+                  {w}
+                </option>
+              ))}
           </select>
         </label>
         <div>

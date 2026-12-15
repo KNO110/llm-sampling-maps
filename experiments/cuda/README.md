@@ -108,6 +108,21 @@ Use independent checkouts for each change of arithmetic. The following variants 
 
 For incremental step APIs, live Python histories use 64-token chunks. Each new token copies at most one tail and may reference immutable preceding chunks. External callbacks, model reloads and final answers receive complete token tuples. An archived node still stores its parent ID, token, length and checksum. The [path extension benchmark](../../research/data/compute/paths42.jsonl) checks every terminal ID sequence. Its timings exclude inference and storage and must remain separate from the construction comparison.
 
+### Late attention experiments
+
+Use [the long-context installer](long_context.py) on a separate clean checkout. It combines the shortened key loop, value conversion, explicit first contraction, peeled loop, shared query table and occupancy experiment. It does not enable any of the hybrid routing changes. [The timing register](../../research/run-table.md) includes the complete-map results.
+
+For a synthetic comparison build the standalone probe against the pinned headers and link the selected release libraries. The first three arguments are the visible KV length, number of histories and launches per timing group. Each process constructs independent singleton results for every lane. The fourth and following arguments identify the tested dispatches. Use a fresh backend per dispatch. Run the stock probe with flag 0 and compare the control checks across builds.
+
+~~~sh
+g++ -std=c++20 -O3 -ffp-contract=off -I ../llama-tree/ggml/include \
+  -L ../tree-build/bin experiments/cuda/attention_bench.cpp \
+  -lggml-cuda -lggml-base -lggml -ldl -o attention_bench
+LD_LIBRARY_PATH=../tree-build/bin ./attention_bench 16441 21 32 33603643
+~~~
+
+For the hybrid wide profile, `tree.py --wide` applies the capacity, broadcast, expert fusion and shape changes together. The original 12-lane extended box exposed a discrepancy after the sparse indexer became selective. Use the independent comparator for every map. Preserve all failed trials when testing `qsa_selection.py`.
+
 ### Candidate transfer rule
 
 The device partitions one row into 32 disjoint stripes, takes their maxima and uses the 21st largest maximum as a threshold. The 21 winning stripes contain 21 distinct entries at or above the threshold. Thus no element below it can belong to the top 21. Keep every element at or above that threshold. Integer keys order the finite binary32 bit patterns, including subnormal scores. Both signs of zero receive one key.

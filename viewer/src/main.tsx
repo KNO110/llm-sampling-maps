@@ -1602,7 +1602,7 @@ function App() {
                     <X />
                   </button>
                 </div>
-                <Execution meta={meta} partial={map.counts[0] > 0n} />
+                <Execution meta={meta} partial={map.counts[0] > 0n} answers={map.answers} />
                 <p>
                   Each region includes both listed end values. The share uses
                   numerical width for binary32 ranges and equal weights for grid

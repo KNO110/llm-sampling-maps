@@ -1,10 +1,13 @@
+#include "deferred_lanes.hpp"
 #include "guarded_top.hpp"
 #include "lanes.hpp"
 #include "sampling_maps/core.hpp"
 #include "sequence_cache.hpp"
+#include "stream_state.hpp"
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstring>
 #include <ggml-backend.h>
 #include <limits>
 #include <llama.h>
@@ -108,6 +111,8 @@ class Model {
     bool reuse_prompt_slot = false;
     int stream_width = 64;
     int pooled_rows = 0;
+    llama_context_params initial_params{};
+    int growing_window = 0;
     bool guarded = false;
     std::vector<int> active;
     Tokens prompt;
@@ -117,6 +122,7 @@ class Model {
     std::vector<llama_token_data> candidates;
     std::map<std::string, double> counters;
     llama_backend::SequenceCache snapshots;
+    llama_backend::DeferredLanes deferred;
     Head root;
 #ifdef LSM_LAYER_PROBE
     lsm::llama_backend::LayerProbe probe;
@@ -354,6 +360,8 @@ class Model {
         const auto depth = histories[0].size();
         check(depth > 0 && prompt.size() + depth <= size_t(window), "bad stream depth");
         check(n <= lane_limit(depth), "insufficient shared KV pool for this batch");
+        if (!deferred.recover(ctx.get(), prompt.size(), slots, histories, counters))
+            prefill();
         const auto mem = llama_get_memory(ctx.get());
         for (int i = 0; i < n; ++i) {
             const auto& ids = histories[i];
@@ -447,7 +455,7 @@ class Model {
               "invalid KV stream configuration");
         check(!guarded || !device, "host selection requires host logits");
         check(window >= 64 && window <= 1048576 && threads >= 1 && threads <= 256 &&
-                  capacity >= 1 && capacity <= 64,
+                  capacity >= 1 && capacity <= ((streams && reclaim) ? 128 : 64),
               "invalid context configuration");
         auto type = cache_type(kv);
         init(libdir);
@@ -507,6 +515,7 @@ class Model {
             cp.kv_unified = recurrent || !stream_kv;
         if (llama_model_n_swa(model.get()) > 0)
             cp.swa_full = true;
+        initial_params = cp;
         ctx.reset(llama_init_from_model(model.get(), cp));
         check(bool(ctx), "context creation failed");
         check(llama_n_ctx_seq(ctx.get()) >= U(window), "context smaller than requested");
@@ -539,7 +548,7 @@ class Model {
     py::list read_probe() { return probe.finish(); }
 #endif
     void configure_streams(int width) {
-        check(stream_kv && prompt.empty() && width >= 1 && width <= capacity,
+        check(stream_kv && prompt.empty() && width >= 1 && width <= capacity && width <= 64,
               "invalid stream microbatch width");
 #ifdef LSM_HYBRID_WIDE
         check(!recurrent || width <= (pooled_rows ? 24 : 8),
@@ -553,6 +562,109 @@ class Model {
         check(stream_kv && prompt.empty() && rows >= 256 && rows <= window && rows % 256 == 0,
               "invalid physical KV capacity");
         window = rows;
+    }
+    void start_growth(int logical) {
+        check(stream_kv && reuse_prompt_slot && !recurrent && !pooled_rows && !chain &&
+                  prompt.empty() && window <= logical && logical <= 1048576 &&
+                  initial_params.n_ctx == U(logical) * U(capacity),
+              "growth requires a dedicated attention stream reservation");
+        growing_window = logical;
+    }
+    void configure_deferred(size_t mib) {
+        check(stream_kv && reuse_prompt_slot && !recurrent && !chain && prompt.empty(),
+              "deferred states require reclaimed dense streams");
+        deferred.configure(mib);
+    }
+    void save_deferred(const std::vector<int>& rows) {
+        check(stream_kv && reuse_prompt_slot && !recurrent && !prompt.empty(),
+              "deferred states require active dense streams");
+        for (int i : rows) {
+            check(i >= 0 && size_t(i) < active.size(), "invalid deferred parent index");
+            auto slot = active[i];
+            check(slot >= 1 && slot <= capacity, "invalid deferred slot");
+            deferred.save(ctx.get(), physical(slot), slots[slot], counters);
+        }
+    }
+
+    // The CUDA reservation hook supplied by the caller selects rows per lane.
+    // Keep the loaded model and rebuild only the context and its batch object.
+    bool resize_cache(int lanes, int rows, size_t memory_mib) {
+        check(growing_window && lanes >= 2 && lanes <= int(initial_params.n_seq_max) &&
+                  rows > window && rows <= growing_window && rows % 256 == 0 &&
+                  memory_mib <= 32768 && !prompt.empty(),
+              "invalid stream cache growth");
+        const auto started = Clock::now();
+        deferred.reset();
+        const size_t budget = memory_mib * size_t(1048576);
+        std::vector<std::vector<uint8_t>> states;
+        size_t used = 0, scratch = 0;
+        if (budget && !active.empty() && active.size() <= size_t(lanes) &&
+            llama_model_n_swa(model.get()) == 0) {
+            for (auto s : active) {
+                if (s < 1 || s > lanes)
+                    break;
+                const int id = physical(s);
+                const size_t n = llama_state_seq_get_size(ctx.get(), id);
+                scratch = std::max(scratch, n);
+                if (!n || n > budget - used || scratch > budget - used - n)
+                    break;
+                auto& bytes = states.emplace_back(n);
+                if (llama_state_seq_get_data(ctx.get(), bytes.data(), n, id) != n ||
+                    !llama_backend::narrow_state(bytes, capacity, lanes, id,
+                                                 U(prompt.size() + slots[s].size()))) {
+                    states.pop_back();
+                    break;
+                }
+                used += n;
+            }
+        }
+        bool preserved = !states.empty() && states.size() == active.size();
+        batch.reset();
+        ctx.reset();
+        auto cp = initial_params;
+        cp.n_ctx = U(growing_window) * U(lanes);
+        cp.n_seq_max = U(lanes);
+        ctx.reset(llama_init_from_model(model.get(), cp));
+        check(bool(ctx), "larger KV context creation failed");
+        batch.reset(llama_batch_ext_init(ctx.get()));
+        check(bool(batch), "replacement batch creation failed");
+        capacity = lanes;
+        window = rows;
+        stream_width = std::min(stream_width, capacity);
+        slots.resize(size_t(lanes) + 1);
+        if (preserved) {
+            for (size_t j = 0; j < active.size(); ++j) {
+                const auto& data = states[j];
+                const auto id = physical(active[j]);
+                const auto n = data.size();
+                std::vector<uint8_t> copy(n);
+                if (llama_state_seq_set_data(ctx.get(), data.data(), n, id) != n ||
+                    llama_memory_seq_pos_max(llama_get_memory(ctx.get()), id) !=
+                        llama_pos(prompt.size() + slots[active[j]].size() - 1) ||
+                    llama_state_seq_get_data(ctx.get(), copy.data(), n, id) != n || copy != data) {
+                    preserved = false;
+                    break;
+                }
+            }
+        }
+        if (preserved) {
+            for (size_t s = active.size() + 1; s < slots.size(); ++s)
+                slots[s].clear();
+            counters["growth_restored_lanes"] += double(active.size());
+            counters["growth_host_peak_bytes"] =
+                std::max(counters["growth_host_peak_bytes"], double(used + scratch));
+        } else {
+            const auto prior = root;
+            prefill();
+            check(root.first == prior.first && root.second.size() == prior.second.size() &&
+                      !std::memcmp(root.second.data(), prior.second.data(),
+                                   root.second.size() * sizeof(float)),
+                  "prompt changed after cache growth");
+            counters["growth_restarts"]++;
+        }
+        counters["growth_events"]++;
+        counters["growth_s"] += elapsed(started);
+        return preserved;
     }
 #ifdef LSM_CUDA_SHORTLIST
     void enable_shortlist() {
@@ -581,7 +693,8 @@ class Model {
     }
     Tokens prepare(const std::string& text, int width, int limit, bool add_special) {
         check(width >= 1 && width <= int(max_k) && width <= vocab_size, "invalid top-k");
-        check(text.size() <= INT32_MAX && limit > 0 && limit < window,
+        const int request = growing_window ? growing_window : window;
+        check(text.size() <= INT32_MAX && limit > 0 && limit < request,
               "invalid prompt or generation budget");
         if (chain && k != width) {
             check(width < vocab_size, "device top-k needs one guard candidate");
@@ -595,13 +708,14 @@ class Model {
         top.reset(llama_sampler_init_top_k(k));
         int n =
             -llama_tokenize(vocab, text.data(), int(text.size()), nullptr, 0, add_special, true);
-        check(n > 0 && n <= window - limit, "empty input or context exceeded");
+        check(n > 0 && n <= request - limit && n < window, "empty input or context exceeded");
         prompt.resize(n);
         check(llama_tokenize(vocab, text.data(), int(text.size()), prompt.data(), n, add_special,
                              true) == n,
               "tokenization failed");
         counters.clear();
         snapshots.reset();
+        deferred.reset();
         prefill();
         return prompt;
     }
@@ -803,6 +917,10 @@ PYBIND11_MODULE(_llama, m) {
         .def("configure_streams", &Model::configure_streams)
         .def("architecture", &Model::architecture)
         .def("constrain_cache", &Model::constrain_cache)
+        .def("start_growth", &Model::start_growth)
+        .def("resize_cache", &Model::resize_cache)
+        .def("configure_deferred", &Model::configure_deferred)
+        .def("save_deferred", &Model::save_deferred)
 #ifdef LSM_LAYER_PROBE
         .def("start_probe", &Model::start_probe)
         .def("cut_probe", &Model::cut_probe)

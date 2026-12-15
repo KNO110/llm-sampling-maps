@@ -14,6 +14,8 @@ import time
 from pathlib import Path
 
 from kv_snapshots import compare_heads
+from larger_box import CASES as BOXES
+from larger_box import FANOUT
 from sampling_maps import Checker, LlamaCpp, MapBuilder, SamplingMap, _core
 from sampling_maps.backends import file_hash
 from sampling_maps.checkpoint import CheckpointStore
@@ -21,8 +23,7 @@ from sampling_maps.storage import require
 from stream_probe import mode_switch
 
 CASES = {
-    "nan-box38": "targets/nan-box38",
-    "q4-box76": "targets/q4-box76",
+    **{key: "targets/" + key for key in (*BOXES, *FANOUT)},
     "q4-grid129": "targets/q4-grid129",
     "q4-grid76": "targets/q4-grid76",
     "nan-ledger1024": "targets/nan-ledger1024",
@@ -98,12 +99,10 @@ def trial(args):
     source = base.with_name("window") if args.case == "nan-window" else base
     if short:
         source = base.with_name("wide")
-    projected = args.case.startswith("q4-grid") or args.case in ("nan-box38", "q4-box76")
+    projected = args.case.startswith("q4-grid") or args.case in BOXES or args.case in FANOUT
     snapshot = args.case.startswith("nan-ledger") and args.case != "nan-ledger"
-    if args.case in ("nan-box38", "q4-box76"):
-        from larger_box import CASES as EXTENSIONS
-
-        source = args.runs / EXTENSIONS[args.case]
+    if args.case in BOXES or args.case in FANOUT:
+        source = args.runs / (BOXES | FANOUT)[args.case]
     elif projected:
         source = args.runs / CASES["q4-window" if args.case == "q4-grid129" else "q4-he76"]
     if snapshot:
@@ -163,6 +162,12 @@ def trial(args):
     if args.compact:
         required = old.metadata["profile"]["prompt_token_count"] + task["max_tokens"]
         physical_rows = (required + 255) // 256 * 256
+    if args.initial_rows:
+        require(
+            args.preset in ("adaptive", "shared") and args.reclaim and not args.compact,
+            "growth requires the reclaimed adaptive API",
+        )
+        physical_rows = args.initial_rows
     out = args.out
     out.mkdir(exist_ok=False, parents=True)
     checkpoint = out / "run.lsmwork"
@@ -181,9 +186,12 @@ def trial(args):
             and args.guarded
             and not args.slots
             and not args.fork_mib
-            and ((args.preset == "qwen4") == q4),
+            and ((args.preset in ("qwen4", "qwen4-wide")) == q4),
             "wrong preset for this trial",
         )
+        growth = {"grow_cache": True, "growth_mib": args.growth_mib} if args.initial_rows else {}
+        if args.deferred_mib:
+            growth["deferred_mib"] = args.deferred_mib
         engine = CudaTree(
             model_path,
             kernel=args.preset,
@@ -195,6 +203,7 @@ def trial(args):
             physical_kv_rows=physical_rows or None,
             shortlist=args.shortlist,
             pool_rows=args.pool_rows,
+            **growth,
         )
         require(engine.id["cuda_lab_flags"] == args.flags, "preset changed")
     elif args.flags >= 0:
@@ -358,6 +367,7 @@ def trial(args):
         "heads_equal": head_equal,
         "nodes": stats["nodes"],
         "peak_rss": stats["peak_rss"],
+        "process_peak_rss": stats.get("process_peak_rss"),
         "backend": engine.stats(),
         "split_s": stats["split_s"],
         "calibration_s": calibrated - started,
@@ -417,10 +427,13 @@ if __name__ == "__main__":
     p.add_argument("--compact", action="store_true")
     p.add_argument("--reclaim", action="store_true")
     p.add_argument("--shortlist", action="store_true")
-    p.add_argument("--preset", choices=("adaptive", "qwen4"))
+    p.add_argument("--preset", choices=("adaptive", "shared", "qwen4", "qwen4-wide"))
     p.add_argument("--hybrid", action="store_true")
     p.add_argument("--fork-mib", type=int, default=0)
     p.add_argument("--pool-rows", type=int, default=0)
+    p.add_argument("--initial-rows", type=int)
+    p.add_argument("--growth-mib", type=int, default=0)
+    p.add_argument("--deferred-mib", type=int, default=0)
     p.add_argument("--warmup", action="store_true")
     p.add_argument("--slots", type=int, default=0)
     p.add_argument("--seconds", type=int, default=1200)

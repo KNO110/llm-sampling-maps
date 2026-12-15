@@ -65,7 +65,8 @@ def certify(
     boxes = [metric.domain.full]
     stats = {"nodes": 0, "max_live_boxes": 1, "split_s": 0.0, "reason": "anchor_complete"}
     point = metric.domain.values(metric.anchor)
-    prefix = ()
+    prefix = []
+    advance = getattr(builder.model, "advance", None) if builder.model.batch_capacity == 1 else None
     done = False
     for j, u in enumerate(draws):
         if builder.stop_requested:
@@ -78,9 +79,12 @@ def certify(
             stats["reason"] = "time_limit"
             break
         try:
-            head = builder.model.head(prefix)
+            if j and advance:
+                head = advance(prefix[-1], j)
+            else:
+                head = builder.model.head(tuple(prefix))
             if record_head:
-                record_head(prefix, head)
+                record_head(tuple(prefix), head)
             start = time.perf_counter()
             rank = _core.select(head.scores, u, *point)
             split, details = solver.split(head.scores, u, boxes)
@@ -103,7 +107,7 @@ def certify(
             boxes = live_boxes(bounds)
         stats["split_s"] += time.perf_counter() - start
         stats["max_live_boxes"] = max(len(boxes), stats["max_live_boxes"])
-        prefix += (head.ids[rank],)
+        prefix.append(head.ids[rank])
         stats["nodes"] += 1
         if builder.model.eog(prefix[-1]) or len(prefix) == len(draws):
             done = True
@@ -111,7 +115,7 @@ def certify(
     stats["seconds"] = time.perf_counter() - begin
     stats["last_backend"] = builder.model.stats()
     if done:
-        text = builder.model.decode(prefix)
+        text = builder.model.decode(tuple(prefix))
         try:
             verdict = (
                 builder.checker(text)

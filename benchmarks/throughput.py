@@ -128,6 +128,119 @@ def projections(path):
     return {"values": dict(totals), "different": dict(changed), "best_observed": winners}
 
 
+def attention(folder):
+    results = {}
+    controls = {}
+    for path in sorted(folder.glob("*.jsonl")):
+        rows = records(path)
+        check(rows, "empty attention experiment")
+        for r in rows:
+            length = r["length"]
+            n = r["width"]
+            check(
+                length > 0
+                and n > 0
+                and r["rows"] == (length + 255) // 256 * 256
+                and r["elements"] == n * 48 * 128
+                and 0 <= r["changed"] <= r["elements"]
+                and r["median_us"] > 0
+                and r["repeats"] > 0,
+                "inconsistent attention geometry",
+            )
+            key = (length, n)
+            check(
+                controls.setdefault(key, r["oracle_check"]) == r["oracle_check"],
+                "different scalar attention result",
+            )
+        results[path.stem] = {
+            "launch_groups": len(rows),
+            "elements": sum(r["elements"] for r in rows),
+            "changed": sum(r["changed"] for r in rows),
+        }
+    return results
+
+
+def diagnostic_checks():
+    before = records(ROOT / "q4-wide-layers.jsonl")
+    after = records(ROOT / "q4-gate-repair.jsonl")
+    check(len(after) == 6 and len(before) > 6, "incomplete wide controls")
+    for b, a in zip(before[:6], after, strict=True):
+        check(
+            b["order"] == a["order"]
+            and b["duplicate"] == a["duplicate"]
+            and b["first"] == [1] * 10
+            and a["first"] == [None] * 10
+            and a["mismatches"] == [[]] * 10
+            and a["steps"] == 24,
+            "expert fusion comparison changed",
+        )
+    cuts = {r["cut"]: r for r in records(ROOT / "q4-wide-cuts.jsonl")}
+    gate = cuts["ffn_moe_swiglu-0"]
+    check(
+        gate["batch_unchanged"]
+        and gate["single_unchanged"]
+        and gate["differences"][0]["changed"] == 512
+        and all(
+            not cuts[n]["differences"]
+            for n in ("ffn_moe_logits-0", "ffn_moe_topk-0", "ffn_moe_weights_norm-0")
+        ),
+        "first expert difference changed",
+    )
+    order = json.loads((ROOT / "reduction.json").read_text())
+    check(
+        order["full"]["rounded_before_barrier"] is False
+        and order["abbreviated"]["rounded_before_barrier"] is True,
+        "unexpected PTX order",
+    )
+    result = {}
+    for name, reference, n in [("trace47", "q4gridref", 6526), ("trace50", "refledger", 163670)]:
+        src = json.loads((ROOT / name / "source.json").read_text())
+        detail = json.loads((ROOT / name / "detail.json").read_text())
+        ref = json.loads((ROOT / "trials" / (reference + ".json")).read_text())
+        check(
+            src["checked"] == n
+            and not src["mismatches"]
+            and src["source"] == ref["digest"]
+            and len(src["ns_per_round"]) == src["steps"]
+            and src["capture"]
+            and sum(detail["categories_ns"].values()) == detail["sum_activity_ns"]
+            and detail["kernel_busy_ns"] <= detail["busy_ns"] <= detail["span_ns"],
+            "changed profiling input",
+        )
+        result[name] = {
+            k: v / detail["sum_activity_ns"] for k, v in detail["categories_ns"].items()
+        }
+    return result
+
+
+def certificate_checks(trials):
+    results = {}
+    for tag, ref in [("anchor38", "refbox38"), ("anchor76", "refbox76")]:
+        r = json.loads((ROOT / "certificates" / (tag + ".json")).read_bytes())
+        t = trials[ref]
+        grades = json.loads((ROOT / "extensions" / (ref + ".json")).read_bytes())
+        token = grades["stability"]["token"]
+        check(
+            r["source"] == t["digest"] == grades["measured"]
+            and r["domain"] == t["points"]
+            and r["status"] == token["status"] == "exact"
+            and r["distance"] == token["upper_exact"] == token["lower_exact"]
+            and r["full_nodes"] == t["nodes"]
+            and r["incremental"] + 1 == r["heads"] == r["tokens"]
+            and 1 <= r["max_live_boxes"] <= 7
+            and r["directions_and_joint"] == 7
+            and 0 < r["compute_and_save_s"] <= r["total_s"],
+            "compact query or trajectory changed",
+        )
+        results[tag] = {
+            "prefixes": r["heads"],
+            "full_prefixes": t["nodes"],
+            "prefix_ratio": t["nodes"] / r["heads"],
+            "radius": r["distance"],
+        }
+    return results
+
+
 def head_match(h, n):
     return bool(
         h
@@ -212,7 +325,16 @@ def compare(trials):
                 if r.get("projected_reference"):
                     check(
                         r["projected_heads"] == h["prefixes"]
-                        and r["case"] in {"q4-grid129", "q4-grid76", "nan-box38", "q4-box76"},
+                        and r["case"]
+                        in {
+                            "q4-grid129",
+                            "q4-grid76",
+                            "nan-box38",
+                            "q4-box76",
+                            "nan-fan38",
+                            "q4-fan76",
+                            "q4-fan129",
+                        },
                         "different source projection",
                     )
                 check(
@@ -242,6 +364,10 @@ def compare(trials):
                     and counters.get("snapshot_peak_bytes", 0) <= r["profile"]["fork_mib"] * 2**20,
                     "incomplete host-state verification or budget violation",
                 )
+            for name in ("deferred", "growth"):
+                budget = r["profile"].get(name + "_mib", 0)
+                peak_key = "growth_host_peak_bytes" if name == "growth" else "deferred_peak_bytes"
+                check(counters.get(peak_key, 0) <= budget * (1 << 20), "state budget exceeded")
             equal = (
                 r["labels_equal"]
                 and r["heads_equal"]
@@ -394,6 +520,9 @@ def report():
     return {
         "setup": setup_checks(),
         "interventions": intervention_checks(),
+        "profiles": diagnostic_checks(),
+        "certificates": certificate_checks(trials),
+        "attention": attention(ROOT / "attention"),
         "routing": routing(),
         "streams": {p.stem: widths(p) for p in sorted(ROOT.glob("width*.jsonl"))},
         "projections": {p.stem: projections(p) for p in sorted(ROOT.glob("proj*.jsonl"))},

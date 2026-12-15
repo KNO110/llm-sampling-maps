@@ -1157,6 +1157,22 @@ footer .incomplete {
   gap: 12px;
 }
 .execution-facts { margin: 18px 0 25px; }
+.exec-record {
+  display: grid;
+  gap: 4px;
+  margin: -10px 0 19px;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.execution .exec-record strong {
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  margin: 0;
+  color: var(--text);
+}
+.exec-capped { color: #885000; }
 .execution strong, .execution output { font-family: var(--mono); }
 .execution strong { display: block; font-size: 15px; font-weight: 500; margin-top: 3px; }
 .execution small, .exec-planner label { color: var(--muted); font-size: 11px; font-weight: 650; }

@@ -102,6 +102,47 @@ def test_capacity_shrink_defers_paths_without_losing_work(tmp_path, order):
     assert result.compare(reference, allow_different_profiles=True)["same"] == str(GRID.count)
 
 
+def test_cache_change_can_restart_the_active_batch():
+    class Reallocated(TracingModel):
+        cleared = False
+
+        def lane_limit(self, depth):
+            return 8 if self.cleared else 32
+
+        def ensure_depth(self, depth):
+            if not self.cleared and depth >= 7:
+                self.cleared = True
+                self.rows.clear()
+                return False
+            return True
+
+    engine = Reallocated(32)
+    m = MapBuilder(engine, GRID, mode="fast").build("foo", 42)
+    ref = MapBuilder(Synthetic(25), GRID).build("foo", 42)
+    assert engine.cleared
+    assert m.compare(ref, allow_different_profiles=True)["same"] == str(GRID.count)
+
+
+def test_deferred_snapshots_cover_only_reachable_parents():
+    class Observed(TracingModel):
+        def __init__(self):
+            super().__init__(3)
+            self.stored = []
+
+        def save_deferred(self, indexes):
+            assert indexes == sorted(set(indexes))
+            self.stored.extend(self.rows[j] for j in indexes)
+
+    model = Observed()
+    result = MapBuilder(model, GRID, mode="fast").build("foo", 42)
+    assert model.stored and result.complete
+    histories = [tuple(a["ids"]) for a in result.answers]
+    for parent in model.stored:
+        assert any(len(q) > len(parent) and q[: len(parent)] == parent for q in histories)
+    expected = MapBuilder(Synthetic(25), GRID).build("foo", 42)
+    assert result.compare(expected, allow_different_profiles=True)["same"] == str(GRID.count)
+
+
 @pytest.mark.parametrize("order", ["level", "frontier"])
 @pytest.mark.parametrize("width", [2, 8, 64])
 def test_incremental_batch_order_and_resume(tmp_path, order, width):
@@ -123,6 +164,10 @@ def test_incremental_batch_order_and_resume(tmp_path, order, width):
 
 
 def test_separate_stream_guardrails():
+    with pytest.raises(ValueError, match="reclaimed"):
+        LlamaCpp("missing", stream_kv=True, parallel=65)
+    with pytest.raises(ValueError, match="stream_width"):
+        LlamaCpp("missing", stream_kv=True, parallel=72, stream_width=69, reuse_prompt_slot=True)
     with pytest.raises(ValueError, match="independent KV"):
         LlamaCpp("missing", reuse_prompt_slot=True, parallel=3)
     with pytest.raises(ValueError, match="fixed parallel"):

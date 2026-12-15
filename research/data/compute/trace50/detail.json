@@ -1,0 +1,539 @@
+{
+  "span_ns": 1513854612,
+  "busy_ns": 1437654386,
+  "kernel_busy_ns": 1435945949,
+  "sum_activity_ns": 1437900373,
+  "categories_ns": {
+    "attention": 745181963,
+    "mmvq": 604718433,
+    "other": 24226014,
+    "quantize": 23365258,
+    "indexing": 21796451,
+    "normalization": 16903817,
+    "cuda_copy": 1655285,
+    "cuda_set": 53152
+  },
+  "counts": {
+    "normalization": 7120,
+    "quantize": 12360,
+    "mmvq": 12360,
+    "other": 12400,
+    "indexing": 3600,
+    "attention": 5280,
+    "cuda_copy": 280,
+    "cuda_set": 40
+  },
+  "kernels_ns": {
+    "flash_attn_ext_vec": 727642372,
+    "lsm_pair_rows": 604718433,
+    "quantize_q8_1": 23365258,
+    "k_set_rows_quant": 21623937,
+    "flash_attn_combine_results": 14494257,
+    "fwht_cuda": 11946512,
+    "rms_norm_f32": 9360332,
+    "rope_norm": 7543485,
+    "k_bin_bcast": 7236261,
+    "unary_gated_op_kernel": 4110144,
+    "flash_attn_mask_to_KV_max": 3045334,
+    "delegates": 647143,
+    "compact": 285954,
+    "k_get_rows_float": 172514
+  },
+  "launches": [
+    {
+      "symbol": "void flash_attn_ext_vec<(int)128, (int)3, (ggml_type)2, (ggml_type)2, (bool)0, (bool)0, (bool)0, (bool)1, (bool)1",
+      "grid": [
+        1,
+        16,
+        336
+      ],
+      "block": [
+        32,
+        4,
+        1
+      ],
+      "count": 1760,
+      "ns": 727642372
+    },
+    {
+      "symbol": "void lsm_pair_rows<(ggml_type)12, (int)8, (int)2",
+      "grid": [
+        5376,
+        3,
+        1
+      ],
+      "block": [
+        128,
+        1,
+        1
+      ],
+      "count": 3520,
+      "ns": 239855805
+    },
+    {
+      "symbol": "void lsm_pair_rows<(ggml_type)12, (int)12, (int)2",
+      "grid": [
+        1536,
+        2,
+        1
+      ],
+      "block": [
+        128,
+        1,
+        1
+      ],
+      "count": 2320,
+      "ns": 134112324
+    },
+    {
+      "symbol": "void lsm_pair_rows<(ggml_type)14, (int)12, (int)2",
+      "grid": [
+        3072,
+        2,
+        1
+      ],
+      "block": [
+        128,
+        1,
+        1
+      ],
+      "count": 1200,
+      "ns": 58925397
+    },
+    {
+      "symbol": "void lsm_pair_rows<(ggml_type)14, (int)12, (int)2",
+      "grid": [
+        83072,
+        2,
+        1
+      ],
+      "block": [
+        128,
+        1,
+        1
+      ],
+      "count": 40,
+      "ns": 47608565
+    },
+    {
+      "symbol": "void lsm_pair_rows<(ggml_type)13, (int)12, (int)2",
+      "grid": [
+        1536,
+        2,
+        1
+      ],
+      "block": [
+        128,
+        1,
+        1
+      ],
+      "count": 720,
+      "ns": 32322128
+    },
+    {
+      "symbol": "void lsm_pair_rows<(ggml_type)14, (int)12, (int)2",
+      "grid": [
+        512,
+        2,
+        1
+      ],
+      "block": [
+        128,
+        1,
+        1
+      ],
+      "count": 2400,
+      "ns": 29634296
+    },
+    {
+      "symbol": "void k_set_rows_quant<float, long, block_q4_0, (int)32, &quantize_f32_q4_0_block",
+      "grid": [
+        3,
+        1,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 3520,
+      "ns": 21623937
+    },
+    {
+      "symbol": "void lsm_pair_rows<(ggml_type)14, (int)12, (int)2",
+      "grid": [
+        1536,
+        2,
+        1
+      ],
+      "block": [
+        128,
+        1,
+        1
+      ],
+      "count": 400,
+      "ns": 19098530
+    },
+    {
+      "symbol": "void lsm_pair_rows<(ggml_type)12, (int)8, (int)2",
+      "grid": [
+        3072,
+        3,
+        1
+      ],
+      "block": [
+        128,
+        1,
+        1
+      ],
+      "count": 400,
+      "ns": 16714088
+    },
+    {
+      "symbol": "void quantize_q8_1<float",
+      "grid": [
+        12,
+        21,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 8840,
+      "ns": 15674979
+    },
+    {
+      "symbol": "void flash_attn_combine_results<(int)128",
+      "grid": [
+        1,
+        48,
+        21
+      ],
+      "block": [
+        128,
+        1,
+        1
+      ],
+      "count": 1760,
+      "ns": 14494257
+    },
+    {
+      "symbol": "void rms_norm_f32<float, (int)1024, (int)1, (bool)1, (bool)1, (bool)0, (bool)0, float",
+      "grid": [
+        21,
+        1,
+        1
+      ],
+      "block": [
+        1024,
+        1,
+        1
+      ],
+      "count": 3600,
+      "ns": 9360332
+    },
+    {
+      "symbol": "void lsm_pair_rows<(ggml_type)12, (int)8, (int)2",
+      "grid": [
+        512,
+        3,
+        1
+      ],
+      "block": [
+        128,
+        1,
+        1
+      ],
+      "count": 800,
+      "ns": 8174193
+    },
+    {
+      "symbol": "void k_bin_bcast<&op_add, float, float, float, const float *",
+      "grid": [
+        252,
+        1,
+        1
+      ],
+      "block": [
+        128,
+        1,
+        1
+      ],
+      "count": 3520,
+      "ns": 7236261
+    },
+    {
+      "symbol": "void lsm_pair_rows<(ggml_type)8, (int)12, (int)2",
+      "grid": [
+        1536,
+        2,
+        1
+      ],
+      "block": [
+        128,
+        1,
+        1
+      ],
+      "count": 80,
+      "ns": 6597915
+    },
+    {
+      "symbol": "void rope_norm<(bool)1, (bool)0, float, float",
+      "grid": [
+        1008,
+        1,
+        1
+      ],
+      "block": [
+        1,
+        256,
+        1
+      ],
+      "count": 1760,
+      "ns": 4568115
+    },
+    {
+      "symbol": "void quantize_q8_1<float",
+      "grid": [
+        42,
+        21,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 1760,
+      "ns": 4222370
+    },
+    {
+      "symbol": "void unary_gated_op_kernel<&op_silu, float",
+      "grid": [
+        882,
+        1,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 1760,
+      "ns": 4110144
+    },
+    {
+      "symbol": "void lsm_pair_rows<(ggml_type)8, (int)12, (int)2",
+      "grid": [
+        3072,
+        2,
+        1
+      ],
+      "block": [
+        128,
+        1,
+        1
+      ],
+      "count": 80,
+      "ns": 4100908
+    },
+    {
+      "symbol": "void lsm_pair_rows<(ggml_type)13, (int)12, (int)2",
+      "grid": [
+        3072,
+        2,
+        1
+      ],
+      "block": [
+        128,
+        1,
+        1
+      ],
+      "count": 80,
+      "ns": 3858794
+    },
+    {
+      "symbol": "void quantize_q8_1<float",
+      "grid": [
+        24,
+        21,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 1760,
+      "ns": 3467909
+    },
+    {
+      "symbol": "void fwht_cuda<(int)64, float",
+      "grid": [
+        504,
+        1,
+        1
+      ],
+      "block": [
+        32,
+        4,
+        1
+      ],
+      "count": 1760,
+      "ns": 3278722
+    },
+    {
+      "symbol": "void fwht_cuda<(int)128, float",
+      "grid": [
+        252,
+        1,
+        1
+      ],
+      "block": [
+        32,
+        4,
+        1
+      ],
+      "count": 1760,
+      "ns": 3142270
+    },
+    {
+      "symbol": "void flash_attn_mask_to_KV_max<(int)1",
+      "grid": [
+        1,
+        21,
+        1
+      ],
+      "block": [
+        128,
+        1,
+        1
+      ],
+      "count": 1760,
+      "ns": 3045334
+    },
+    {
+      "symbol": "void rope_norm<(bool)1, (bool)0, float, float",
+      "grid": [
+        168,
+        1,
+        1
+      ],
+      "block": [
+        1,
+        256,
+        1
+      ],
+      "count": 1760,
+      "ns": 2975370
+    },
+    {
+      "symbol": "void fwht_cuda<(int)128, float",
+      "grid": [
+        42,
+        1,
+        1
+      ],
+      "block": [
+        32,
+        4,
+        1
+      ],
+      "count": 1760,
+      "ns": 2782332
+    },
+    {
+      "symbol": "void fwht_cuda<(int)64, float",
+      "grid": [
+        84,
+        1,
+        1
+      ],
+      "block": [
+        32,
+        4,
+        1
+      ],
+      "count": 1760,
+      "ns": 2743188
+    },
+    {
+      "symbol": "void lsm_pair_rows<(ggml_type)13, (int)12, (int)2",
+      "grid": [
+        512,
+        2,
+        1
+      ],
+      "block": [
+        128,
+        1,
+        1
+      ],
+      "count": 160,
+      "ns": 1960244
+    },
+    {
+      "symbol": "void lsm_pair_rows<(ggml_type)8, (int)12, (int)2",
+      "grid": [
+        512,
+        2,
+        1
+      ],
+      "block": [
+        128,
+        1,
+        1
+      ],
+      "count": 160,
+      "ns": 1755246
+    },
+    {
+      "symbol": "lsm_heads::delegates(const float *, int, unsigned int *)",
+      "grid": [
+        32,
+        21,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 40,
+      "ns": 647143
+    },
+    {
+      "symbol": "lsm_heads::compact(const float *, int, const unsigned int *, lsm_heads::packet *)",
+      "grid": [
+        128,
+        21,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 40,
+      "ns": 285954
+    },
+    {
+      "symbol": "void k_get_rows_float<float, float",
+      "grid": [
+        21,
+        12,
+        1
+      ],
+      "block": [
+        256,
+        1,
+        1
+      ],
+      "count": 80,
+      "ns": 172514
+    }
+  ]
+}

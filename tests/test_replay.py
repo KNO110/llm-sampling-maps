@@ -133,6 +133,32 @@ class Stateful(Synthetic):
         return self.head((*self.active, token))
 
 
+def test_compact_certificate_uses_a_single_incremental_chain():
+    class Tracked(Stateful):
+        incremental = 0
+
+        def advance(self, token, depth):
+            self.incremental += 1
+            return super().advance(token, depth)
+
+    model = Tracked(700)
+    observed = {}
+    result = MapBuilder(model, SMALL).stability(
+        "Test",
+        seed=71,
+        max_tokens=513,
+        anchor=(1, 0.95, 0),
+        compact=True,
+        record_head=observed.setdefault,
+    )
+    reference = MapBuilder(Synthetic(700), SMALL).stability(
+        "Test", seed=71, max_tokens=513, anchor=(1, 0.95, 0), compact=True
+    )
+    assert model.incremental == 512
+    assert list(map(len, observed)) == list(range(513))
+    assert result["token"] == reference["token"] and result["answer"] == reference["answer"]
+
+
 @pytest.mark.parametrize("order", ["dfs", "prefix_order"])
 def test_long_strict_resume_preserves_edges_and_partial_prefixes(tmp_path, order):
     domain = Domain([0.6, 0.9, 1.0], [0.95, 1.0], 0)

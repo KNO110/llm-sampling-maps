@@ -5,6 +5,7 @@ from __future__ import annotations
 import heapq
 import math
 import shutil
+import sys
 import time
 from pathlib import Path
 
@@ -20,6 +21,17 @@ from .map import SamplingMap
 from .numerics import certificates_for
 from .storage import canonical, require, sha
 from .thinking import thinking_opened
+
+
+def _process_peak(info):
+    """Include transient native allocations between builder samples."""
+    high = getattr(info, "peak_wset", info.rss)
+    if sys.platform in ("linux", "darwin"):
+        import resource
+
+        value = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        high = max(high, value if sys.platform == "darwin" else value * 1024)
+    return max(int(info.rss), int(high))
 
 
 class Scheduler:
@@ -374,6 +386,10 @@ class MapBuilder:
         advance = getattr(self.model, "advance", None) if self.model.batch_capacity == 1 else None
         advance_rows = getattr(self.model, "advance_rows", None) if batch > 1 else None
         lane_limit = getattr(self.model, "lane_limit", None) if advance_rows else None
+        ensure_depth = getattr(self.model, "ensure_depth", None) if advance_rows else None
+        save_deferred = getattr(self.model, "save_deferred", None) if advance_rows else None
+        if ensure_depth and hasattr(self.model, "growth_ram_limit"):
+            self.model.growth_ram_limit(int(max_ram_gib * (1 << 30)))
         chunked = bool((advance or advance_rows) and goal == "build" and not record_head)
         previous_rows = {}
         next_resource_check = stats["start_nodes"]
@@ -397,7 +413,9 @@ class MapBuilder:
 
         def update():
             stats["seconds"] = elapsed_before + time.perf_counter() - begin
-            stats["peak_rss"] = max(stats["peak_rss"], process.memory_info().rss)
+            info = process.memory_info()
+            stats["peak_rss"] = max(stats["peak_rss"], info.rss)
+            stats["process_peak_rss"] = max(stats.get("process_peak_rss", 0), _process_peak(info))
             stats["last_backend"] = self.model.stats()
             stats["pending"] = len(scheduler.pending)
 
@@ -466,11 +484,24 @@ class MapBuilder:
                 count = batch if max_nodes is None else min(batch, max_nodes - stats["nodes"])
                 if lane_limit:
                     depth = len(scheduler.pending[scheduler.queue[0][1]].prefix)
+                    if ensure_depth and not ensure_depth(depth):
+                        previous_rows.clear()
                     capacity = lane_limit(depth)
                     require(type(capacity) is int and capacity > 0, "no live lane fits the cache")
                     count = min(count, capacity)
                 todo = scheduler.take(count)
                 try:
+                    if save_deferred and previous_rows and scheduler.queue:
+                        later = scheduler.pending[scheduler.queue[0][1]]
+                        if len(later.prefix) == len(todo[0].prefix):
+                            taken = {n.id for n in todo}
+                            rows = {
+                                previous_rows[n.parent]
+                                for n in scheduler.pending.values()
+                                if n.id not in taken and n.parent in previous_rows
+                            }
+                            if rows:
+                                save_deferred(sorted(rows))
                     if advance_rows and all(n.parent in previous_rows for n in todo):
                         heads = advance_rows(
                             [previous_rows[n.parent] for n in todo],

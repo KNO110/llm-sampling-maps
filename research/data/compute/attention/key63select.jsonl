@@ -1,0 +1,5 @@
+{"length":641,"width":21,"rows":768,"repeats":32,"flags":49203,"elements":129024,"changed":0,"median_us":46.8416,"oracle_check":"2862575321146944581"}
+{"length":3073,"width":21,"rows":3328,"repeats":32,"flags":49203,"elements":129024,"changed":0,"median_us":196.627,"oracle_check":"5657107179736343558"}
+{"length":8561,"width":21,"rows":8704,"repeats":32,"flags":49203,"elements":129024,"changed":0,"median_us":430.648,"oracle_check":"16729831931586498719"}
+{"length":12751,"width":21,"rows":12800,"repeats":32,"flags":49203,"elements":129024,"changed":0,"median_us":600.858,"oracle_check":"10819640146023035795"}
+{"length":16441,"width":21,"rows":16640,"repeats":32,"flags":49203,"elements":129024,"changed":0,"median_us":764.083,"oracle_check":"5909061475103515106"}

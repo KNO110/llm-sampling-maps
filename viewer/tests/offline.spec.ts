@@ -80,6 +80,42 @@ test("paired execution evidence preserves the two timing scopes", async ({
   await page.getByLabel("Run metadata").click();
   await expect(comparison).toHaveCount(0);
 });
+for (const [file, prefixes, build, cold] of [
+  ["nanbeige-box38", "81,185", "6.46×", "5.87×"],
+  ["qwen4-box76", "17,404", "5.33×", "3.56×"],
+  ["ledger", "334,767", "5.33×", "5.25×"],
+]) {
+  test(`offline ${file} links a complete map to its measured control`, async ({
+    page,
+  }) => {
+    const path = resolve(`../out/collections/${file}.html`);
+    test.skip(!existsSync(path), "Optional local reasoning map");
+    await page.context().setOffline(true);
+    await page.goto(pathToFileURL(path).href);
+    await page.getByLabel("Run metadata").click();
+    const comparison = page.getByRole("region", {
+      name: "Recorded comparison",
+    });
+    await expect(comparison).toContainText(prefixes);
+    await expect(comparison.getByText(build, { exact: true })).toBeVisible();
+    await expect(comparison.getByText(cold, { exact: true })).toBeVisible();
+    const workload = page.getByLabel("Measured workload");
+    await expect(workload).toContainText(
+      file === "ledger" ? "20 at token limit" : "0 at token limit",
+    );
+    await expect(workload).toContainText("GiB peak GPU memory");
+    await expect(page.getByLabel("Batch capacity")).toHaveValue(
+      file === "nanbeige-box38" ? "64" : file === "ledger" ? "21" : "12",
+    );
+    await page.getByRole("dialog", { name: "Map metadata" }).screenshot({
+      path: resolve(shots, `${file}-comparison.png`),
+    });
+    await page.getByLabel("Close metadata").click();
+    await page.getByTitle("Next map").click();
+    await page.getByLabel("Run metadata").click();
+    await expect(comparison).toHaveCount(0);
+  });
+}
 test("Qwen4 programming collection tracks partial coverage and seed-dependent grades", async ({
   page,
 }) => {

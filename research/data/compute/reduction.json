@@ -1,0 +1,19 @@
+{
+  "object_sha256": "23605f192982ac48bcbfb0f2839a275974c7d2b125c4d6127de98ad261f98996",
+  "abbreviated": {
+    "barrier": 837,
+    "product": 805,
+    "update": 879,
+    "rounded_before_barrier": true,
+    "product_ptx": "mul.ftz.f32 %f693, %f386, %f693;",
+    "update_ptx": "fma.rn.ftz.f32 %f420, %f413, %f409, %f693;"
+  },
+  "full": {
+    "barrier": 861,
+    "product": 899,
+    "update": 900,
+    "rounded_before_barrier": false,
+    "product_ptx": "mul.ftz.f32 %f424, %f417, %f413;",
+    "update_ptx": "fma.rn.ftz.f32 %f425, %f394, %f1350, %f424;"
+  }
+}

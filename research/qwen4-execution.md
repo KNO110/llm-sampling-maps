@@ -74,6 +74,22 @@ The host alternative saves the full sequence state at each eligible fork. Budget
 
 The [profiled window](data/compute/trace47/source.json) started at depth 896 and covered 48 steps of eight teacher-forced histories from HumanEval/129. It matched 6,526 payloads including the earlier steps. [Recorded activity](data/compute/trace47/detail.json) included 422.1 ms in quantized matrix-vector products and 88.5 ms in floating matrix-vector products. The two main expert kernels accounted for about 31% of all summed kernel duration. Two serial float router shapes together accounted for about 9.1%. This motivates testing broadcast weights along an independent CUDA grid dimension. Trace collection and fixed inputs make those figures inappropriate as end-to-end map timings.
 
+## Crossing eight rows
+
+With ten active histories, the original widened implementation changed all ten first steps in a [prescribed continuation probe](data/compute/q4-wide-layers.jsonl). [Single-operation probes](data/compute/q4-wide-cuts.jsonl) left the reference and the candidate unchanged when observing the first layer's routed SwiGLU. The router and selected experts agreed, while the 512 observed SwiGLU elements differed. Placing an observation inside gate/up fusion altered the candidate and moved the first affected block.
+
+The [revised dispatch](../experiments/cuda/expert_fusion.py) allows the original IQ4_XS gate/up fusion on the verified independent-sample path. The kernel still receives one column per sample and each sample keeps its own routing indices. The combined profile also [broadcasts router weights](../experiments/cuda/route_channels.py) along the channel grid. The [ten-lane repeat](data/compute/q4-gate-repair.jsonl) matched every tested step across three permutations and their duplicates. It covered 1,440 observations. The [15-lane map](data/compute/trials/fusion15q129.json) subsequently matched all 22,544 heads and 15 answers. This sequence of interventions identifies a useful combined configuration. It does not isolate a causal effect of each change.
+
+The [shape sweep](data/compute/proj48.jsonl) informed a second set of tile choices, including the 260-row Q8_0 projections. These later trials reduced the 15-lane construction time from 41.95 to 40.80 seconds. The [complete timing table](run-table.md) retains the first mismatched map and the slower baselines.
+
+## After sparse selection becomes active
+
+The first [12-lane trial on the enlarged box](data/compute/trials/fastbox76.json) agreed up to depth 1,857. The next step was at context length 2,064, including the 206-token prompt. Once more than 512 complete four-cell pools are available, even a small change in indexing scores can change which pools survive.
+
+The pinned [lightning indexer](https://github.com/ggml-org/llama.cpp/blob/88405c1afe4557e6e90e078650d94d61a3a568aa/ggml/src/ggml-cuda/lightning-indexer.cu) selects a different path for four heads and at least eight simultaneous tokens. On this same task, [four physical rows per call](data/compute/trials/fourbox76.json) preserved all 17,404 prefix records. Keeping the original vector scoring kernel while restoring 12 simultaneous rows also [matched the whole tree](data/compute/verified/pickervec.json). The additional experiment with individually padded selection lists [also matched](data/compute/verified/pickerboth.json), taking 40.47 seconds compared with 39.41 for the vector change alone. The named wide profile includes the vector choice. The separate list conversion remains an ablation.
+
+The observed crossover does not guarantee that the selected pool sets will agree on all other prompts. Ties and changes of context, compiler or kernel dispatch are still relevant. Treat the [failed trial](negative-results.md) as part of the evidence.
+
 ## Setup cost
 
 Each run verifies both parts of the model. The [host hash experiment](data/compute/q4-shards.jsonl) alternated one worker, two workers, two workers and one worker over already staged files. Median SHA-256 time fell from 23.93 to 14.82 s. All part digests matched. The package now hashes separate files concurrently and combines the digests in file order. Rechecking file attributes catches ordinary concurrent modifications. It does not establish immutable storage. Results on a different disk or a cold page cache can differ substantially. No part of this saving is included in the decode speed ratios.

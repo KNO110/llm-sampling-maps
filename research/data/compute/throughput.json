@@ -1,4 +1,65 @@
 {
+  "attention": {
+    "key60order": {
+      "changed": 150624,
+      "elements": 1032192,
+      "launch_groups": 8
+    },
+    "key60round": {
+      "changed": 0,
+      "elements": 3096576,
+      "launch_groups": 24
+    },
+    "key60select": {
+      "changed": 0,
+      "elements": 516096,
+      "launch_groups": 4
+    },
+    "key60stock": {
+      "changed": 469192,
+      "elements": 516096,
+      "launch_groups": 4
+    },
+    "key61shared": {
+      "changed": 0,
+      "elements": 3096576,
+      "launch_groups": 24
+    },
+    "key62peel": {
+      "changed": 0,
+      "elements": 6451200,
+      "launch_groups": 50
+    },
+    "key62select": {
+      "changed": 0,
+      "elements": 645120,
+      "launch_groups": 5
+    },
+    "key63occupy": {
+      "changed": 0,
+      "elements": 6451200,
+      "launch_groups": 50
+    },
+    "key63select": {
+      "changed": 0,
+      "elements": 645120,
+      "launch_groups": 5
+    }
+  },
+  "certificates": {
+    "anchor38": {
+      "full_prefixes": 81185,
+      "prefix_ratio": 33.96861924686193,
+      "prefixes": 2390,
+      "radius": "291/67109"
+    },
+    "anchor76": {
+      "full_prefixes": 17404,
+      "prefix_ratio": 8.08736059479554,
+      "prefixes": 2152,
+      "radius": "5022/67109"
+    }
+  },
   "interventions": {
     "guarded_readback": {
       "-1": 3,
@@ -11,6 +72,32 @@
       "tuple": 7.478620948502794
     },
     "hybrid_rows": 1728
+  },
+  "profiles": {
+    "trace47": {
+      "attention": 0.036056697080785176,
+      "cuda_copy": 0.0031775764348653027,
+      "cuda_set": 9.215032448216225e-05,
+      "indexing": 0.012988738519065892,
+      "mmvf": 0.12958136824729138,
+      "mmvq": 0.6182257229580528,
+      "normalization": 0.017783817389414234,
+      "other": 0.06512313906424333,
+      "position": 0.0008942662267051137,
+      "quantize": 0.03763858706015277,
+      "recurrent": 0.0487615393043779,
+      "routing": 0.029676397390563887
+    },
+    "trace50": {
+      "attention": 0.5182431112701297,
+      "cuda_copy": 0.0011511819810898678,
+      "cuda_set": 3.696500884070638e-05,
+      "indexing": 0.015158526563648092,
+      "mmvq": 0.4205565589626563,
+      "normalization": 0.011755902785345477,
+      "other": 0.01684818674151634,
+      "quantize": 0.016249566686773506
+    }
   },
   "projections": {
     "proj20": {
@@ -4171,6 +4258,166 @@
       "profile": 2146355,
       "trace": "44c9bbf8dd859d2baef15bf2159f088a090f021038f2a53e59edbfe325356a3a"
     },
+    "width-rfbase": {
+      "depth": {
+        "0": {
+          "1": {
+            "measurements": 2,
+            "ms": 6.716446,
+            "ratio": 1.0
+          },
+          "12": {
+            "measurements": 2,
+            "ms": 14.58117325,
+            "ratio": 5.527494298169731
+          },
+          "16": {
+            "measurements": 2,
+            "ms": 16.9395475,
+            "ratio": 6.343920107665214
+          },
+          "18": {
+            "measurements": 2,
+            "ms": 19.98553425,
+            "ratio": 6.04917669388798
+          },
+          "21": {
+            "measurements": 2,
+            "ms": 22.1095005,
+            "ratio": 6.37940083721023
+          },
+          "8": {
+            "measurements": 2,
+            "ms": 10.69964375,
+            "ratio": 5.021809067241141
+          }
+        }
+      },
+      "errors": 0,
+      "payloads": 5320,
+      "profile": 49203,
+      "trace": "44c9bbf8dd859d2baef15bf2159f088a090f021038f2a53e59edbfe325356a3a"
+    },
+    "width-rfcenter": {
+      "depth": {
+        "0": {
+          "1": {
+            "measurements": 2,
+            "ms": 6.7283115,
+            "ratio": 1.0
+          },
+          "12": {
+            "measurements": 2,
+            "ms": 14.56544075,
+            "ratio": 5.543240289518874
+          },
+          "16": {
+            "measurements": 2,
+            "ms": 16.90688975,
+            "ratio": 6.367403206139675
+          },
+          "18": {
+            "measurements": 2,
+            "ms": 19.94295625,
+            "ratio": 6.07280111743714
+          },
+          "21": {
+            "measurements": 2,
+            "ms": 22.03205975,
+            "ratio": 6.413133547352513
+          },
+          "8": {
+            "measurements": 2,
+            "ms": 10.7879735,
+            "ratio": 4.989490565582128
+          }
+        }
+      },
+      "errors": 0,
+      "payloads": 5320,
+      "profile": 4243507,
+      "trace": "44c9bbf8dd859d2baef15bf2159f088a090f021038f2a53e59edbfe325356a3a"
+    },
+    "width-rfprmt": {
+      "depth": {
+        "0": {
+          "1": {
+            "measurements": 2,
+            "ms": 6.687074,
+            "ratio": 1.0
+          },
+          "12": {
+            "measurements": 2,
+            "ms": 14.63159325,
+            "ratio": 5.48435748786278
+          },
+          "16": {
+            "measurements": 2,
+            "ms": 17.06480475,
+            "ratio": 6.269815891095971
+          },
+          "18": {
+            "measurements": 2,
+            "ms": 20.045339,
+            "ratio": 6.004754122641678
+          },
+          "21": {
+            "measurements": 2,
+            "ms": 22.027687,
+            "ratio": 6.375093036322878
+          },
+          "8": {
+            "measurements": 2,
+            "ms": 10.75150875,
+            "ratio": 4.975728825035835
+          }
+        }
+      },
+      "errors": 0,
+      "payloads": 5320,
+      "profile": 2146355,
+      "trace": "44c9bbf8dd859d2baef15bf2159f088a090f021038f2a53e59edbfe325356a3a"
+    },
+    "width-rfsix": {
+      "depth": {
+        "0": {
+          "1": {
+            "measurements": 2,
+            "ms": 6.83926125,
+            "ratio": 1.0
+          },
+          "12": {
+            "measurements": 2,
+            "ms": 14.704643,
+            "ratio": 5.581307550275106
+          },
+          "16": {
+            "measurements": 2,
+            "ms": 17.06605425,
+            "ratio": 6.412037510076472
+          },
+          "18": {
+            "measurements": 2,
+            "ms": 20.23032125,
+            "ratio": 6.085256925912632
+          },
+          "21": {
+            "measurements": 2,
+            "ms": 22.39352225,
+            "ratio": 6.413662158484246
+          },
+          "8": {
+            "measurements": 2,
+            "ms": 10.883236,
+            "ratio": 5.027373292281817
+          }
+        }
+      },
+      "errors": 0,
+      "payloads": 5320,
+      "profile": 2146363,
+      "trace": "44c9bbf8dd859d2baef15bf2159f088a090f021038f2a53e59edbfe325356a3a"
+    },
     "width-same": {
       "depth": {
         "0": {
@@ -5058,7 +5305,7 @@
       "complete": true,
       "device": 22831104000,
       "nodes": 21734,
-      "reference": "q4gridref",
+      "reference": "growth",
       "replays": 0,
       "status": "different",
       "time": 40.547361446981085,
@@ -5070,7 +5317,7 @@
       "device": 20012531712,
       "nodes": 44940,
       "ratio": 4.702337213325821,
-      "reference": "ref115a",
+      "reference": "growth",
       "replays": 0,
       "status": "matched",
       "time": 66.96482681902125,
@@ -5078,13 +5325,55 @@
       "total_ratio": 4.196886345428973,
       "tree": "5f186b408af36f2907a3daec3475f81dcdb6e75ab879ccbb0d9d1fa33fe22ec6"
     },
+    "channelq129": {
+      "case": "q4-grid129",
+      "complete": true,
+      "device": 22826909696,
+      "nodes": 22544,
+      "ratio": 2.171785657501169,
+      "reference": "growth",
+      "replays": 0,
+      "status": "matched",
+      "time": 80.99361590700573,
+      "total": 107.85438522801269,
+      "total_ratio": 1.9806338472503575,
+      "tree": "0c69a503459e130f9d016db8d6640e6140e51627b13ef5561833e2953c329435"
+    },
+    "deferred38": {
+      "case": "nan-box38",
+      "complete": true,
+      "device": 16690642944,
+      "nodes": 81185,
+      "ratio": 5.6714982315294655,
+      "reference": "growth",
+      "replays": 0,
+      "status": "matched",
+      "time": 102.16125549099525,
+      "total": 112.38456596300239,
+      "total_ratio": 5.248370301898651,
+      "tree": "6fa72285e3a166613563084ff07374a4d607e9a618c0092811c3a50fcf01d166"
+    },
+    "dense72": {
+      "case": "nan-box38",
+      "complete": true,
+      "device": 15468003328,
+      "nodes": 81185,
+      "ratio": 6.4635039448029685,
+      "reference": "growth",
+      "replays": 0,
+      "status": "matched",
+      "time": 89.64292198102339,
+      "total": 100.48453089900431,
+      "total_ratio": 5.869916624130216,
+      "tree": "6fa72285e3a166613563084ff07374a4d607e9a618c0092811c3a50fcf01d166"
+    },
     "fast115b": {
       "case": "nan-he115",
       "complete": true,
       "device": 22537502720,
       "nodes": 44940,
       "ratio": 3.8021563945148147,
-      "reference": "ref115a",
+      "reference": "growth",
       "replays": 0,
       "status": "matched",
       "time": 82.81910696500563,
@@ -5098,7 +5387,7 @@
       "device": 22537502720,
       "nodes": 44940,
       "ratio": 4.3055885687902435,
-      "reference": "ref115a",
+      "reference": "growth",
       "replays": 0,
       "status": "matched",
       "time": 73.13545920702745,
@@ -5112,7 +5401,7 @@
       "device": 20012531712,
       "nodes": 44940,
       "ratio": 4.6988038775490235,
-      "reference": "ref115a",
+      "reference": "growth",
       "replays": 0,
       "status": "matched",
       "time": 67.01518202101579,
@@ -5126,7 +5415,7 @@
       "device": 11426791424,
       "nodes": 9634,
       "ratio": 2.4364774427474196,
-      "reference": "refhe4",
+      "reference": "growth",
       "replays": 0,
       "status": "matched",
       "time": 27.01652147198911,
@@ -5140,7 +5429,7 @@
       "device": 14291501056,
       "nodes": 50127,
       "ratio": 2.7875082670190188,
-      "reference": "ref76",
+      "reference": "growth",
       "replays": 0,
       "status": "matched",
       "time": 137.90815945601207,
@@ -5148,13 +5437,52 @@
       "total_ratio": 2.656845232387228,
       "tree": "2d78ebeeb72ed4a32ba9fba08c19061f61e1ef52d07f26cea8591442e85fcde5"
     },
+    "fastbox38": {
+      "case": "nan-box38",
+      "complete": true,
+      "device": 16690642944,
+      "nodes": 81185,
+      "ratio": 4.744300695902528,
+      "reference": "growth",
+      "replays": 3268.0,
+      "status": "matched",
+      "time": 122.1270355710003,
+      "total": 133.00341939501232,
+      "total_ratio": 4.43474176133934,
+      "tree": "6fa72285e3a166613563084ff07374a4d607e9a618c0092811c3a50fcf01d166"
+    },
+    "fastbox76": {
+      "case": "q4-box76",
+      "complete": true,
+      "device": 22495559680,
+      "nodes": 18726,
+      "reference": "growth",
+      "replays": 0,
+      "status": "different",
+      "time": 38.594498505000956,
+      "total": 67.10306245798711
+    },
+    "faster6q154": {
+      "case": "q4-he154",
+      "complete": true,
+      "device": 22592028672,
+      "nodes": 32942,
+      "ratio": 3.383149325260181,
+      "reference": "growth",
+      "replays": 0,
+      "status": "matched",
+      "time": 118.53097260498907,
+      "total": 147.11947668300127,
+      "total_ratio": 2.9790495483500665,
+      "tree": "29f6da06598b75e91356175141bc7280f6e8b30ac68bcbc7d4e653b6a4077271"
+    },
     "fasterq76": {
       "case": "q4-he76",
       "complete": true,
       "device": 21298085888,
       "nodes": 4102,
       "ratio": 1.647084595253559,
-      "reference": "refq76",
+      "reference": "growth",
       "replays": 0,
       "status": "matched",
       "time": 26.94665247001103,
@@ -5168,7 +5496,7 @@
       "device": 22791258112,
       "nodes": 334767,
       "ratio": 4.4348755899881915,
-      "reference": "refledger",
+      "reference": "growth",
       "replays": 0,
       "status": "matched",
       "time": 631.7576341719832,
@@ -5182,7 +5510,7 @@
       "device": 3583442944,
       "nodes": 3014,
       "ratio": 1.7888338283681262,
-      "reference": "refwide",
+      "reference": "growth",
       "replays": 2929.0,
       "status": "matched",
       "time": 11.227337293996243,
@@ -5196,7 +5524,7 @@
       "device": 3791060992,
       "nodes": 3014,
       "ratio": 1.9929023207397851,
-      "reference": "refwide",
+      "reference": "growth",
       "replays": 4039.0,
       "status": "matched",
       "time": 10.077684463001788,
@@ -5210,7 +5538,7 @@
       "device": 15468003328,
       "nodes": 47792,
       "ratio": 2.7964926377142714,
-      "reference": "refwin",
+      "reference": "growth",
       "replays": 0,
       "status": "matched",
       "time": 127.99317566398531,
@@ -5218,13 +5546,41 @@
       "total_ratio": 2.665632908608884,
       "tree": "833131437835cda712b5d08386109e99f66005bc6510e36e43f252c410d2b849"
     },
+    "fourbox76": {
+      "case": "q4-box76",
+      "complete": true,
+      "device": 22495559680,
+      "nodes": 17404,
+      "ratio": 2.49830663349499,
+      "reference": "growth",
+      "replays": 0,
+      "status": "matched",
+      "time": 84.07800028700149,
+      "total": 111.48496570799034,
+      "total_ratio": 2.19276447267609,
+      "tree": "1ba0edf4712314afdc57318cfd75fa4b84a02e544cf937fc3aa6f561aec26ed5"
+    },
+    "fusion15q129": {
+      "case": "q4-grid129",
+      "complete": true,
+      "device": 22826909696,
+      "nodes": 22544,
+      "ratio": 4.19298010478482,
+      "reference": "growth",
+      "replays": 0,
+      "status": "matched",
+      "time": 41.95125399599783,
+      "total": 70.03346414200496,
+      "total_ratio": 3.0502567390330615,
+      "tree": "0c69a503459e130f9d016db8d6640e6140e51627b13ef5561833e2953c329435"
+    },
     "gridhost129": {
       "case": "q4-grid129",
       "complete": true,
       "device": 20834615296,
       "nodes": 22544,
       "ratio": 1.2337556964679384,
-      "reference": "q4gridref",
+      "reference": "growth",
       "replays": 0,
       "status": "matched",
       "time": 142.57342347400845,
@@ -5232,13 +5588,41 @@
       "total_ratio": 1.2616579259403875,
       "tree": "0c69a503459e130f9d016db8d6640e6140e51627b13ef5561833e2953c329435"
     },
+    "grow115": {
+      "case": "nan-he115",
+      "complete": true,
+      "device": 8734048256,
+      "nodes": 44940,
+      "ratio": 2.4307201879453393,
+      "reference": "growth",
+      "replays": 45148.0,
+      "status": "matched",
+      "time": 129.54646063197288,
+      "total": 140.39199183200253,
+      "total_ratio": 2.3178579617873933,
+      "tree": "5f186b408af36f2907a3daec3475f81dcdb6e75ab879ccbb0d9d1fa33fe22ec6"
+    },
+    "grown115": {
+      "case": "nan-he115",
+      "complete": true,
+      "device": 8734048256,
+      "nodes": 44940,
+      "ratio": 2.4799117722424757,
+      "reference": "growth",
+      "replays": 45148.0,
+      "status": "matched",
+      "time": 126.97677419800311,
+      "total": 137.85795796001912,
+      "total_ratio": 2.360463631220848,
+      "tree": "5f186b408af36f2907a3daec3475f81dcdb6e75ab879ccbb0d9d1fa33fe22ec6"
+    },
     "hostq76": {
       "case": "q4-he76",
       "complete": true,
       "device": 20834615296,
       "nodes": 4102,
       "ratio": 1.6932670360996365,
-      "reference": "refq76",
+      "reference": "growth",
       "replays": 0,
       "status": "matched",
       "time": 26.211705082998378,
@@ -5246,13 +5630,69 @@
       "total_ratio": 1.4798940015974096,
       "tree": "44aee64d9c3a2382440b5168944ad16bd11a263bcc50a7ae3be7c1c2f1ec6d48"
     },
+    "optledger": {
+      "case": "nan-ledger",
+      "complete": true,
+      "device": 22791258112,
+      "nodes": 334767,
+      "ratio": 5.333316816854961,
+      "reference": "growth",
+      "replays": 0,
+      "status": "matched",
+      "time": 525.3328476049937,
+      "total": 535.9138343069935,
+      "total_ratio": 5.248921500844507,
+      "tree": "6d51899e8c5500b9fa8a23e3b697d31a2c89a8240bc4e3c8869094686ec39cd5"
+    },
+    "pickerboth": {
+      "case": "q4-box76",
+      "complete": true,
+      "device": 22495559680,
+      "nodes": 17404,
+      "ratio": 5.190915531268661,
+      "reference": "growth",
+      "replays": 0,
+      "status": "matched",
+      "time": 40.46542937998311,
+      "total": 69.13997423701221,
+      "total_ratio": 3.535729868859689,
+      "tree": "1ba0edf4712314afdc57318cfd75fa4b84a02e544cf937fc3aa6f561aec26ed5"
+    },
+    "pickervec": {
+      "case": "q4-box76",
+      "complete": true,
+      "device": 22495559680,
+      "nodes": 17404,
+      "ratio": 5.329917399015084,
+      "reference": "growth",
+      "replays": 0,
+      "status": "matched",
+      "time": 39.4101090359909,
+      "total": 68.70760223298566,
+      "total_ratio": 3.557979962872742,
+      "tree": "1ba0edf4712314afdc57318cfd75fa4b84a02e544cf937fc3aa6f561aec26ed5"
+    },
+    "pool12q76": {
+      "case": "q4-grid76",
+      "complete": true,
+      "device": 22495559680,
+      "nodes": 17440,
+      "ratio": 2.408802807472858,
+      "reference": "growth",
+      "replays": 0,
+      "status": "matched",
+      "time": 60.49629812699277,
+      "total": 87.76820119499462,
+      "total_ratio": 2.0853012619388123,
+      "tree": "09031d1e12182eebac2e215c8a8f54e3616eae6a8182938330d4055c8bde9097"
+    },
     "pool15q129": {
       "case": "q4-grid129",
       "complete": true,
       "device": 22826909696,
       "nodes": 22544,
       "ratio": 2.0709314889948107,
-      "reference": "q4gridref",
+      "reference": "growth",
       "replays": 0,
       "status": "matched",
       "time": 84.93799737497466,
@@ -5286,7 +5726,7 @@
       "device": 21298085888,
       "nodes": 4102,
       "ratio": 1.7083971093975543,
-      "reference": "refq76",
+      "reference": "growth",
       "replays": 0,
       "status": "matched",
       "time": 25.979566420981428,
@@ -5300,7 +5740,7 @@
       "device": 20012531712,
       "nodes": 44940,
       "ratio": 4.6914584751199975,
-      "reference": "ref115a",
+      "reference": "growth",
       "replays": 0,
       "status": "matched",
       "time": 67.12010749001638,
@@ -5314,7 +5754,7 @@
       "device": 22592028672,
       "nodes": 32942,
       "ratio": 1.9158532330841418,
-      "reference": "refq154",
+      "reference": "growth",
       "replays": 0,
       "status": "matched",
       "time": 209.31038613300188,
@@ -5342,6 +5782,16 @@
       "time": 237.56490855300217,
       "total": 248.68666261900216
     },
+    "ref4096": {
+      "case": "nan-ledger4096",
+      "complete": true,
+      "device": 4359389184,
+      "nodes": 76793,
+      "replays": 0,
+      "status": "singleton",
+      "time": 545.0382334500027,
+      "total": 555.2202496479731
+    },
     "ref76": {
       "case": "nan-he76",
       "complete": true,
@@ -5351,6 +5801,26 @@
       "status": "singleton",
       "time": 384.4201345730107,
       "total": 395.1268573960115
+    },
+    "refbox38": {
+      "case": "nan-box38",
+      "complete": true,
+      "device": 4359389184,
+      "nodes": 81185,
+      "replays": 0,
+      "status": "singleton",
+      "time": 579.4073798480094,
+      "total": 589.8358183919918
+    },
+    "refbox76": {
+      "case": "q4-box76",
+      "complete": true,
+      "device": 20834615296,
+      "nodes": 17404,
+      "replays": 14566.0,
+      "status": "singleton",
+      "time": 210.05262584800948,
+      "total": 244.46027204199345
     },
     "refhe4": {
       "case": "nan-he4",
@@ -5412,13 +5882,55 @@
       "time": 357.9319734220044,
       "total": 368.25457929002005
     },
+    "resize115": {
+      "case": "nan-he115",
+      "complete": true,
+      "device": 8729853952,
+      "nodes": 44940,
+      "ratio": 4.313666403378792,
+      "reference": "growth",
+      "replays": 0,
+      "status": "matched",
+      "time": 72.99850467999931,
+      "total": 84.18282318301499,
+      "total_ratio": 3.8654999171452507,
+      "tree": "5f186b408af36f2907a3daec3475f81dcdb6e75ab879ccbb0d9d1fa33fe22ec6"
+    },
+    "shaped129": {
+      "case": "q4-grid129",
+      "complete": true,
+      "device": 22826909696,
+      "nodes": 22544,
+      "ratio": 4.31099789146089,
+      "reference": "growth",
+      "replays": 0,
+      "status": "matched",
+      "time": 40.80279735798831,
+      "total": 69.13909521198366,
+      "total_ratio": 3.089714224665683,
+      "tree": "0c69a503459e130f9d016db8d6640e6140e51627b13ef5561833e2953c329435"
+    },
+    "shaped76": {
+      "case": "q4-grid76",
+      "complete": true,
+      "device": 22495559680,
+      "nodes": 17440,
+      "ratio": 3.7556848055913226,
+      "reference": "growth",
+      "replays": 0,
+      "status": "matched",
+      "time": 38.80082070600474,
+      "total": 66.45379276401945,
+      "total_ratio": 2.7541413830200123,
+      "tree": "09031d1e12182eebac2e215c8a8f54e3616eae6a8182938330d4055c8bde9097"
+    },
     "sixq154": {
       "case": "q4-he154",
       "complete": true,
       "device": 22592028672,
       "nodes": 32942,
       "ratio": 3.277256621668995,
-      "reference": "refq154",
+      "reference": "growth",
       "replays": 0,
       "status": "matched",
       "time": 122.36087260898785,
@@ -5432,7 +5944,7 @@
       "device": 22592028672,
       "nodes": 32942,
       "ratio": 1.823933138177632,
-      "reference": "refq154",
+      "reference": "growth",
       "replays": 0,
       "status": "matched",
       "time": 219.85892552600126,
@@ -5446,7 +5958,7 @@
       "device": 6154551296,
       "nodes": 34543,
       "ratio": 5.915308294274772,
-      "reference": "ref2048",
+      "reference": "growth",
       "replays": 0,
       "status": "matched",
       "time": 40.16103586400277,
@@ -5454,13 +5966,41 @@
       "total_ratio": 4.931512395819315,
       "tree": "ee7c63954591df4493d38b9cf3d6472ca7b90895389085e04266e9a82e19644c"
     },
+    "speed4096": {
+      "case": "nan-ledger4096",
+      "complete": true,
+      "device": 8652259328,
+      "nodes": 76793,
+      "ratio": 5.697838404648575,
+      "reference": "growth",
+      "replays": 0,
+      "status": "matched",
+      "time": 95.65701845902367,
+      "total": 106.30940331402235,
+      "total_ratio": 5.2226824000501075,
+      "tree": "e87db7a55f592afd0a48c1997a303a2a150e83801d871aa706ce6bef9751214d"
+    },
+    "speed4096b": {
+      "case": "nan-ledger4096",
+      "complete": true,
+      "device": 8652259328,
+      "nodes": 76793,
+      "ratio": 5.693714635615172,
+      "reference": "growth",
+      "replays": 0,
+      "status": "matched",
+      "time": 95.72629967099056,
+      "total": 106.6832896550186,
+      "total_ratio": 5.204378787375108,
+      "tree": "e87db7a55f592afd0a48c1997a303a2a150e83801d871aa706ce6bef9751214d"
+    },
     "triq76": {
       "case": "q4-he76",
       "complete": true,
       "device": 21574909952,
       "nodes": 4102,
       "ratio": 2.5259688187092597,
-      "reference": "refq76",
+      "reference": "growth",
       "replays": 0,
       "status": "matched",
       "time": 17.57084879602189,

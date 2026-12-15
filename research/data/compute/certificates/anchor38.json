@@ -1,0 +1,22 @@
+{
+  "source": "be36e39f18793891fe5044cf01aaf8a0fa3342d7e84dd2d2b422d87ef3217e2a",
+  "digest": "bceb9e9f0eba59613635386b1ae1a7a5c75ffd83965ed9db038a704bd5bd8660",
+  "tokens": 2390,
+  "heads": 2390,
+  "head_hash": "e4f957466abeda86366469d3029a596458cca9d66842e13b1dbab027e2858e15",
+  "directions_and_joint": 7,
+  "domain": "462045257865129840",
+  "max_live_boxes": 5,
+  "full_nodes": 81185,
+  "incremental": 2389.0,
+  "status": "exact",
+  "distance": "291/67109",
+  "witness": [
+    0.5999826788902283,
+    0.949999988079071,
+    0.0
+  ],
+  "first_difference": 1469,
+  "compute_and_save_s": 16.455209507985273,
+  "total_s": 26.99926600899198
+}

@@ -165,8 +165,15 @@ class LlamaCpp(ModelBackend):
             raise ValueError(
                 "separate KV streams require a fixed parallel capacity of at least two"
             )
+        if stream_kv and parallel > 64:
+            if not reuse_prompt_slot or parallel > 128:
+                raise ValueError("more than 64 histories require at most 128 reclaimed lanes")
+            if stream_width is None:
+                stream_width = 64
         if stream_width is not None and (
-            not stream_kv or type(stream_width) is not int or not 1 <= stream_width <= parallel
+            not stream_kv
+            or type(stream_width) is not int
+            or not 1 <= stream_width <= min(64, parallel)
         ):
             raise ValueError("stream_width must be within the parallel stream capacity")
         if type(pool_rows) is not int or (
@@ -306,7 +313,7 @@ class LlamaCpp(ModelBackend):
                 snapshot_min_tokens=snapshot_min_tokens,
             )
         self.id["parallel"] = parallel
-        self.id["batch"] = 128 if parallel == 64 and not reuse_prompt_slot else 64
+        self.id["batch"] = 128 if parallel + int(not reuse_prompt_slot) > 64 else 64
         self.id["libraries"] = library_digests()
         self.load_seconds = time.perf_counter() - begin
 

@@ -1,0 +1,186 @@
+{
+  "anchor": "pass",
+  "details": [
+    {
+      "tokens": 2351,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "187965613449901936",
+      "final_sha": "2ffdb3cd8cb30b6cea5c9d92de8e8a572583f23af5720a0fb29f17cb219c1388",
+      "program_sha": "4b1cdcba5723deadd87c6ff5381a0e9f2aa42462f8d70f20e2261e6e09e60306"
+    },
+    {
+      "tokens": 2196,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "7226551418178048",
+      "final_sha": "e54a8c6d6a0e875458fcd1efb3726bda2efdf850852c0cf16572ab8f3d906b87",
+      "program_sha": "d4655dd698af3e677cc1f6c8de809aa328eb2d45f6916a4e17fc7aaf9cff3233"
+    },
+    {
+      "tokens": 1961,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "166858424141904",
+      "final_sha": "84a2147120a6db0e8ef7477b0cf120de428da30df3f86905249e470299e6cef0",
+      "program_sha": "2a983cb18692fe59dda293ca13711716789497554c41c02cd93e3515bc7c2147"
+    },
+    {
+      "tokens": 1925,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "1018817418359224",
+      "final_sha": "bce259ae069c938a038de7026cb00d7deb8ad50fe1d97e6bf446c3fb213861f1",
+      "program_sha": "520eadf12b7eaf3035c1de9581e6f3fdb948ea0f57c683d178d8bfe91512a70b"
+    },
+    {
+      "tokens": 2152,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "265132533509493496",
+      "final_sha": "93e314c0d1a0083e7dc167c71f2629045d46343c0a4869d0ed90e5c74c7501c0",
+      "program_sha": "92d4626fcfff574175d5c586a66e2ff1aef430ddc41122fe77a9a7f217710265"
+    },
+    {
+      "tokens": 2170,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "82462960961088",
+      "final_sha": "65155d4e818e6b140f0def1bb89ad6b83165e4079e9a0e4c9a37fca8d7aba56d",
+      "program_sha": "945e8efadc461b03dce2b289355255017ac2814d9ddb7adb395645b8b621d188"
+    },
+    {
+      "tokens": 2292,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "58075515732600",
+      "final_sha": "51dc3dd641f1b9e67de05824e18a34079fbf0ec266e8e9c40fa6e89715cc828c",
+      "program_sha": "2c534e6f8c1ab5314a8f1590d5830e2c0336b59210cfb66401f2ca28bf90fd36"
+    },
+    {
+      "tokens": 2963,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "16376600913400",
+      "final_sha": "89d3a28be564c6c345b9a96e8a8120a3e33ed9d2976991e5dc9151ff526d315b",
+      "program_sha": "a53ec31a0a7f9c4d8bc5d7cdde98dc3df529cabb13a6bbbd186056f689f7e5c5"
+    },
+    {
+      "tokens": 2948,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "438917748880",
+      "final_sha": "e501012f5e1aa46004876a0736394d35e3e6899d040b6ea2ec12a6bd29505e4d",
+      "program_sha": "f0ae5692502ed15f9c14ea28a3062cef92f981179d569858af491bb7b82f2b21"
+    },
+    {
+      "tokens": 3705,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "85841639748592",
+      "final_sha": "3a17fd29fa7b7918028c54d9930ce74164a85603db43c38f024051ec4ad7ef3e",
+      "program_sha": "5bb3e9663d23200b5695c40d77ff393d554ee9dba3433e6b552f57bcd9cd0fd0"
+    },
+    {
+      "tokens": 2935,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "169241296715568",
+      "final_sha": "c449690abec09d555f8be4ae196e5b2302c39b0bfb1e93fbcd67a69403135fa9",
+      "program_sha": "8f75b1c5b9a4ccb4d65f754b9932e18968b8a17dffe3b5d041c7065726623aeb"
+    },
+    {
+      "tokens": 2702,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "43139685273696",
+      "final_sha": "4888f12e5ce33c1a50309e1c255fb5260c3b05f802f3c031173c0c2ca74cda74",
+      "program_sha": "67bc3480d12678856d3ce0917a57b77444b56f2ce03467c7d51788484c16a23e"
+    },
+    {
+      "tokens": 1682,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "79307027961408",
+      "final_sha": "edded04a96687ac0cc081960064fe277a69f150e6d5a45e8cb0804f7ee62e5ec",
+      "program_sha": "a9509666029728478f5897216dd3bc74b09c95e2f1ff5c3b34516ab04582030a"
+    }
+  ],
+  "axes": [
+    [
+      [
+        0.6002994775772095,
+        0.9498000144958496,
+        0.0
+      ],
+      [
+        0.6002995371818542,
+        0.9498000144958496,
+        0.0
+      ]
+    ],
+    false,
+    [
+      [
+        0.6003628969192505,
+        0.9498000144958496,
+        0.024089166894555092
+      ],
+      [
+        0.6003628969192505,
+        0.9498000144958496,
+        0.02408916875720024
+      ]
+    ]
+  ],
+  "controls": [],
+  "grades": {
+    "pass": 13
+  },
+  "stability": {
+    "token": {
+      "status": "exact",
+      "first_difference": 771,
+      "lower_exact": "5022/67109",
+      "upper_exact": "5022/67109",
+      "point": [
+        0.6002993583679199,
+        0.949999988079071,
+        0.0
+      ]
+    },
+    "final_text": {
+      "status": "exact",
+      "first_difference": 771,
+      "lower_exact": "5022/67109",
+      "upper_exact": "5022/67109",
+      "point": [
+        0.6002993583679199,
+        0.949999988079071,
+        0.0
+      ]
+    },
+    "verdict": {
+      "status": "unchanged",
+      "first_difference": null,
+      "lower_exact": null,
+      "upper_exact": null,
+      "point": null
+    }
+  },
+  "measured": "609ed633cc69fdaf3244ffb5ea4ec3c6edcd562f86d6f596d24df1ee9fb696d2",
+  "control": "dab49f76be78443251efa2195b1caf8edc60e0b34ba7fe276c67924f9ead2fda"
+}

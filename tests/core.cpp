@@ -1,10 +1,47 @@
 #include "sampling_maps/core.hpp"
 #include "../src/backends/guarded_top.hpp"
 #include "../src/backends/lanes.hpp"
+#include "../src/backends/stream_state.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <cmath>
 #include <random>
 using namespace lsm;
+TEST_CASE("the two first-value contractions can disagree") {
+    const float prior = 1.0f + 0x1p-23f;
+    const float scale = 1.0f - 0x1p-23f;
+    const float value = -1.0f, weight = 1.0f;
+    REQUIRE(std::fma(prior, scale, value * weight) == -0x1p-46f);
+    REQUIRE(std::fma(value, weight, prior * scale) == 0.0f);
+}
+TEST_CASE("single-stream snapshots can shed only empty trailing descriptors") {
+    auto raw = [](std::vector<uint32_t> words) {
+        std::vector<uint8_t> v(words.size() * sizeof(uint32_t));
+        std::memcpy(v.data(), words.data(), v.size());
+        return v;
+    };
+    for (uint32_t stream = 0; stream < 6; ++stream) {
+        std::vector<uint32_t> image(12, 0);
+        image[0] = 0xaf143cd8u;
+        image[1] = stream;
+        image[2] = 9;
+        image[3 + stream] = 4321;
+        image.insert(image.begin() + 4 + stream, {0x12345678, 0xdeadcafe, 64});
+        auto data = raw(image);
+        REQUIRE(llama_backend::narrow_state(data, 9, 6, stream, 4321));
+        image.resize(image.size() - 3);
+        image[2] = 6;
+        REQUIRE(data == raw(image));
+    }
+    constexpr uint32_t magic = 0xaf143cd8u;
+    for (auto v : {raw({magic, 1, 5, 0, 3, 29, 0, 0, 2}), raw({magic, 1, 5, 1, 3, 29, 0, 0, 0}),
+                   raw({magic, 1, 5, 0, 8, 29, 0, 0, 0}), raw({magic, 1, 4, 0, 3, 29, 0, 0, 0}),
+                   raw({magic, 0, 5, 0, 3, 29, 0, 0, 0}), raw({0, 1, 5, 0, 3, 29, 0, 0, 0}),
+                   raw({magic, 1, 5, 0, 3}), raw({})}) {
+        const auto copy = v;
+        REQUIRE_FALSE(llama_backend::narrow_state(v, 5, 2, 1, 3));
+        REQUIRE(v == copy);
+    }
+}
 TEST_CASE("stream slots keep every source alive until all copies complete") {
     std::mt19937 gen(428);
     for (int cap : {2, 4, 17, 64}) {
