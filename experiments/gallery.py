@@ -1,7 +1,7 @@
 """Package available local, reviewed studies as a set of offline viewer files.
 
-These are private exports. Only the two short ratio examples are intended
-for the source distribution. Missing studies are omitted.
+These are private exports. The public examples have a separate reviewed
+catalog and packaging command. Missing studies are omitted.
 """
 
 from __future__ import annotations
