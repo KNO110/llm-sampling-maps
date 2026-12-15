@@ -95,7 +95,29 @@ These are different queries. The ratio describes how many full-prefix calls a na
 | 729 grid points | 32,942 | 50% |
 | Complete local box | 32,942 | 44.93% |
 
-For each setting, divide each parameter change by its own axis span and take the largest of the three fractions. The table shows the smallest such distance to an opposite verdict. The grid rows count unique prefixes by grouping recorded outputs at the sampled points. This comparison measures coverage and distance resolution. It does not time an independent grid implementation. [Raw grid controls](data/compute/extensions/refq154.json) · [Proof of the distance rule](proofs.md#4-nearest-changes-and-a-bounded-representation-for-one-trajectory)
+### How to read the distance
+
+Start at the reference and measure how far each parameter moves as a fraction of its full range. The **largest** fraction determines the distance. For a fixed axis the contribution is zero.
+
+| Setting | Temperature | Top-p | Min-p | Output |
+|---|---:|---:|---:|---|
+| Reference | 0.600000024 | 0.949999988 | 0 | #5 · Pass |
+| One closest grid point | 0.599749982 | 0.949949980 | 0 | #6 · Fail |
+| One closest point on the map | 0.599701881 | 0.949955046 | 0 | #6 · Fail |
+
+Both rows with output #6 generate the **same 7,775-token sequence**. On the grid, top-p reaches the lower endpoint of its range, halfway across the full span from the reference. Between grid points, the same output appears with a smaller top-p change.
+
+| Axis | Configured range | Grid movement | Map movement |
+|---|---|---:|---:|
+| Temperature | 0.5995–0.6005 | 25.00% | 29.81% |
+| Top-p | 0.94995–0.95005 | 50.00% | 44.93% |
+| Min-p | 0–0.02 | 0% | 0% |
+
+Top-p sets the distance in both cases. With the exact float32 endpoints, its change on the map is 754 of 1,678 representable steps, or $377/839$. The table rounds the displayed coordinates. The grid overestimates the distance by 5.07 percentage points.
+
+The grid rows count unique prefixes by grouping recorded outputs at the sampled points. This comparison measures distance resolution. It does not time an independent grid implementation. [Raw grid controls](data/compute/extensions/refq154.json) · [Proof of the distance rule](proofs.md#4-nearest-changes-and-a-bounded-representation-for-one-trajectory)
+
+### Independent checks
 
 The full singleton extended a censored run by 4,372 prefixes, preserving all 28,570 previously recorded heads and every known assignment. All seven completions reached EOG. Six passed the official tests. A second isolated suite checked 15,876 pairs of nonempty binary strings of lengths one to six for each completion. It agreed with every original grade. The failing program produced the wrong result even for the separate input pair `("a", "aa")`.
 

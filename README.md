@@ -26,9 +26,13 @@ For each shared token history, the model predicts the next token scores once. Th
 
 The guarantees apply to a fixed model, prompt, draw sequence and [numerical profile](docs/numerics.md). Even the order of float32 operations can change the result.
 
+Both studies use thinking mode, top-k 20, an 18,432-token context, a 16,384-token output cap and a Q4_0 KV cache. The reference settings are temperature 0.6, top-p 0.95 and min-p 0.
+
 ## The nearest verdict change on a partial map
 
-On **HumanEval/129**, Nanbeige generated code that passed the tests at all 27 grid points. Starting at **A**, changing either temperature or top-p to its value at **B** preserved the verdict. Changing both reversed it.
+[Nanbeige4.3-3B](https://huggingface.co/Nanbeige/Nanbeige4.3-3B-GGUF/blob/fe50591c889c2beeb957f0bc39a9bec23783846f/Nanbeige4.3-3B-Q4_K_M.gguf) · Q4_K_M · HumanEval/129 · Seed 42
+
+The generated code passed the tests at all 27 grid points. Starting at **A**, changing either temperature or top-p to its value at **B** preserved the verdict. Changing both reversed it.
 
 [![Temperature and top-p at A, B and two single-axis controls. A magnified strip shows 53 verdict changes in 256 adjacent temperatures.](docs/interaction.svg)](research/interaction.md)
 
@@ -38,11 +42,22 @@ The program at A used **4,855 tokens** and the one at B used **5,584**. The map 
 
 ## A complete map of long responses
 
-**Qwen4-35B-A3B · HumanEval/154** — All seven outputs reached an end token after **5,695–14,891 tokens**. The map covered every float32 setting in the selected ranges.
+[Qwen4-35B-A3B](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/3260a77d6f04ad2a5b227b1915b6a1d148140fad/UD-IQ4_XS) · UD-IQ4_XS ([two files](docs/qwen4.md#inputs-and-launch)) · HumanEval/154 · Seed 137
+
+The map covered every float32 setting in the selected ranges. All seven outputs reached an end token after **5,695–14,891 tokens**.
 
 ![The first 2,050 tokens are shared. Two temperature intervals select different tokens, then further splits produce seven complete outputs.](docs/shared-prefix.svg)
 
-A grid of 729 points covered the same **32,942 distinct prefixes** as the complete map. Yet the closest verdict change on the grid was **50%** of the normalized range away. The complete map placed it at **44.93%**. [How we compared the two](research/throughput-extension.md#qwen4-grade-boundary)
+**The grid found every answer but missed the nearest change.** A 9 × 9 × 9 grid captured all seven outputs and all 32,942 distinct token prefixes. Between grid points, the same failing program appeared closer to the passing reference.
+
+Distance measures how far the settings moved. Divide each change by that parameter’s full range and take the largest percentage.
+
+| Nearest different verdict | Temperature shift | Top-p shift | Min-p shift | Distance |
+|---|---:|---:|---:|---:|
+| 729-point grid | 25.00% | 50.00% | 0% | **50.00%** |
+| Complete map | 29.81% | 44.93% | 0% | **44.93%** |
+
+The grid overstated the distance by **5.07 percentage points**. [Check the coordinates and calculation](research/throughput-extension.md#how-to-read-the-distance)
 
 ## Performance on one RTX 4090
 
@@ -58,7 +73,7 @@ Each pair produced the same map with matching candidate scores at every prefix. 
 
 ## Quick start
 
-From a checkout with the [build tools](docs/quickstart.md#build-your-first-gguf-map) installed, supply a compatible GGUF. Add `--cuda 89` to setup for an RTX 4090. Review the prompt and expected answer in `study.toml` before building.
+Start with [Nanbeige4.3-3B](https://huggingface.co/Nanbeige/Nanbeige4.3-3B-GGUF/blob/fe50591c889c2beeb957f0bc39a9bec23783846f/Nanbeige4.3-3B-Q4_K_M.gguf) (Q4_K_M, 2.79 GB). Save the GGUF as `models/nanbeige.gguf` in your checkout. With the [build tools](docs/quickstart.md#build-your-first-gguf-map) installed, run setup on CPU or add `--cuda 89` for an RTX 4090. Review `study.toml` before building.
 
 ~~~sh
 python scripts/maps.py setup --model "models/nanbeige.gguf"

@@ -28,7 +28,7 @@ Let $C_j$ be the cumulative top-p probability of the first $j$ scores evaluated 
 For $m\gt 0$ the sorted min-p filter retains token $j\gt 1$ if and only if
 
 $$
-z_j\ge R(z_1+\operatorname{logf}(m)).
+z_j\ge R(z_1+\mathrm{logf}(m)).
 $$
 
 For $m=0$ the filter is bypassed. Split the raw min-p axis immediately before each decrease in its computed logarithm. A complete scan of all positive binary32 values through one suffices for arbitrary subranges. A finite list can instead be scanned directly. Each run has nondecreasing logarithms, and addition with fixed $z_1$ and rounding are monotone. Thus the qualifying coordinates form a prefix **inside each run**. Zero can be prepended to the first run.
@@ -39,14 +39,14 @@ This argument depends on using thresholds **before** temperature. Changing the f
 
 ## 2. Temperature enclosure
 
-The filter chain never removes the first ranked token. When temperature is zero the pinned temperature operator keeps its score and sets every other score to negative infinity. Ties are resolved by the original order because a strict improvement is required to replace the first candidate. With $\operatorname{expf}(-\infty)=0$ the sampler selects that first candidate for every draw. We handle the zero cell separately and still advance the random stream by one draw.
+The filter chain never removes the first ranked token. When temperature is zero the pinned temperature operator keeps its score and sets every other score to negative infinity. Ties are resolved by the original order because a strict improvement is required to replace the first candidate. With $\mathrm{expf}(-\infty)=0$ the sampler selects that first candidate for every draw. We handle the zero cell separately and still advance the random stream by one draw.
 
 For positive temperatures the product of two finite binary32 values is representable exactly in binary64, including a product involving a subnormal. This gives a conservative overflow test for all divisions using $t_+$. It may reject a row for a candidate that would have been filtered out. The proof below applies to strictly positive temperatures.
 
 For retained length $m$, define
 
 $$
-q_j=R(z_j/T),\qquad w_j=\operatorname{expf}(R(q_j-q_1)).
+q_j=R(z_j/T),\qquad w_j=\mathrm{expf}(R(q_j-q_1)).
 $$
 
 Accumulate these weights in the original order.
