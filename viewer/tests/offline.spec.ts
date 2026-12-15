@@ -444,8 +444,7 @@ test("boundary magnification preserves the parent coordinates", async ({
 });
 
 test("joint change on the long HumanEval map", async ({ page }) => {
-  const file = resolve("../runs/graded/wide/nanbeige-he129.lsmap");
-  test.skip(!existsSync(file), "Optional local research data");
+  const file = resolve("../examples/joint-change.lsmap");
   await ready(page);
   await page.getByLabel("Select map file").setInputFiles(file);
   const boundary = page.getByRole("region", { name: "Boundary inspection" });
@@ -480,12 +479,11 @@ test("joint change on the long HumanEval map", async ({ page }) => {
 test("long maps separate token sequences and final answers", async ({
   page,
 }) => {
-  const file = resolve("../runs/graded/thermal/nanbeige-schedule.lsmap");
-  test.skip(!existsSync(file), "Optional local research data");
+  const file = resolve("../examples/schedule.lsmap");
   await ready(page);
   await page.getByLabel("Select map file").setInputFiles(file);
   await expect(page.locator(".filename span")).toHaveText(
-    "nanbeige-schedule.lsmap",
+    "schedule.lsmap",
   );
   await expect(page.locator(".thought-status")).toContainText("Active");
   await expect(

@@ -10,7 +10,7 @@ import {
   ratio,
   tick,
 } from "./data";
-import { type Plot, type Piece } from "./plot";
+import { type Plot, type Piece, pointTip } from "./plot";
 import type { Boundary } from "./Boundary";
 
 export function Slice({
@@ -27,8 +27,11 @@ export function Slice({
   onSelect: (p: Point) => void;
 }) {
   const element = useRef<HTMLCanvasElement>(null);
+  const tooltip = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const canvas = element.current!;
+    const tip = tooltip.current!;
+    tip.hidden = true;
     const ctx = canvas.getContext("2d")!;
     const { q, map, ordinal } = plot;
     const [x, y] = [0, 1, 2].filter((i) => i !== fixed);
@@ -165,30 +168,58 @@ export function Slice({
       ctx.fill();
       ctx.stroke();
     };
+    const hide = () => {
+      tip.hidden = true;
+    };
     const pick = (e: PointerEvent) => {
       const rect = canvas.getBoundingClientRect();
       const nx = (e.clientX - rect.left - ox) / w,
         ny = 1 - (e.clientY - rect.top - oy) / h;
-      if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return;
+      if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return hide();
       const next = [...q] as Point;
       next[x] = start[x] + indexAt(a, nx, ordinal);
       next[y] = start[y] + indexAt(b, ny, ordinal);
-      onSelect(next);
+      if (e.type === "pointerdown") {
+        if (e.button === 0) onSelect(next);
+        return hide();
+      }
+      tip.textContent = pointTip(plot, next);
+      tip.hidden = false;
+      tip.style.left =
+        Math.max(
+          8,
+          Math.min(
+            e.clientX - rect.left + 14,
+            rect.width - tip.offsetWidth - 8,
+          ),
+        ) + "px";
+      tip.style.top =
+        Math.max(
+          canvas.offsetTop,
+          canvas.offsetTop + e.clientY - rect.top - tip.offsetHeight - 10,
+        ) + "px";
     };
     canvas.addEventListener("pointerdown", pick);
+    canvas.addEventListener("pointermove", pick);
+    canvas.addEventListener("pointerleave", hide);
     const ob = new ResizeObserver(draw);
     ob.observe(canvas);
     draw();
     return () => {
       ob.disconnect();
       canvas.removeEventListener("pointerdown", pick);
+      canvas.removeEventListener("pointermove", pick);
+      canvas.removeEventListener("pointerleave", hide);
     };
   }, [plot, boxes, fixed, onSelect, boundary]);
   return (
-    <canvas
-      aria-label={`Two-dimensional slice at ${names[fixed]} = ${number(at(plot.map.axes[fixed], plot.q[fixed]))}`}
-      ref={element}
-      className="slice"
-    />
+    <>
+      <canvas
+        aria-label={`Two-dimensional slice at ${names[fixed]} = ${number(at(plot.map.axes[fixed], plot.q[fixed]))}`}
+        ref={element}
+        className="slice"
+      />
+      <div hidden ref={tooltip} className="hover-tip" aria-hidden="true" />
+    </>
   );
 }

@@ -80,30 +80,26 @@ function matches(
   }
 }
 
-export function Library({
-  files,
-  active,
-  select,
-  close,
-}: {
-  files: File[];
-  active: number;
-  select: (index: number, comparison: boolean) => void;
-  close: () => void;
-}) {
-  const dialog = useRef<HTMLDialogElement>(null);
+// The collection owns the query and order, even while the dialog is closed.
+export function useCatalog(files: File[], active: number) {
   const [search, query] = useState("");
   const [filter, apply] = useState("All maps");
   const [order, sort] = useState("Original order");
   const [group, change] = useState("");
   const [revision, refresh] = useState(0);
   const [failed, fail] = useState(false);
-  const [limit, more] = useState(80);
+  const reset = () => {
+    query("");
+    apply("All maps");
+    sort("Original order");
+    change("");
+  };
   useEffect(() => {
-    const el = dialog.current!;
-    el.showModal();
+    reset();
+    fail(false);
+    if (files.length < 2) return;
     const rest = files.filter((f) => !summaries.has(f));
-    if (!rest.length) return () => el.close();
+    if (!rest.length) return;
     const worker = new Reader();
     worker.onmessage = ({ data }) => {
       if (data.error) fail(true);
@@ -119,7 +115,6 @@ export function Library({
     worker.postMessage({ catalog: rest });
     return () => {
       worker.terminate();
-      el.close();
     };
   }, [files]);
   const items = useMemo(
@@ -170,6 +165,79 @@ export function Library({
       filtered.sort((a, b) => (a.summary?.seed ?? 0) - (b.summary?.seed ?? 0));
     return filtered;
   }, [items, order, search, group, filter, original]);
+  return {
+    items,
+    groups,
+    results,
+    original,
+    remaining,
+    failed,
+    search,
+    query,
+    filter,
+    apply,
+    order,
+    sort,
+    group,
+    change,
+    reset,
+    filtered:
+      !!search.trim() ||
+      !!group ||
+      filter !== "All maps" ||
+      order !== "Original order",
+    position: results.findIndex((r) => r.i === active),
+  };
+}
+
+export function Library({
+  catalog,
+  active,
+  select,
+  close,
+}: {
+  catalog: ReturnType<typeof useCatalog>;
+  active: number;
+  select: (index: number, comparison: boolean) => void;
+  close: () => void;
+}) {
+  const {
+    items,
+    groups,
+    results,
+    original,
+    remaining,
+    failed,
+    filtered,
+    reset,
+    search,
+    query,
+    filter,
+    apply,
+    order,
+    sort,
+    group,
+    change,
+    position,
+  } = catalog;
+  const dialog = useRef<HTMLDialogElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  const [limit, more] = useState(Math.max(80, position + 40));
+  useEffect(() => {
+    const el = dialog.current!;
+    el.showModal();
+    const input = el.querySelector("input");
+    input?.focus();
+    input?.select();
+    body.current
+      ?.querySelector(".current")
+      ?.scrollIntoView({ block: "nearest" });
+    return () => el.close();
+  }, []);
+  function start() {
+    more(80);
+    body.current?.scrollTo(0, 0);
+  }
   return (
     <dialog
       className="library"
@@ -188,12 +256,25 @@ export function Library({
           <h3>
             <LibraryBig size={19} /> Map library{" "}
             <span>
-              {results.length} / {files.length}
+              {results.length} / {items.length}
             </span>
           </h3>
-          <button className="icon" aria-label="Close library" onClick={close}>
-            <X size={18} />
-          </button>
+          <div className="flex">
+            {filtered && (
+              <button
+                className="text-button"
+                onClick={() => {
+                  start();
+                  reset();
+                }}
+              >
+                Clear filters
+              </button>
+            )}
+            <button className="icon" aria-label="Close library" onClick={close}>
+              <X size={18} />
+            </button>
+          </div>
         </div>
         <div className="library-filters">
           <label className="search">
@@ -203,14 +284,46 @@ export function Library({
               aria-label="Find a map"
               placeholder="Find a map, model or seed"
               value={search}
-              onChange={(e) => query(e.target.value)}
+              onChange={(e) => {
+                start();
+                query(e.target.value);
+              }}
+              onKeyDown={(e) => {
+                if (
+                  e.key === "Enter" &&
+                  results.length &&
+                  !e.nativeEvent.isComposing
+                )
+                  select(results[0].i, false);
+                if (e.key === "ArrowDown") {
+                  e.preventDefault();
+                  body.current
+                    ?.querySelector<HTMLButtonElement>(".library-grid")
+                    ?.focus();
+                }
+              }}
             />
+            {search && (
+              <button
+                aria-label="Clear map search"
+                onClick={() => {
+                  start();
+                  query("");
+                  dialog.current?.querySelector("input")?.focus();
+                }}
+              >
+                <X size={14} />
+              </button>
+            )}
           </label>
           {!!groups.length && (
             <select
               value={group}
               aria-label="Study"
-              onChange={(e) => change(e.target.value)}
+              onChange={(e) => {
+                start();
+                change(e.target.value);
+              }}
             >
               <option value="">All studies</option>
               {groups.map((n) => (
@@ -221,7 +334,10 @@ export function Library({
           <select
             value={filter}
             aria-label="Map filter"
-            onChange={(e) => apply(e.target.value)}
+            onChange={(e) => {
+              start();
+              apply(e.target.value);
+            }}
           >
             {filters.map((f) => (
               <option key={f}>{f}</option>
@@ -232,7 +348,10 @@ export function Library({
             <select
               aria-label="Sort maps"
               value={order}
-              onChange={(e) => sort(e.target.value)}
+              onChange={(e) => {
+                start();
+                sort(e.target.value);
+              }}
             >
               {[
                 "Original order",
@@ -254,7 +373,26 @@ export function Library({
           <span>Coverage</span>
           <span></span>
         </div>
-        <div className="library-body">
+        <div
+          className="library-body"
+          ref={body}
+          onKeyDown={(e) => {
+            if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+            const row = (e.target as HTMLElement).closest(".library-row");
+            if (!row) return;
+            e.preventDefault();
+            const next =
+              e.key === "ArrowDown"
+                ? row.nextElementSibling
+                : row.previousElementSibling;
+            if (next?.matches(".show-more"))
+              (next as HTMLButtonElement).focus();
+            else if (next)
+              next.querySelector<HTMLButtonElement>(".library-grid")?.focus();
+            else if (e.key === "ArrowUp")
+              dialog.current?.querySelector("input")?.focus();
+          }}
+        >
           {results.slice(0, limit).map(({ i, name, category, summary: s }) => {
             const comparable = s && s.axes === original?.axes && active !== i;
             return (
@@ -330,14 +468,14 @@ export function Library({
               Show more maps
             </button>
           )}
-          {!results.length && <p>No maps match these filters.</p>}
+          {!results.length && !remaining && <p>No maps match these filters.</p>}
         </div>
         <div className="library-foot">
           {failed
             ? "Preview unavailable. Open individual maps to verify them."
             : remaining
               ? "Reading " + remaining + " summaries…"
-              : "Select a row to open it. Compare is available for identical axes."}
+              : "Select a row to open it. Use ↑ ↓ and Enter, or compare maps with identical axes."}
         </div>
       </section>
     </dialog>

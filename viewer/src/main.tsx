@@ -4,10 +4,15 @@ import {
   useMemo,
   useRef,
   useEffect,
+  useLayoutEffect,
   useCallback,
   type ReactNode,
 } from "react";
 import { createRoot } from "react-dom/client";
+import { Detail } from "./Detail";
+import { Slider } from "./Slider";
+import { Legend } from "./Legend";
+import { pct, format, gradeOf, asText } from "./format";
 import { Execution } from "./Execution";
 import {
   Box,
@@ -19,8 +24,6 @@ import {
   Minimize2,
   RotateCcw,
   ArrowUpRight,
-  Check,
-  TableProperties,
   EyeOff,
   Move3d,
   Search,
@@ -29,8 +32,6 @@ import {
   SquareStack,
   ScanLine,
   Info,
-  Copy,
-  Pin,
   ChevronLeft,
   ChevronRight,
   FileBox,
@@ -41,6 +42,18 @@ import {
   AlertCircle,
   ScanSearch,
   LibraryBig,
+  CircleHelp,
+  ChevronDown,
+  Undo2,
+  Redo2,
+  ListFilter,
+  ArrowUpDown,
+  XCircle,
+  Clipboard,
+  CheckCheck,
+  BookOpen,
+  ArrowLeft,
+  ArrowLeftRight,
 } from "lucide-react";
 import "@fontsource-variable/manrope/index.css";
 import "@fontsource/ibm-plex-mono/latin-400.css";
@@ -48,7 +61,6 @@ import "@fontsource/ibm-plex-mono/latin-500.css";
 import {
   type MapData,
   type Point,
-  type Answer,
   type Parsed,
   hydrate,
   number,
@@ -58,16 +70,10 @@ import {
   names,
   dims,
   edge,
-  ratio,
-  indexAt,
-  seek,
-  raw,
-  len,
   nearest,
   labelOf,
   compatible,
   firstDifference,
-  completion,
   answerText,
 } from "./data";
 import {
@@ -83,14 +89,14 @@ import {
   labelWeights,
   colorTable,
   segments,
+  samePoint,
   valid,
   bad,
-  grey,
-  focus,
 } from "./plot";
 import { Volume } from "./Volume";
 import { Slice } from "./Slice";
-import { Library, displayName } from "./Library";
+import { Library, displayName, useCatalog } from "./Library";
+import { Dialog, Guide, Splitter, useSelection } from "./Navigation";
 import {
   type Boundary,
   BoundaryBar,
@@ -100,17 +106,11 @@ import {
   zoomBoundary,
 } from "./Boundary";
 import Reader from "./reader.worker?worker&inline";
-import demoURL from "../../examples/ratio-71.lsmap?inline";
+import { Examples, type Story } from "./Examples";
 import "./style.css";
+import "./controls.css";
+import "./examples.css";
 
-const pct = (x: number) =>
-  x === 0
-    ? "0%"
-    : x < 0.0001
-      ? "<0.01%"
-      : (x * 100).toLocaleString("en", { maximumFractionDigits: 2 }) + "%";
-const format = (x: bigint | number) => x.toLocaleString("en");
-const asText = (v: string) => v.trim() || "(empty output)";
 const fromBase64 = (encoded: string) =>
   Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0)).buffer;
 const download = (file: string, obj: unknown) => {
@@ -155,335 +155,25 @@ function read(buffer: ArrayBuffer, name: string) {
     worker.postMessage(buffer, [buffer]);
   });
 }
-function Slider({
-  map,
-  q,
-  i,
-  ordinal,
-  set,
-  clip,
-  toggle,
-  disabled,
-}: {
-  map: MapData;
-  q: Point;
-  i: number;
-  ordinal: boolean;
-  set: (n: number) => void;
-  clip: boolean;
-  toggle: () => void;
-  disabled: boolean;
-}) {
-  const axis = map.axes[i];
-  const [text, setText] = useState(number(at(axis, q[i])));
-  const [invalid, error] = useState(false);
-  useEffect(() => {
-    setText(number(at(axis, q[i])));
-    error(false);
-  }, [q, i, axis]);
-  function apply() {
-    const n = seek(axis, +text);
-    if (!text.trim() || n < 0) {
-      error(true);
-      return;
-    }
-    error(false);
-    set(n);
-  }
-  return (
-    <div className="coordinate">
-      <div className="between">
-        <label htmlFor={"input" + i}>
-          <span className={"axis-mark c" + i} />
-          {names[i]}
-        </label>
-        <input
-          id={"input" + i}
-          aria-invalid={invalid}
-          value={text}
-          inputMode="decimal"
-          title={
-            "Binary32 · 0x" +
-            raw(axis, q[i]).toString(16).padStart(8, "0") +
-            " · ↑/↓ Step one value"
-          }
-          onChange={(e) => {
-            setText(e.target.value);
-            error(false);
-          }}
-          onBlur={apply}
-          onKeyDown={(e) => {
-            if (e.key === "ArrowUp" || e.key === "ArrowDown") {
-              e.preventDefault();
-              set(
-                Math.max(
-                  0,
-                  Math.min(
-                    len(axis) - 1,
-                    q[i] + (e.key === "ArrowUp" ? 1 : -1),
-                  ),
-                ),
-              );
-            }
-            if (e.key === "Enter") e.currentTarget.blur();
-            if (e.key === "Escape") {
-              error(false);
-              setText(number(at(axis, q[i])));
-            }
-          }}
-        />
-      </div>
-      {invalid && <div className="problem">Outside the recorded values</div>}
-      <input
-        type="range"
-        aria-label={names[i] + " slider"}
-        min={0}
-        max={10000}
-        step={1}
-        value={Math.round(10000 * ratio(axis, q[i], ordinal))}
-        style={
-          {
-            "--fill": `${ratio(axis, q[i], ordinal) * 100}%`,
-          } as React.CSSProperties
-        }
-        disabled={len(axis) === 1}
-        onChange={(e) => set(indexAt(axis, +e.target.value / 10000, ordinal))}
-      />
-      <div className="between ends">
-        <span>{number(at(axis, 0))}</span>
-        <button
-          disabled={disabled}
-          onClick={toggle}
-          aria-pressed={clip}
-          title={"Clip the 3D volume at this " + names[i] + " value"}
-        >
-          <ScanLine size={12} />
-          {clip ? "Clipped" : "Clip"}
-        </button>
-        <span>{number(at(axis, len(axis) - 1))}</span>
-      </div>
-    </div>
+function collectionFiles(bundle: string): File[] {
+  return JSON.parse(bundle).map(
+    ([name, s]: [string, string]) => new File([fromBase64(s)], name),
   );
 }
-function TokenSequence({ answer, diff }: { answer: Answer; diff: number }) {
-  const marker = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    const el = marker.current;
-    if (el?.parentElement)
-      el.parentElement.scrollTop =
-        el.offsetTop - el.parentElement.offsetTop - 45;
-  }, [answer, diff]);
-  if (diff < 0 || diff >= answer.ids.length) return <>{answer.ids.join(" ")}</>;
-  return (
-    <>
-      {answer.ids.slice(0, diff).join(" ")}{" "}
-      <span className="diff" ref={marker}>
-        {answer.ids[diff]}
-      </span>{" "}
-      {answer.ids.slice(diff + 1).join(" ")}
-    </>
-  );
-}
-function Detail({
-  map,
-  q,
-  answer,
-  label,
-  colors,
-  other,
-  pinned,
-  pin,
-  select,
-}: {
-  map: MapData;
-  q: Point;
-  answer: Answer | undefined;
-  label: number;
-  colors: string[];
-  other?: MapData;
-  pinned?: Point;
-  pin: (v: Point | undefined) => void;
-  select: (v: Point) => void;
-}) {
-  const [showTokens, tokens] = useState(false);
-  const [big, setBig] = useState(false);
-  const [copied, copy] = useState(false);
-  const alt = other
-    ? other.answers[labelOf(other, q) - 1]
-    : pinned
-      ? map.answers[labelOf(map, pinned) - 1]
-      : undefined;
-  const canCompareIds = !other || sameVocabulary(map, other);
-  const diff =
-    answer && alt && canCompareIds ? firstDifference(answer, alt) : -1;
-  const text = showTokens
-    ? answer?.ids.join(" ")
-    : answer
-      ? answerText(answer, map.metadata)
-      : "";
-  return (
-    <div className="details">
-      <div className="between">
-        <div className="answer-id">
-          <span style={{ background: colors[label] }} className="dot" />
-          Answer {id(label)}
-        </div>
-        {answer?.verdict && (
-          <span className={"badge " + answer.verdict}>{answer.verdict}</span>
-        )}
-      </div>
-      <div className={"response " + (showTokens ? "mono" : "")}>
-        {answer ? (
-          showTokens ? (
-            <TokenSequence answer={answer} diff={diff} />
-          ) : (
-            asText(answerText(answer, map.metadata))
-          )
-        ) : (
-          "The selected region has not been computed."
-        )}
-      </div>
-      {answer && map.metadata.thinking && (
-        <div className="thought-status">
-          Thinking · {completion(answer, map.metadata).state}
-        </div>
-      )}
-      {answer && (
-        <div className="between tiny">
-          <span>
-            {answer.ids.length} tokens <i />{" "}
-            {answer.stop === "eog" ? "EOG" : "Limit"}
-          </span>
-          <div className="flex">
-            {answer.ids.length > 32 && (
-              <button title="Expand response" onClick={() => setBig(true)}>
-                <Maximize2 size={14} />
-              </button>
-            )}
-            {!other && (
-              <button
-                title={pinned ? "Unpin answer" : "Pin answer for comparison"}
-                aria-pressed={!!pinned}
-                onClick={() => pin(pinned ? undefined : q)}
-              >
-                <Pin size={14} />
-              </button>
-            )}
-            <button
-              onClick={() => tokens(!showTokens)}
-              aria-pressed={showTokens}
-            >
-              {showTokens ? "Text" : "Token IDs"}
-            </button>
-            <button
-              title="Copy output"
-              onClick={() => {
-                navigator.clipboard
-                  .writeText(text ?? "")
-                  .then(() => {
-                    copy(true);
-                    setTimeout(() => copy(false), 1300);
-                  })
-                  .catch(() => copy(false));
-              }}
-            >
-              {copied ? <Check size={14} /> : <Copy size={14} />}
-            </button>
-          </div>
-        </div>
-      )}
-      {(other || pinned) && (
-        <div className="versus">
-          {other ? (
-            <strong>
-              {other.name} · {other.metadata.mode}
-              {alt?.verdict && <> · {alt.verdict}</>}
-            </strong>
-          ) : (
-            pinned && (
-              <button className="jump" onClick={() => select(pinned)}>
-                Pinned {id(labelOf(map, pinned))} ·{" "}
-                {coord(map, pinned).map(number).join(" / ")}
-                <ArrowUpRight size={13} />
-              </button>
-            )
-          )}
-          <div className="response">
-            {alt ? (
-              showTokens ? (
-                <TokenSequence answer={alt} diff={diff} />
-              ) : (
-                asText(answerText(alt, (other || map).metadata))
-              )
-            ) : (
-              "Unknown"
-            )}
-          </div>
-          {alt && answer && (
-            <div className="tiny">
-              {!canCompareIds
-                ? "Token vocabularies not verified"
-                : diff < 0
-                  ? "Identical token sequence"
-                  : "First difference at token " + diff + " (zero-based)"}
-            </div>
-          )}
-        </div>
-      )}
-      {answer && big && (
-        <div
-          className="modal-back"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setBig(false);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") setBig(false);
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Expanded response"
-            className="modal expanded-answer"
-          >
-            <div className="between">
-              <h3>Answer {id(label)}</h3>
-              <button
-                className="icon"
-                autoFocus
-                aria-label="Close response"
-                onClick={() => setBig(false)}
-              >
-                <X />
-              </button>
-            </div>
-            <div className="between">
-              <span>
-                {answer.ids.length} tokens ·{" "}
-                {answer.stop === "limit" ? "Token limit" : "EOG"}
-              </span>
-              <button onClick={() => tokens(!showTokens)}>
-                {showTokens ? "Final text" : "Token IDs"}
-              </button>
-            </div>
-            <pre>
-              {showTokens ? (
-                <TokenSequence answer={answer} diff={diff} />
-              ) : (
-                asText(answerText(answer, map.metadata))
-              )}
-            </pre>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
+const catalogData = document
+  .getElementById("lsm-examples")
+  ?.textContent?.trim();
+const sampleFiles = catalogData ? collectionFiles(catalogData) : [];
+const readFile = async (f: File) => read(await f.arrayBuffer(), f.name);
 function App() {
   const [collection, setCollection] = useState<File[]>([]);
   const [library, openLibrary] = useState(false);
   const [active, setActive] = useState(0);
+  const catalog = useCatalog(collection, active);
+  const [guide, showGuide] = useState(false);
+  const [examples, showExamples] = useState(false);
+  const [back, saveReturn] = useState<() => void>();
+  const [copyStatus, setCopyStatus] = useState("");
   const [compared, setCompared] = useState(-1);
   const ticket = useRef(0);
   const [map, setMap] = useState<MapData>();
@@ -491,10 +181,34 @@ function App() {
   const [pinned, pin] = useState<Point>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [q, setQ] = useState<Point>([0, 0, 0]);
+  const selection = useSelection();
+  const { q } = selection;
   const [boundary, setBoundary] = useState<Boundary>();
-  const [mode, setMode] = useState<Mode>("Answers");
-  const [field, setField] = useState<ComparisonField>("Token IDs");
+  const [preferred, prefer] = useState<Mode>("Answers");
+  const [overlay, showOverlay] = useState(false);
+  const [preferenceField, setField] = useState<ComparisonField>("Token IDs");
+  const userView = useRef(false);
+  const mode =
+    overlay && other
+      ? "Comparison"
+      : preferred === "Thinking" && !map?.metadata.thinking
+        ? "Answers"
+        : preferred;
+  const field =
+    map && other
+      ? preferenceField === "Token IDs" && !sameVocabulary(map, other)
+        ? sameGrader(map, other)
+          ? "Verdict"
+          : "Final text"
+        : preferenceField === "Verdict" && !sameGrader(map, other)
+          ? "Final text"
+          : preferenceField
+      : preferenceField;
+  function setMode(next: Mode) {
+    userView.current = true;
+    showOverlay(next === "Comparison");
+    if (next !== "Comparison") prefer(next);
+  }
   const [view, setView] = useState<"3D" | "2D" | "1D">("3D");
   const [axis, setAxis] = useState(2);
   const [ordinal, setOrdinal] = useState(false);
@@ -506,6 +220,16 @@ function App() {
   const [expanded, expand] = useState(false);
   const [info, showInfo] = useState(false);
   const [search, filter] = useState("");
+  const searchField = useRef<HTMLInputElement>(null);
+  const inspector = useRef<HTMLElement>(null);
+  const [listOnly, showList] = useState(false);
+  const [grade, setGrade] = useState("All");
+  const [sort, sortAnswers] = useState("Share");
+  const graded = useMemo(() => {
+    const result: Record<string, number> = { Pass: 0, Fail: 0, Unrated: 0 };
+    for (const a of map?.answers ?? []) result[gradeOf(a)]++;
+    return result;
+  }, [map]);
   const [mobile, panel] = useState<"controls" | "answer" | null>(null);
   const [webgl, setWebgl] = useState(true);
   const [limit, more] = useState(50);
@@ -613,21 +337,66 @@ function App() {
         : [],
     [map, view, axis, q, other, mode, field],
   );
-  const visible = useMemo(
-    () =>
-      weights?.ordered.filter(
-        (i) =>
-          asText(answerText(map!.answers[i - 1], map!.metadata))
-            .toLowerCase()
-            .includes(search.toLowerCase()) || id(i).includes(search),
-      ) || [],
-    [map, weights, search],
+  const intervalIndex = changes.findIndex(
+    (c) => c.start <= q[axis] && q[axis] < c.end,
   );
-  const choose = useCallback((point: Point) => {
-    setQ(point);
+  const currentInterval = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    currentInterval.current?.scrollIntoView({ block: "nearest" });
+  }, [intervalIndex, axis, map]);
+  const visible = useMemo(() => {
+    if (!map || !weights) return [];
+    const term = search.trim().toLowerCase();
+    const list = weights.ordered.filter((i) => {
+      const a = map.answers[i - 1];
+      return (
+        (grade === "All" || gradeOf(a) === grade) &&
+        (!term ||
+          id(i).includes(term) ||
+          asText(answerText(a, map.metadata)).toLowerCase().includes(term))
+      );
+    });
+    if (sort === "ID") list.sort((a, b) => a - b);
+    if (sort === "Longest" || sort === "Shortest") {
+      const direction = sort === "Longest" ? -1 : 1;
+      list.sort(
+        (a, b) =>
+          direction *
+          (map.answers[a - 1].ids.length - map.answers[b - 1].ids.length),
+      );
+    }
+    return list;
+  }, [map, weights, search, grade, sort]);
+  const answerList = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    more(50);
+    answerList.current?.scrollTo(0, 0);
+  }, [map, search, grade, sort]);
+  function changed(point: Point) {
     setBoundary((b) => (b && inside(b, point) ? b : undefined));
     setError("");
-  }, []);
+  }
+  function choose(point: Point) {
+    selection.select(point);
+    changed(point);
+  }
+  function travel(forward: boolean) {
+    const point = selection.travel(forward);
+    if (point) changed(point);
+  }
+  function selectAnswer(i: number) {
+    if (!map || !weights) return;
+    const r = weights.centers[i] * 7;
+    choose(
+      dims.map(
+        (j) =>
+          map.rows[r + 2 * j] +
+          Math.floor((map.rows[r + 2 * j + 1] - map.rows[r + 2 * j] - 1) / 2),
+      ) as Point,
+    );
+    showList(false);
+    inspector.current?.scrollTo(0, 0);
+  }
   function inspectBoundary(
     data: MapData,
     ref: Point,
@@ -637,7 +406,8 @@ function App() {
     if (!s?.best?.label || s.upper === null || !labelOf(data, ref)) return;
     const probe = zoomBoundary(data, ref, s.best.q, kind, s.exact, s.upper);
     setView("2D");
-    setMode(kind === 1 ? "Correctness" : "Answers");
+    showOverlay(false);
+    prefer(kind === 1 ? "Correctness" : "Answers");
     setAxis(probe.fixed);
     setBoundary(probe);
     isolate(false);
@@ -663,40 +433,56 @@ function App() {
     setOrdinal(false);
     projection(false);
   }
-  async function load(buf: ArrayBuffer, name: string, comparison = false) {
+  function removeComparison() {
+    compare(undefined);
+    setCompared(-1);
+    showOverlay(false);
+  }
+  async function load(
+    source: ArrayBuffer | File,
+    name: string,
+    comparison = false,
+  ) {
     const request = ++ticket.current;
     setError("");
     setLoading(true);
     try {
+      if (source instanceof File && source.size > 536870912)
+        throw Error(
+          "Browser limit is 512 MiB. Use lsm inspect for larger maps.",
+        );
+      const buf = source instanceof File ? await source.arrayBuffer() : source;
+      if (request !== ticket.current) return false;
       const data = await read(buf, name);
       if (request !== ticket.current) return false;
-      pin(undefined);
-      setBoundary(undefined);
       if (comparison && map) {
         if (!compatible(map, data))
-          throw Error("Comparison requires identical axes.");
+          throw Error(
+            "These maps have different axes. Choose a map with the same temperature, top-p and min-p values.",
+          );
+        pin(undefined);
+        setBoundary(undefined);
         compare(data);
-        setField(
-          sameVocabulary(map, data)
-            ? "Token IDs"
-            : sameGrader(map, data)
-              ? "Verdict"
-              : "Final text",
-        );
-        setMode("Comparison");
-      } else {
-        setMap(data);
-        const origin = anchor(data.axes, data.metadata.anchor);
-        setQ(origin);
-        setMode("Answers");
-        compare(undefined);
         setCompared(-1);
-        filter("");
-        more(50);
-        setClip([false, false, false]);
+        showOverlay(true);
+      } else {
+        pin(undefined);
+        setBoundary(undefined);
+        removeComparison();
+        const aligned = map && compatible(map, data);
+        const keepPoint =
+          aligned && !samePoint(q, anchor(map.axes, map.metadata.anchor));
+        setMap(data);
+        const origin = keepPoint ? q : anchor(data.axes, data.metadata.anchor);
+        selection.start(origin);
+        if (!aligned) setClip([false, false, false]);
         isolate(false);
-        home((x) => x + 1);
-        if (data.counts[0] * 100n > 99n * data.total && labelOf(data, origin)) {
+        if (
+          !userView.current &&
+          !keepPoint &&
+          data.counts[0] * 100n > 99n * data.total &&
+          labelOf(data, origin)
+        ) {
           const grade = nearest(data, origin, true);
           if (grade?.best?.label) inspectBoundary(data, origin, 1, grade);
           else inspectBoundary(data, origin, 0, nearest(data, origin));
@@ -712,27 +498,107 @@ function App() {
   }
   async function open(f?: File, comparison = false) {
     if (!f) return;
-    if (f.size > 536870912) {
-      setError("Browser limit is 512 MiB. Use lsm inspect for larger maps.");
-      return;
-    }
-    try {
-      return await load(await f.arrayBuffer(), f.name, comparison);
-    } catch {
-      setError("Could not read the file.");
-    }
+    return load(f, f.name, comparison);
   }
   async function pickFiles(files: File[]) {
     if (files.length && (await open(files[0]))) {
       setCollection(files);
       setActive(0);
+      saveReturn(undefined);
+      filter("");
+      showList(false);
+      openLibrary(false);
+      panel(null);
     }
+  }
+  function showStory(story: Story, maps: MapData[], label?: number) {
+    if (!back && map && collection.some((f) => !sampleFiles.includes(f))) {
+      saveReturn(() => () => {
+        setMap(map);
+        setCollection(collection);
+        setActive(active);
+        compare(other);
+        setCompared(compared);
+        showOverlay(overlay);
+        setField(preferenceField);
+        prefer(preferred);
+        setGrade(grade);
+        filter(search);
+        sortAnswers(sort);
+        setView(view);
+        setAxis(axis);
+        setBoundary(boundary);
+        selection.start(q);
+        pin(pinned);
+        setClip(clip);
+        setOrdinal(ordinal);
+        isolate(isolated);
+        saveReturn(undefined);
+      });
+    }
+    const data = maps[0];
+    showList(false);
+    const origin = anchor(data.axes, data.metadata.anchor);
+    const files =
+      story.view === "all"
+        ? sampleFiles
+        : story.files.map((n) =>
+            sampleFiles.find((f) => f.name === n + ".lsmap")!,
+          );
+    setCollection(files);
+    setActive(files.findIndex((f) => f.name === data.name));
+    setMap(data);
+    removeComparison();
+    setClip([false, false, false]);
+    isolate(false);
+    setOrdinal(false);
+    setBoundary(undefined);
+    setError("");
+    panel(null);
+    pin(undefined);
+    setGrade("All");
+    filter("");
+    sortAnswers("Share");
+    setView(webgl ? "3D" : "2D");
+    selection.start(origin);
+    setMode("Answers");
+    home((x) => x + 1);
+    if (story.view === "boundary") {
+      const nearestGrade = nearest(data, origin, true);
+      inspectBoundary(data, origin, 1, nearestGrade);
+      if (nearestGrade?.best?.label) {
+        selection.start(nearestGrade.best.q);
+        pin(origin);
+      }
+    } else if (story.view === "length") {
+      setMode("Length");
+      sortAnswers("Longest");
+      if (label) {
+        const row = labelWeights(data).centers[label] * 7;
+        selection.start(
+          dims.map(
+            (j) =>
+              data.rows[row + 2 * j] +
+              Math.floor(
+                (data.rows[row + 2 * j + 1] - data.rows[row + 2 * j] - 1) / 2,
+              ),
+          ) as Point,
+        );
+        if (window.innerWidth <= 950) panel("answer");
+      }
+    } else if (story.view === "timing") {
+      showInfo(true);
+    } else if (story.view === "compare" || story.view === "thinking") {
+      compare(maps[1]);
+      setCompared(1);
+      showOverlay(true);
+      setField("Verdict");
+    } else if (story.view === "all") openLibrary(true);
+    showExamples(false);
   }
   async function switchMap(index: number, comparison = false) {
     if (comparison && index === -1) {
-      compare(undefined);
-      setCompared(-1);
-      setMode("Answers");
+      removeComparison();
       return;
     }
     if (
@@ -753,31 +619,91 @@ function App() {
       ?.textContent?.trim();
     if (bundle) {
       try {
-        const files = JSON.parse(bundle).map(
-          ([name, s]: [string, string]) => new File([fromBase64(s)], name),
-        );
-        pickFiles(files);
+        pickFiles(collectionFiles(bundle));
       } catch {
         setError("Invalid collection.");
         setLoading(false);
       }
-    } else if (embedded) load(fromBase64(embedded), "Embedded map");
-    else if (demoURL.startsWith("data:"))
-      load(fromBase64(demoURL.split(",")[1]), "ratio-71.lsmap");
-    else
-      fetch(demoURL)
-        .then((s) => s.arrayBuffer())
-        .then((buf) => load(buf, "ratio-71.lsmap"));
-    const escape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        panel(null);
-        showInfo(false);
-        expand(false);
-      }
-    };
-    window.addEventListener("keydown", escape);
-    return () => window.removeEventListener("keydown", escape);
+    } else if (embedded)
+      pickFiles([new File([fromBase64(embedded)], "Embedded map")]);
+    else if (sampleFiles.length) pickFiles([sampleFiles[0]]);
+    else {
+      setError("No map attached. Open a local .lsmap file.");
+      setLoading(false);
+    }
   }, []);
+  function changeView(next: "1D" | "2D" | "3D") {
+    userView.current = true;
+    setView(next);
+    setBoundary(undefined);
+    isolate(false);
+  }
+  function navigate(step: number) {
+    const item = catalog.results[catalog.position + step];
+    if (!loading && item) switchMap(item.i);
+  }
+  // Once the first map is visible its shortcuts must already use the current selection.
+  useLayoutEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (
+        e.defaultPrevented ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.isComposing ||
+        document.querySelector("dialog[open]")
+      )
+        return;
+      if (e.key === "Escape") {
+        if (info) showInfo(false);
+        else if (mobile) panel(null);
+        else if (expanded) expand(false);
+        else if (listOnly) showList(false);
+        else if (boundary) setBoundary(undefined);
+        else if (isolated) isolate(false);
+        return;
+      }
+      if (
+        info ||
+        loading ||
+        !map ||
+        (e.target as HTMLElement)?.closest?.(
+          "input,textarea,select,[contenteditable]",
+        )
+      )
+        return;
+      const k =
+        e.code === "BracketLeft"
+          ? "["
+          : e.code === "BracketRight"
+            ? "]"
+            : e.code.startsWith("Key") && e.key.length === 1
+              ? e.code.slice(3).toLowerCase()
+              : e.key.toLowerCase();
+      if (e.altKey) {
+        if (k !== "arrowleft" && k !== "arrowright") return;
+        travel(k === "arrowright");
+      } else if (k === "?") showGuide(true);
+      else if (k === "e" && sampleFiles.length) showExamples(true);
+      else if (k === "l" && collection.length > 1) openLibrary(true);
+      else if (k === "[") navigate(-1);
+      else if (k === "]") navigate(1);
+      else if (k === "a") setMode("Answers");
+      else if (k === "v") setMode("Correctness");
+      else if (k === "f") expand(!expanded);
+      else if (k === "p" && !other && (selected || pinned))
+        pin(pinned ? undefined : q);
+      else if (k === "1" || k === "2" || (k === "3" && webgl))
+        changeView(k === "1" ? "1D" : k === "2" ? "2D" : "3D");
+      else if (k === "/") {
+        expand(false);
+        if (window.innerWidth <= 950) panel("answer");
+        requestAnimationFrame(() => searchField.current?.focus());
+      } else return;
+      e.preventDefault();
+    }
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  });
   const answer = map?.answers[selected - 1];
   const meta = map?.metadata;
   const example = meta?.example;
@@ -787,25 +713,52 @@ function App() {
       meta?.profile?.backend ||
       "Response map",
   );
+  const [exporting, setExporting] = useState(false);
+  const [includeText, setIncludeText] = useState(false);
+  function exportMenu() {
+    setIncludeText(false);
+    setExporting(true);
+  }
   const save = () => {
     if (!map) return;
+    const result = (data: MapData, point: Point) => {
+      const a = data.answers[labelOf(data, point) - 1];
+      if (!a) return null;
+      return includeText
+        ? a
+        : { tokens: a.ids.length, stop: a.stop, verdict: a.verdict };
+    };
     download("selection.json", {
-      file: map.name,
+      file: includeText ? map.name : undefined,
       point: coord(map, q),
+      coordinateOrder: ["temperature", "top_p", "min_p"],
       label: selected,
-      answer,
-      metadata: map.metadata,
+      answer: result(map, q),
+      metadata: includeText
+        ? map.metadata
+        : {
+            mode: map.metadata.mode,
+            seed: map.metadata.seed,
+            top_k: map.metadata.top_k,
+            max_tokens: map.metadata.max_tokens,
+          },
       domain: map.axes,
       ordinalBounds: Array.from(
         map.rows.slice(map.lookup(q) * 7, map.lookup(q) * 7 + 6),
       ),
       token: stable[0],
       verdict: stable[1],
+      pinned: pinned && {
+        point: coord(map, pinned),
+        label: labelOf(map, pinned),
+        answer: result(map, pinned),
+      },
       comparison: other && {
-        name: other.name,
+        name: includeText ? other.name : undefined,
         mode: other.metadata.mode,
+        seed: other.metadata.seed,
         field,
-        answer: other.answers[labelOf(other, q) - 1] ?? null,
+        answer: result(other, q),
       },
       finalText: stable[2],
       boundary: boundary && {
@@ -817,8 +770,25 @@ function App() {
         firstDifference: boundary.first,
       },
     });
+    setExporting(false);
   };
   const sliceAxes = names.filter((_, k) => k !== axis);
+  const copyTimer = useRef<number>(undefined);
+  function copyPoint() {
+    if (!map) return;
+    const values = coord(map, q).map(number);
+    async function copy() {
+      try {
+        await navigator.clipboard.writeText(values.join(","));
+        setCopyStatus("Coordinates copied");
+      } catch {
+        setCopyStatus("Copy unavailable. Select the coordinates below.");
+      }
+      window.clearTimeout(copyTimer.current);
+      copyTimer.current = window.setTimeout(() => setCopyStatus(""), 2200);
+    }
+    void copy();
+  }
   return (
     <div
       className={"app" + (expanded ? " wide" : "")}
@@ -859,7 +829,9 @@ function App() {
           <div className="logo">
             <Layers size={23} strokeWidth={2.2} />
           </div>
-          <h1>LLM Sampling Maps</h1>
+          <h1>
+            <span>LLM </span>Sampling Maps
+          </h1>
         </div>
         {map && (
           <button
@@ -873,29 +845,58 @@ function App() {
           </button>
         )}
         <div className="actions">
+          {back && (
+            <button
+              className="action"
+              disabled={loading}
+              onClick={back}
+              title="Return to my maps"
+            >
+              <ArrowLeft />
+              <span>My maps</span>
+            </button>
+          )}
+          {!!sampleFiles.length && (
+            <button
+              className="action example-button"
+              aria-label="Examples"
+              title="Recorded examples (E)"
+              disabled={loading}
+              onClick={() => showExamples(true)}
+            >
+              <BookOpen />
+              <span>Examples</span>
+            </button>
+          )}
+          <button
+            className="icon guide-button"
+            title="Map guide and shortcuts (?)"
+            aria-label="Map guide and shortcuts"
+            onClick={() => showGuide(true)}
+          >
+            <CircleHelp size={18} />
+          </button>
           {map && (
             <>
               <button
                 className={"action compare" + (other ? " on" : "")}
                 onClick={() => {
                   if (other) {
-                    compare(undefined);
-                    setCompared(-1);
-                    setMode("Answers");
+                    removeComparison();
                   } else second.current?.click();
                 }}
                 title={other ? "Remove comparison" : "Compare maps"}
               >
                 {other ? <X /> : <Columns2 />}
-                <span>{other ? "Remove" : "Compare"}</span>
+                <span>{other ? "End comparison" : "Compare"}</span>
               </button>
               <button
                 className="action"
-                onClick={save}
+                onClick={exportMenu}
                 title="Export selection as JSON"
               >
                 <Download />
-                <span>Export</span>
+                <span>Export JSON</span>
               </button>
             </>
           )}
@@ -905,6 +906,45 @@ function App() {
           </button>
         </div>
       </header>
+      {guide && <Guide close={() => showGuide(false)} />}
+      {exporting && (
+        <Dialog
+          title="Export selection"
+          closeLabel="Close export"
+          close={() => setExporting(false)}
+          className="selection-export"
+        >
+          <p>
+            Save the current coordinates, lengths, verdicts and nearest changes
+            as JSON. Includes pinned and compared results when present.
+          </p>
+          <label>
+            <input
+              type="checkbox"
+              checked={includeText}
+              onChange={(e) => setIncludeText(e.target.checked)}
+            />
+            Include full responses, token IDs and metadata
+          </label>
+          <p>
+            {includeText
+              ? "The file can contain reasoning, filenames, prompt details and generated code. Review it before sharing."
+              : "Response text, token IDs, filenames and raw metadata will be omitted."}
+          </p>
+          <button className="primary" onClick={save}>
+            <Download size={15} />
+            Download JSON
+          </button>
+        </Dialog>
+      )}
+      {examples && (
+        <Examples
+          files={sampleFiles}
+          load={readFile}
+          choose={showStory}
+          close={() => showExamples(false)}
+        />
+      )}
       {collection.length > 1 && (
         <div className="collection">
           <button
@@ -920,19 +960,20 @@ function App() {
           <button
             className="icon"
             title="Previous map"
-            disabled={loading || active === 0}
-            onClick={() => switchMap(active - 1)}
+            disabled={loading || catalog.position <= 0}
+            onClick={() => navigate(-1)}
           >
             <ChevronLeft />
           </button>
           <span className="position">
-            {active + 1} / {collection.length}
+            {catalog.position < 0 ? "–" : catalog.position + 1} /{" "}
+            {catalog.results.length}
           </span>
           <button
             className="icon"
             title="Next map"
-            disabled={loading || active === collection.length - 1}
-            onClick={() => switchMap(active + 1)}
+            disabled={loading || catalog.position + 1 >= catalog.results.length}
+            onClick={() => navigate(1)}
           >
             <ChevronRight />
           </button>
@@ -942,22 +983,72 @@ function App() {
             value={active}
             onChange={(e) => switchMap(+e.target.value)}
           >
-            {collection.map((f, i) => (
+            {catalog.position < 0 && (
+              <option value={active}>
+                {collection[active]?.name} (outside filter)
+              </option>
+            )}
+            {catalog.results.map(({ i }) => (
               <option key={i} value={i}>
-                {f.name}
+                {collection[i].name}
               </option>
             ))}
           </select>
+          {catalog.filtered && (
+            <button
+              className="filtered"
+              onClick={catalog.reset}
+              title="Show all maps in original order"
+              aria-label="Reset library filters"
+            >
+              <ListFilter size={14} />
+              <span>Filtered</span>
+              <X size={12} />
+            </button>
+          )}
+          {other && compared >= 0 && map && (
+            <button
+              className="icon swap"
+              title="Swap active and comparison maps"
+              onClick={() => {
+                setMap(other);
+                compare(map);
+                setActive(compared);
+                setCompared(active);
+                setBoundary(undefined);
+                pin(undefined);
+              }}
+            >
+              <ArrowLeftRight size={16} />
+            </button>
+          )}
           <select
             aria-label="Compare with another map"
             disabled={loading}
             value={compared}
             onChange={(e) => switchMap(+e.target.value, true)}
           >
-            <option value={-1}>Compare with…</option>
+            <option value={-1}>
+              {other && compared < 0 ? other.name : "Compare with…"}
+            </option>
             {collection.map((f, i) => (
-              <option key={i} disabled={i === active} value={i}>
+              <option
+                key={i}
+                disabled={
+                  i === active ||
+                  (!!catalog.original &&
+                    !!catalog.items[i]?.summary &&
+                    catalog.original.axes !== catalog.items[i].summary?.axes)
+                }
+                value={i}
+              >
                 {f.name}
+                {i !== active &&
+                catalog.original &&
+                catalog.items[i]?.summary &&
+                catalog.original.axes !== catalog.items[i].summary?.axes
+                  ? " · Different axes"
+                  : ""}
               </option>
             ))}
           </select>
@@ -965,7 +1056,7 @@ function App() {
       )}
       {library && (
         <Library
-          files={collection}
+          catalog={catalog}
           active={active}
           close={() => openLibrary(false)}
           select={(index, comparison) => {
@@ -1010,6 +1101,9 @@ function App() {
           )}
           <div className="workspace">
             <aside className={"left " + (mobile === "controls" ? "open" : "")}>
+              <button className="close-drawer" onClick={() => panel(null)}>
+                Close parameters <X size={16} />
+              </button>
               <div className="section model">
                 <div className="between">
                   <h2>Run details</h2>
@@ -1070,6 +1164,7 @@ function App() {
                     i={i}
                     ordinal={ordinal}
                     set={(n) => update(i, n)}
+                    drag={selection.drag}
                     clip={clip[i]}
                     disabled={view !== "3D"}
                     toggle={() =>
@@ -1147,11 +1242,7 @@ function App() {
                       key={v}
                       disabled={!webgl && i === 0}
                       aria-pressed={v === view}
-                      onClick={() => {
-                        setView(v);
-                        setBoundary(undefined);
-                        isolate(false);
-                      }}
+                      onClick={() => changeView(v)}
                     >
                       {[<Box />, <SquareStack />, <ScanLine />][i]}
                       {v}
@@ -1160,6 +1251,7 @@ function App() {
                 </div>
                 <div className="colorby">
                   <ChartNoAxesColumn size={15} />
+                  <span>Color by</span>
                   <select
                     aria-label="Color by"
                     value={mode}
@@ -1179,6 +1271,23 @@ function App() {
                   </select>
                 </div>
                 <div className="flex righttools">
+                  <button
+                    disabled={!selection.canBack}
+                    className="icon"
+                    title="Previous point (Alt + Left)"
+                    onClick={() => travel(false)}
+                  >
+                    <Undo2 />
+                  </button>
+                  <button
+                    disabled={!selection.canNext}
+                    className="icon"
+                    title="Next point (Alt + Right)"
+                    onClick={() => travel(true)}
+                  >
+                    <Redo2 />
+                  </button>
+                  <span className="tool-rule" />
                   <button
                     className="icon"
                     title="Reset camera"
@@ -1252,7 +1361,34 @@ function App() {
                 )}
                 {view === "1D" && (
                   <div className="intervals">
-                    <h3>{names[axis]} intervals</h3>
+                    <div className="between">
+                      <h3>{names[axis]} intervals</h3>
+                      <div className="flex step-interval">
+                        <button
+                          className="icon"
+                          title="Previous interval"
+                          disabled={intervalIndex <= 0}
+                          onClick={() =>
+                            update(axis, changes[intervalIndex - 1].end - 1)
+                          }
+                        >
+                          <ChevronLeft />
+                        </button>
+                        <span>
+                          {format(intervalIndex + 1)} / {format(changes.length)}
+                        </span>
+                        <button
+                          className="icon"
+                          title="Next interval"
+                          disabled={intervalIndex + 1 >= changes.length}
+                          onClick={() =>
+                            update(axis, changes[intervalIndex + 1].start)
+                          }
+                        >
+                          <ChevronRight />
+                        </button>
+                      </div>
+                    </div>
                     <p>
                       At the selected {sliceAxes[0].toLowerCase()} and{" "}
                       {sliceAxes[1].toLowerCase()}
@@ -1262,6 +1398,10 @@ function App() {
                         <button
                           key={i}
                           title={id(c.label)}
+                          aria-label={
+                            "Interval " + (i + 1) + " · " + id(c.label)
+                          }
+                          aria-pressed={i === intervalIndex}
                           style={{
                             width:
                               (edge(map.axes[axis], c.end, ordinal) -
@@ -1283,11 +1423,15 @@ function App() {
                       {changes.map((c, i) => (
                         <button
                           key={i}
+                          ref={
+                            i === intervalIndex ? currentInterval : undefined
+                          }
+                          aria-current={
+                            i === intervalIndex ? "true" : undefined
+                          }
                           className={
                             "interval-row " +
-                            (c.start <= q[axis] && q[axis] < c.end
-                              ? "active"
-                              : "")
+                            (i === intervalIndex ? "active" : "")
                           }
                           onClick={() => update(axis, c.start)}
                         >
@@ -1332,7 +1476,12 @@ function App() {
                   </div>
                 )}
               </div>
-              <Legend plot={plot} ordered={weights.ordered} />
+              <Legend
+                plot={plot}
+                ordered={weights.ordered}
+                shares={weights.shares}
+                select={selectAnswer}
+              />
               <div className="readout">
                 <span className="fine">
                   {!webgl
@@ -1347,16 +1496,51 @@ function App() {
                     <strong>{number(at(map.axes[i], q[i]))}</strong>
                   </span>
                 ))}
+                <button
+                  className="icon"
+                  title="Copy coordinates"
+                  onClick={copyPoint}
+                >
+                  {copyStatus === "Coordinates copied" ? (
+                    <CheckCheck />
+                  ) : (
+                    <Clipboard />
+                  )}
+                </button>
+                {copyStatus && (
+                  <span role="status" className="copied">
+                    {copyStatus}
+                  </span>
+                )}
               </div>
+              <Splitter />
             </main>
-            <aside className={"right " + (mobile === "answer" ? "open" : "")}>
+            <aside
+              ref={inspector}
+              className={
+                "right " +
+                (mobile === "answer" ? "open" : "") +
+                (listOnly ? " list-only" : "")
+              }
+            >
+              <button className="close-drawer" onClick={() => panel(null)}>
+                Close inspector <X size={16} />
+              </button>
               <div className="section inspector">
                 <div className="between">
                   <h2>Inspector</h2>
                   <button
+                    className="inline-action"
+                    onClick={() => showList(true)}
+                    title="Show the full list of answers"
+                  >
+                    Answers <b>{format(map.answers.length)}</b>
+                    <ChevronDown size={14} />
+                  </button>
+                  <button
                     className="icon"
                     title="Export selection"
-                    onClick={save}
+                    onClick={exportMenu}
                   >
                     <FileJson size={16} />
                   </button>
@@ -1392,7 +1576,10 @@ function App() {
                           : "No witness available"
                       }
                       onClick={() => {
-                        if (s?.best) choose(s.best.q);
+                        if (s?.best) {
+                          choose(s.best.q);
+                          panel(null);
+                        }
                       }}
                     >
                       <span>{kinds[i]}</span>
@@ -1470,34 +1657,105 @@ function App() {
                 </details>
               </div>
               <div className="section list">
+                {listOnly && (
+                  <button
+                    className="inline-action back-inspector"
+                    onClick={() => showList(false)}
+                  >
+                    <ArrowLeft size={14} /> Back to inspector
+                  </button>
+                )}
                 <div className="between">
                   <h2>
-                    All answers <strong>{map.answers.length}</strong>
+                    Answers{" "}
+                    <strong>
+                      {visible.length === map.answers.length
+                        ? format(map.answers.length)
+                        : format(visible.length) +
+                          " / " +
+                          format(map.answers.length)}
+                    </strong>
                   </h2>
-                  <TableProperties size={15} />
+                  <label className="answer-sort">
+                    <ArrowUpDown size={13} />
+                    <select
+                      aria-label="Sort answers"
+                      value={sort}
+                      onChange={(e) => sortAnswers(e.target.value)}
+                    >
+                      <option>Share</option>
+                      <option>Longest</option>
+                      <option>Shortest</option>
+                      <option>ID</option>
+                    </select>
+                  </label>
                 </div>
+                {(graded.Pass + graded.Fail > 0 || grade !== "All") && (
+                  <div
+                    className="grade-filter"
+                    role="group"
+                    aria-label="Filter answers by verdict"
+                  >
+                    {["All", "Pass", "Fail", "Unrated"]
+                      .filter((g) => g === "All" || graded[g] || grade === g)
+                      .map((g) => (
+                        <button
+                          key={g}
+                          aria-pressed={g === grade}
+                          onClick={() => setGrade(g)}
+                        >
+                          {g}
+                          {g !== "All" && <b>{format(graded[g])}</b>}
+                        </button>
+                      ))}
+                  </div>
+                )}
                 <label className="search">
                   <Search size={15} />
                   <input
                     aria-label="Search answers"
-                    placeholder="Search answers"
+                    ref={searchField}
+                    placeholder="Search output or #ID"
                     value={search}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape" && search) {
+                        e.stopPropagation();
+                        filter("");
+                      }
+                      if (
+                        e.key === "Enter" &&
+                        visible.length &&
+                        !e.nativeEvent.isComposing
+                      )
+                        selectAnswer(visible[0]);
+                    }}
                     onChange={(e) => {
                       filter(e.target.value);
                       more(50);
                     }}
                   />
+                  {search ? (
+                    <button
+                      aria-label="Clear answer search"
+                      onClick={() => filter("")}
+                    >
+                      <X size={14} />
+                    </button>
+                  ) : (
+                    <kbd>/</kbd>
+                  )}
                 </label>
                 <div className="between table-header">
                   <span>Output</span>
                   <span title="Numerical volume fraction, uniform weighting for grid axes">
-                    Share
+                    {sort === "Longest" || sort === "Shortest"
+                      ? "Tokens"
+                      : "Share"}
                   </span>
                 </div>
-                <div className="answers">
+                <div className="answers" ref={answerList}>
                   {visible.slice(0, limit).map((i) => {
-                    const a = map.answers[i - 1],
-                      r = weights.centers[i] * 7;
+                    const a = map.answers[i - 1];
                     return (
                       <button
                         key={i}
@@ -1505,31 +1763,25 @@ function App() {
                         title={
                           id(i) + " · " + answerText(a, meta).slice(0, 200)
                         }
-                        onClick={() => {
-                          choose(
-                            dims.map(
-                              (j) =>
-                                map.rows[r + 2 * j] +
-                                Math.floor(
-                                  (map.rows[r + 2 * j + 1] -
-                                    map.rows[r + 2 * j] -
-                                    1) /
-                                    2,
-                                ),
-                            ) as Point,
-                          );
-                          panel(null);
-                        }}
+                        onClick={() => selectAnswer(i)}
                       >
                         <span
                           style={{ background: colors[i] }}
                           className="dot"
                         />
+                        <span className="answer-num">{id(i)}</span>
                         <span className="snippet">
                           {asText(answerText(a, meta))}
                         </span>
                         {a.verdict === "pass" && (
-                          <CheckCircle2 size={13} color={valid} />
+                          <CheckCircle2
+                            aria-label="Pass"
+                            size={14}
+                            color={valid}
+                          />
+                        )}
+                        {a.verdict === "fail" && (
+                          <XCircle aria-label="Fail" size={14} color={bad} />
                         )}
                         <span
                           className="weight"
@@ -1540,9 +1792,12 @@ function App() {
                             " by numeric volume, with uniform grid weights"
                           }
                         >
-                          {weights.shares[i] > 0 && weights.shares[i] < 0.0001
-                            ? (weights.shares[i] * 100).toExponential(1) + "%"
-                            : pct(weights.shares[i])}
+                          {sort === "Longest" || sort === "Shortest"
+                            ? format(a.ids.length) + " t"
+                            : weights.shares[i] > 0 &&
+                                weights.shares[i] < 0.0001
+                              ? (weights.shares[i] * 100).toExponential(1) + "%"
+                              : pct(weights.shares[i])}
                         </span>
                       </button>
                     );
@@ -1556,7 +1811,22 @@ function App() {
                     </button>
                   )}
                   {!visible.length && (
-                    <span className="muted">No matching answers</span>
+                    <div className="muted empty-results">
+                      {map.answers.length
+                        ? "No matching answers"
+                        : "No completed trajectories yet."}
+                      {(grade !== "All" || search) && (
+                        <button
+                          className="text-button"
+                          onClick={() => {
+                            setGrade("All");
+                            filter("");
+                          }}
+                        >
+                          Clear filters
+                        </button>
+                      )}
+                    </div>
                   )}
                 </div>
               </div>
@@ -1579,113 +1849,29 @@ function App() {
             <span className="local">Offline viewer</span>
           </footer>
           {info && (
-            <div
-              className="modal-back"
-              onMouseDown={(e) => {
-                if (e.target === e.currentTarget) showInfo(false);
-              }}
+            <Dialog
+              title="Map metadata"
+              className="profile-modal"
+              closeLabel="Close metadata"
+              close={() => showInfo(false)}
             >
-              <div
-                role="dialog"
-                aria-modal="true"
-                aria-label="Map metadata"
-                className="modal profile-modal"
-              >
-                <div className="between">
-                  <h3>Map metadata</h3>
-                  <button
-                    className="icon"
-                    aria-label="Close metadata"
-                    autoFocus
-                    onClick={() => showInfo(false)}
-                  >
-                    <X />
-                  </button>
-                </div>
-                <Execution meta={meta} partial={map.counts[0] > 0n} answers={map.answers} />
-                <p>
-                  Each region includes both listed end values. The share uses
-                  numerical width for binary32 ranges and equal weights for grid
-                  coordinates.
-                </p>
-                <details open={!meta.stats?.depths}>
-                  <summary>Raw metadata</summary>
-                  <pre>{JSON.stringify(meta, null, 2)}</pre>
-                </details>
-              </div>
-            </div>
+              <Execution
+                meta={meta}
+                partial={map.counts[0] > 0n}
+                answers={map.answers}
+              />
+              <p>
+                Each region includes both listed end values. The share uses
+                numerical width for binary32 ranges and equal weights for grid
+                coordinates.
+              </p>
+              <details open={!meta.stats?.depths}>
+                <summary>Raw metadata</summary>
+                <pre>{JSON.stringify(meta, null, 2)}</pre>
+              </details>
+            </Dialog>
           )}
         </>
-      )}
-    </div>
-  );
-}
-function Legend({ plot, ordered }: { plot: Plot; ordered: number[] }) {
-  const { mode, colors } = plot;
-  const items: Record<string, [string, string][]> = {
-    Correctness: [
-      ["Pass", valid],
-      ["Fail", bad],
-      ["Unrated", grey],
-    ],
-    Termination: [
-      ["EOG", valid],
-      ["Token limit", "#ec993b"],
-    ],
-    Thinking: [
-      ["Active", valid],
-      ["Empty", "#ec993b"],
-      ["Unfinished", bad],
-      ["Absent", grey],
-    ],
-    Coverage: [
-      ["Computed", focus],
-      ["Unknown", grey],
-    ],
-    Stability: [
-      ["Same sequence", focus],
-      ["Different", "#e1e6ee"],
-    ],
-    Comparison: [
-      [
-        plot.comparison === "Token IDs"
-          ? "Same tokens"
-          : plot.comparison === "Verdict"
-            ? "Same verdict"
-            : "Same final text",
-        valid,
-      ],
-      ["Different", bad],
-      ["Unknown", grey],
-    ],
-  };
-  if (mode === "First divergence" || mode === "Length")
-    return (
-      <div className="legend">
-        {" "}
-        {mode === "Length" ? "Short" : "Early"}
-        <div className="gradient" />
-        {mode === "Length" ? "Long" : "Late"}
-        {mode === "First divergence" && (
-          <span>
-            <i className="dot" style={{ background: valid }} />
-            Same
-          </span>
-        )}
-      </div>
-    );
-  const rows =
-    items[mode] || ordered.slice(0, 5).map((i) => [id(i), colors[i]]);
-  return (
-    <div className="legend">
-      {rows.map(([t, c]) => (
-        <span key={t}>
-          <i className="dot" style={{ background: c }} />
-          {t}
-        </span>
-      ))}
-      {mode === "Answers" && ordered.length > 5 && (
-        <span>+{ordered.length - 5} more</span>
       )}
     </div>
   );

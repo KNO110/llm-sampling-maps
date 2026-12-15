@@ -3,23 +3,26 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import json
+import re
 import zipfile
 from pathlib import Path
 
 from sampling_maps import SamplingMap, __version__
-from sampling_maps.cli import html
+from sampling_maps.cli import save_page
+from sampling_maps.storage import check_destination, require
 
 ROOT = Path(__file__).resolve().parents[1]
 GUIDE = """# LLM Sampling Maps
 
-Open index.html in a current desktop browser. Both measured example maps are
+Open index.html in a current desktop browser. All 12 measured maps are
 embedded in this file. You can move the HTML alone to another computer.
 No network connection, model files or server are required.
 
-1. Choose Library to navigate between the two seeds. Select the comparison
-   icon on a second row to overlay results at the same coordinates.
+1. Choose Examples. Start with the two failures missed by the grid.
+   The inspector shows the selected program and the pinned reference.
 2. Select a region or type a parameter value. Arrow keys move one recorded
    value at a time. Use the scan icon next to Verdict to inspect a boundary.
 3. Switch between 3D, 2D and 1D. A browser without WebGL2 can use the slice
@@ -27,9 +30,10 @@ No network connection, model files or server are required.
 4. Choose Open map to inspect your own .lsmap files. Shift-select multiple
    files to open them in the library.
 
-The example uses a fixed prompt and two different seeds. Each map is
-conditional on the recorded model and numerical profile. A stable answer
-can still be wrong. Treat model output as untrusted text.
+Use [ and ] to switch maps, A or V for answers or correctness, and ? for
+the full keyboard guide. Drag the divider to widen the inspector.
+Results are conditional on the recorded model and numerical profile.
+These runs include full model outputs. Treat generated code as untrusted text.
 
 Nikita Kotelevskyi (Kno110)
 """
@@ -38,24 +42,50 @@ Nikita Kotelevskyi (Kno110)
 def build(dest):
     dest.mkdir(parents=True, exist_ok=True)
     target = dest / f"llm-sampling-maps-{__version__}-viewer.zip"
-    pairs = [ROOT / "examples" / f"ratio-{s}.lsmap" for s in (71, 42)]
-    m = [SamplingMap.open(f) for f in pairs]
-    if not all(x.complete and x.metadata["mode"] == "strict" for x in m):
-        raise ValueError("review the example maps")
-    if len({json.dumps(x.domain.spec()) for x in m}) != 1:
-        raise ValueError("example domains differ")
-    page = html(pairs[0], dest / "llm-sampling-maps.html", pairs[1:])
-    payload = page.read_bytes()
-    if any(tag not in payload for tag in (b"embedded-collection", b"third-party-licenses")):
-        raise RuntimeError("standalone page is missing assets")
+    payload = (ROOT / "viewer/dist/index.html").read_bytes()
+    catalog = json.loads((ROOT / "examples/catalog.json").read_bytes())
+    require(len(catalog) == 12, "review the example list")
+    matched = re.findall(
+        rb'<script id="lsm-examples" type="application/json">([^<]+)</script>', payload
+    )
+    require(
+        len(matched) == 1 and b"third-party-licenses" in payload, "rebuild the standalone viewer"
+    )
+    require(
+        b'id="embedded-collection"' not in payload and b'id="embedded-map"' not in payload,
+        "unexpected embedded data",
+    )
+    entries = json.loads(matched[0])
+    require(
+        [name for name, _ in entries] == [key + ".lsmap" for key in catalog],
+        "unexpected embedded map list",
+    )
+    for (name, encoded), record in zip(entries, catalog.values()):
+        require(re.fullmatch(r"[a-z0-9-]+\.lsmap", name), "unexpected example name")
+        path = ROOT / "examples" / name
+        data = path.read_bytes()
+        require(
+            not path.is_symlink()
+            and data == base64.b64decode(encoded, validate=True)
+            and hashlib.sha256(data).hexdigest() == record["sha256"],
+            "wrong map contents",
+        )
+        SamplingMap.open(path)
+    save_page(check_destination(dest / "llm-sampling-maps.html", html=True), payload)
     files = {
         "index.html": payload,
         "README.md": GUIDE.encode(),
         **{
             name: (ROOT / name).read_bytes()
-            for name in ("LICENSE", "CITATION.cff", "THIRD_PARTY.md")
+            for name in (
+                "LICENSE",
+                "CITATION.cff",
+                "THIRD_PARTY.md",
+                "examples/catalog.json",
+                "licenses/human-eval.txt",
+            )
         },
-        **{"examples/" + f.name: f.read_bytes() for f in pairs},
+        **{"examples/" + name: base64.b64decode(data, validate=True) for name, data in entries},
     }
     listing = "".join(
         hashlib.sha256(data).hexdigest() + "  " + name + "\n"

@@ -352,6 +352,7 @@ h2 strong {
 }
 .coordinate label {
   display: flex;
+  min-width:max-content;
   align-items: center;
   gap: 8px;
   font-weight: 700;
@@ -369,19 +370,34 @@ h2 strong {
 .axis-mark.c2 {
   background: #df8930;
 }
+.step-field {
+  min-width: 0;
+  display: flex;
+  background:#f8fafd;
+  border:1px solid #d6dfeb;
+  border-radius:6px;
+  align-items:stretch;
+  width:clamp(100px,52%,140px);
+}
 .coordinate input:not([type]) {
-  width: 40%;
-  text-align: right;
-  background: #f9fbfd;
-  border: 1px solid #d9e1eb;
-  border-radius: 5px;
-  padding: 5px 7px 5px 3px;
+  width: 0;
+  flex: 1;
+  text-align:right;
+  padding: 0 7px 0 2px;
+  background: none;
+  border: none;
+  outline:none;
   font: 500 12px var(--mono);
 }
-.coordinate input[aria-invalid="true"] {
-  border-color: #d4654f;
-}
+.step-field:has(input:focus){box-shadow: 0 0 0 2px #2372e426;border-color: var(--blue);background:white;}
+.step-field:has([aria-invalid="true"]){border-color:#d4654f;}
+.step-pair {display:grid;border-left:1px solid var(--line)}
+.step-pair button{width:23px;height:15px;color:#465c77}
+.step-pair button:hover:not(:disabled){background:#e2edff}
+.step-pair button:disabled{opacity:.28}
+.step-pair button+button{border-top:1px solid var(--line)}
 .problem {
+  display:flex;gap:4px;flex-wrap:wrap;justify-content:space-between;
   color: #ad3525;
   font-size: 11px;
   margin-top: 5px;
@@ -519,6 +535,7 @@ main {
   height: 37px;
   color: #384b65;
 }
+.colorby > span {color:var(--muted);font-size:11.5px;white-space:nowrap;}
 .colorby select {
   border: 0;
   outline-offset: 4px;
@@ -664,7 +681,7 @@ main {
   border-radius: 50%;
 }
 .legend {
-  gap: 17px;
+  gap: 10px;
   justify-content: center;
   flex-wrap: wrap;
   min-height: 45px;
@@ -690,8 +707,9 @@ main {
   flex-shrink: 0;
 }
 .readout {
-  gap: 20px;
-  padding: 13px 20px;
+  position:relative;
+  gap: 18px;
+  padding: 7px 18px;
   border-top: 1px solid var(--line);
   background: #ffffff80;
   color: #60728a;
@@ -832,7 +850,7 @@ main {
   margin-top: 0;
 }
 .list {
-  min-height: 228px;
+  min-height: 285px;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -845,7 +863,7 @@ main {
   border: 1px solid #dde4ee;
   border-radius: 6px;
   padding: 8px 10px;
-  margin: 14px 0;
+  margin: 9px 0;
   color: #7a8aa0;
 }
 .search:focus-within {
@@ -873,8 +891,8 @@ main {
 }
 .answers button {
   width: 100%;
-  padding: 10px 6px;
-  gap: 8px;
+  padding: 9px 6px;
+  gap: 7px;
   font-size: 12px;
   min-height: 36px;
   border-radius: 5px;
@@ -1100,44 +1118,47 @@ footer .incomplete {
   flex: 1;
   min-height: 0;
 }
-.modal-back {
-  position: fixed;
-  inset: 0;
-  background: #11263d48;
-  display: grid;
-  place-items: center;
-  z-index: 10;
-}
-.modal {
-  max-width: min(620px, 95vw);
+.dialog-shell {
+  width: min(810px,94vw);
+  max-width: 96vw;
+  padding: 0;
   background: white;
-  padding: 23px;
-  border-radius: 12px;
-  box-shadow: 0 10px 45px #10263e28;
-}
-.modal p {
-  color: #53677d;
-  margin: 12px 0;
-  font-size: 12px;
-  line-height: 1.6;
-}
-.modal pre {
-  position: relative;
-  max-height: 58vh;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  max-height: 92dvh;
   overflow: auto;
-  background: #f2f5fa;
-  border-radius: 6px;
-  padding: 12px;
-  font: 11px/1.55 var(--mono);
+  box-shadow: 0 16px 65px #12284f29;
+}
+.dialog-shell::backdrop {background:#0b223d67}
+.dialog-shell>section {padding: 0 24px 23px;}
+.dialog-heading {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: white;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+.dialog-heading h3 {font-size: 17px; letter-spacing:-.4px;}
+.dialog-shell p {
+  color: #475b73;
+  margin: 10px 0;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.dialog-shell pre {
+  position: relative;
+  overflow: auto;
+  background: #f5f8fc;
+  border:1px solid var(--line);
+  border-radius: 8px;
+  padding: 14px;
+  font: 12px/1.65 var(--mono);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.modal.profile-modal {
-  width: min(680px,95vw);
-  max-width: 95vw;
-  max-height: 92dvh;
-  overflow: auto;
-}
+.profile-modal {width:min(700px,95vw)}
 .profile-modal summary {
   cursor: pointer;
   font-weight: 720;
@@ -1212,22 +1233,6 @@ footer .incomplete {
 @media(max-width: 450px) {
   .exec-comparison table { font-size: 10px; }
   .exec-comparison th, .exec-comparison td { padding: 5px 3px; }
-}
-.modal.expanded-answer {
-  width: 870px;
-  max-width: 96vw;
-}
-.modal.expanded-answer pre {
-  max-height: 70vh;
-  font-size: 13px;
-  line-height: 1.55;
-}
-.modal.expanded-answer .between {
-  margin-bottom: 10px;
-}
-.modal.expanded-answer button {
-  color: var(--blue);
-  font-weight: 700;
 }
 .jump {
   font-size: 11px;
@@ -1623,7 +1628,7 @@ footer .incomplete {
   .colorby {
     padding: 0;
   }
-  .colorby svg {
+  .colorby svg,.colorby > span {
     display: none;
   }
   .colorby select {
@@ -1637,8 +1642,8 @@ footer .incomplete {
     gap: 10px;
   }
   .readout {
-    gap: 12px;
-    padding: 12px;
+    gap: 10px;
+    padding: 6px 12px;
   }
   .readout .fine {
     display: none;
@@ -1788,7 +1793,7 @@ footer .incomplete {
     gap: 6px;
   }
   .colorby select {
-    width: 109px;
+    width: 113px;
     font-size: 11px;
   }
   .segmented button {
@@ -1877,9 +1882,7 @@ footer .incomplete {
   .error {
     width: 88vw;
   }
-  .modal {
-    padding: 15px;
-  }
+  .dialog-shell>section {padding:0 14px 14px;}
   .intervals p {
     line-height: 1.5;
   }
@@ -1899,9 +1902,6 @@ footer .incomplete {
     padding: 0 9px;
   }
   .mobilebar button:nth-child(2) {
-    display: none;
-  }
-  .righttools button:first-child {
     display: none;
   }
   .help svg,

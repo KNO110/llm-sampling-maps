@@ -10,12 +10,15 @@ const licenseList = [
   "@fontsource/ibm-plex-mono",
   "@fontsource-variable/manrope",
 ];
-const licenses = licenseList
-  .map(
-    (name) =>
-      name + "\n" + readFileSync("node_modules/" + name + "/LICENSE", "utf8"),
-  )
-  .join("\n\n");
+const licenses =
+  licenseList
+    .map(
+      (name) =>
+        name + "\n" + readFileSync("node_modules/" + name + "/LICENSE", "utf8"),
+    )
+    .join("\n\n") +
+  "\n\nHumanEval\n" +
+  readFileSync("../licenses/human-eval.txt", "utf8");
 html = html.replace(
   "</body>",
   '<script type="text/plain" id="third-party-licenses">' +

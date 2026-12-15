@@ -116,7 +116,7 @@ export function number(v: number) {
   return String(v);
 }
 export function seek(a: Axis, x: number, snap = false) {
-  if (!Number.isFinite(x) || x < 0) return -1;
+  if (!Number.isFinite(x) || x < 0 || !Number.isFinite(Math.fround(x))) return -1;
   const b = bits(x);
   if (a.range)
     return snap

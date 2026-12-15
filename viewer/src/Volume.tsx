@@ -1,17 +1,8 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import {
-  type Point,
-  at,
-  dims,
-  indexAt,
-  names,
-  number,
-  ratio,
-  tick,
-} from "./data";
-import { type Plot, type Piece, id, locate } from "./plot";
+import { type Point, dims, indexAt, names, ratio, tick } from "./data";
+import { type Plot, type Piece, locate, pointTip } from "./plot";
 
 type Props = {
   plot: Plot;
@@ -331,11 +322,12 @@ class Stage {
       this.hide();
       return;
     }
+    this.tip.textContent = pointTip(p, q);
     this.tip.hidden = false;
     this.tip.style.left =
-      Math.max(8, Math.min(x + 14, this.width - 195)) + "px";
-    this.tip.style.top = Math.max(8, y - 62) + "px";
-    this.tip.textContent = `${id(box.label)}   ${q.map((j, i) => number(at(p.map.axes[i], j))).join(" · ")}`;
+      Math.max(8, Math.min(x + 14, this.width - this.tip.offsetWidth - 8)) +
+      "px";
+    this.tip.style.top = Math.max(8, y - this.tip.offsetHeight - 8) + "px";
   }
   clear() {
     if (this.surface) {
