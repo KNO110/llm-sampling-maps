@@ -18,6 +18,7 @@ def evidence():
 def test_paired_trial_requires_complete_head_coverage():
     pair = evidence()
     assert compare(pair)["candidate"]["ratio"] == 1
+    assert compare(pair)["candidate"]["reference"] == "control"
     for field in ("trial_only", "reference_only", "different_heads", "different_candidate_lists"):
         data = evidence()
         data["candidate"]["heads"][field] = 1

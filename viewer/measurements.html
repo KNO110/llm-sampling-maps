@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en" data-type="software">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <meta name="description" content="Compare measured times and inspect the matched prefix trees of complete reasoning maps on one RTX 4090.">
+  <meta name="theme-color" content="#f5f8fc">
+  <title>Full map timings · LLM Sampling Maps</title>
+  <style>
+    @font-face{font-family:Manrope;src:url(data:font/woff2;base64,{{MANROPE}});font-weight:200 800;font-display:swap}
+    @font-face{font-family:Plex;src:url(data:font/woff2;base64,{{PLEX}});font-weight:500;font-display:swap}
+    :root{font:550 14px/1.53 Manrope,"Segoe UI",sans-serif;color:#142841;background:#f5f8fc;--muted:#52677f;--line:#dce4ef;--accent:#165ac0;--blue:#2768cd;--teal:#007b72;--mono:Plex,Consolas,monospace;font-variant-numeric:tabular-nums}
+    *{box-sizing:border-box}body,h1,h2,h3,p,dl,dd,figure{margin:0}
+    .wrap{width:min(1360px,93%);margin:auto}
+    a{color:var(--accent);text-decoration:none}a,button,select{transition:background .15s,color .15s,transform .15s,border-color .15s}
+    a:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid #ed9220;outline-offset:3px}
+    a:hover{text-decoration:underline;text-underline-offset:4px}button,select{font:inherit;color:inherit;cursor:pointer;background:white}
+    .skip{position:fixed;left:2%;top:8px;z-index:5;transform:translateY(-150%);padding:10px 20px;background:white}.skip:focus{transform:none}
+    header{border-bottom:1px solid var(--line);background:#fff}
+    .bar,.brand,.controls,.choice,.heading,.between,.actions,nav,footer{display:flex;align-items:center}
+    .between,.bar,.heading,footer{justify-content:space-between}
+    .bar{min-height:70px;gap:12px}.brand{gap:12px;font-weight:800;font-size:17px;letter-spacing:-.04em}.brand svg{width:30px}
+    nav,.actions{gap:16px}nav a,.actions a,footer a{display:inline-flex;align-items:center;min-height:44px;font-weight:700}
+    .primary{padding:0 16px;justify-content:center;gap:14px;background:var(--accent);color:white;border-radius:6px;min-height:44px}
+    .primary:hover{background:#104795;transform:translateY(-1px);text-decoration:none}button:active,.primary:active{transform:translateY(1px)}
+    main{padding-block:32px 16px}.heading{gap:16px;flex-wrap:wrap;margin-bottom:22px}
+    h1{font-size:clamp(28px,3vw,40px);font-weight:750;line-height:1.13;letter-spacing:-.05em}
+    .heading p{margin-top:8px;color:var(--muted);max-width:670px}
+    .controls{gap:10px;flex-wrap:wrap}.choice,select{border:1px solid #cbd6e5;border-radius:6px;font-size:13px;font-weight:650;min-height:46px}
+    .choice{padding:3px;background:#e8eef6}.choice button{border:0;background:transparent;padding:0 14px;height:38px;border-radius:4px;color:#425b79}
+    .choice button:hover{color:#0d4393}.choice button[aria-pressed=true]{color:#114c9f;background:white;box-shadow:0 1px 3px #162b481c}
+    select{padding:0 12px}.board{display:grid;grid-template-columns:minmax(0,1.52fr) minmax(365px,1fr);border:1px solid var(--line);border-radius:11px;overflow:hidden;background:#fff;box-shadow:0 4px 18px #20436b05}
+    .list{min-width:0}.legend,.trial{display:grid;grid-template-columns: minmax(184px,38%) minmax(0,1fr) 68px;gap:16px;align-items:center;padding:0 22px}
+    .legend{height:56px;background:#fbfcfe;font-weight:700;font-size:12px;color:var(--muted)}
+    .ticks{display:flex;justify-content:space-between;font:500 11px var(--mono)}.ratio{text-align:right}
+    .trial{min-height:59px;text-align:left;width:100%;border:0;border-top:1px solid #e8edf4;position:relative}
+    .trial:hover{background:#f4f8fc}.trial[aria-pressed=true]{background:#edf4ff;box-shadow:inset 4px 0 var(--blue)}.trial[aria-pressed=true].q{background:#e8f7f4;box-shadow:inset 4px 0 var(--teal)}
+    .trial:focus-visible{z-index:1;outline-offset:-3px}
+    .who{min-width:0;font-size:14px;font-weight:760;letter-spacing:-.02em}
+    .who span{display:block;font-weight:550;font-size:11.5px;color:var(--muted);letter-spacing:0}
+    .rail{position:relative;height:34px;display:flex;align-items:center;background:repeating-linear-gradient(90deg,#dce5ef 0 1px,transparent 1px 25%);border-right:1px solid #dce5ef}
+    .rail:before{content:"";position:absolute;inset:0 auto 0 var(--unit);border-left:1px dashed #7b8fa8}
+    .rail i{background:var(--blue);height:12px;border-radius:0 3px 3px 0;width:var(--size);transition:width .25s ease;animation:draw .38s ease-out both;transform-origin:left}
+    .q .rail i{background:var(--teal)}.trial b{font:500 17px var(--mono);letter-spacing:-.05em;text-align:right}
+    .detail{padding:24px 27px 22px;border-left:1px solid var(--line);background:linear-gradient(180deg,#f8fbff 0,#fff 37%);min-width:0}
+    .detail h2{font-size:25px;line-height:1.2;font-weight:750;letter-spacing:-.04em;margin-block:6px}
+    #model{color:var(--accent);font-weight:750;font-size:13px}#scope{color:var(--muted);font-size:13px}
+    .metric{margin-block:20px 17px;display:flex;gap:17px;align-items:center}.metric strong{font:500 clamp(31px,3.8vw,50px)/1 var(--mono);letter-spacing:-.075em}
+    .metric b{display:block;font:500 14px var(--mono);letter-spacing:-.04em}.metric span{font-size:12px;color:var(--muted)}
+    .facts{display:grid;grid-template-columns:1fr 1fr;border-block:1px solid var(--line);padding:14px 0;gap:10px 20px}
+    dt,.explain,footer{font-size:12px;color:var(--muted)}dd{font:500 15px var(--mono);margin-top:3px;letter-spacing:-.025em}
+    .facts div:last-child{grid-column:span 2}.facts div:last-child dd{font-size:13px;overflow-wrap:anywhere}
+    #stops{font-size:12px;margin:12px 0 16px;color:#106454}#stops.warning{color:#8e4a0f}
+    h3{font-size:13px;letter-spacing:-.01em}output{font:500 11px var(--mono);color:#245e9f}
+    #chart{position:relative;height:100px;border-bottom:1px solid #b1c2d7;background:repeating-linear-gradient(0deg,#e1e9f2 0 1px,transparent 1px 25%);margin-top:8px}
+    #chart svg{height:100%;width:100%;display:block}
+    #chart input{appearance:none;position:absolute;inset:0;width:100%;height:100%;background:transparent;cursor:crosshair;margin:0}
+    #chart input::-webkit-slider-thumb{appearance:none;background:#142841;width:2px;height:98px}
+    #chart input::-moz-range-thumb{background:#142841;width:2px;height:98px;border:0;border-radius:0}
+    .baseline{font:500 11px var(--mono);color:var(--muted);margin:6px 0 18px}.actions{font-size:13px;flex-wrap:wrap}
+    .explain{margin:17px 0 6px;line-height:1.6;max-width:960px}.explain strong{color:#293f59}
+    footer{border-top:1px solid var(--line);padding-block:10px 22px;gap:12px;flex-wrap:wrap}
+    @keyframes draw{from{transform:scaleX(0)}to{transform:scaleX(1)}}@keyframes enter{from{transform:translateY(5px);opacity:0}to{transform:none;opacity:1}}
+    [data-enter]{animation:enter .3s ease-out both}
+    @media(max-width:1050px){.legend,.trial{padding-inline:15px;gap:10px;grid-template-columns:minmax(154px,40%) minmax(0,1fr) 59px}.trial b{font-size:15px}.detail{padding-inline:20px}.who{font-size:13px}.who span{font-size:11px}}
+    @media(max-width:870px){.board{grid-template-columns:1fr}.detail{border-left:0;border-top:1px solid var(--line)}.legend,.trial{grid-template-columns:minmax(176px,35%) minmax(0,1fr) 66px}.detail{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}.detail .facts{grid-column:2;grid-row:1/4}.detail #stops,.detail figure,.detail .actions{grid-column:1/-1}.detail .metric{grid-column:1/3}}
+    @media(max-width:610px){.bar{min-height:62px}.brand{font-size:14px;gap:7px}.brand svg{width:23px}nav{gap:8px;font-size:12px}nav a:first-child{display:none}.primary{padding:0 11px;gap:6px}.wrap{width:94%}main{padding-top:22px}.controls,.choice{width:100%}.choice button{flex:1;padding:0 5px;height:44px}select{width:100%}.heading p{font-size:13px}.legend,.trial{grid-template-columns:minmax(133px,46%) minmax(0,1fr) 47px;padding-inline:10px;gap:8px}.who{font-size:12px}.who span{font-size:10px}.ticks{font-size:10px}.trial b{font-size:13px}.detail{display:block;padding:18px 15px}.legend{height:42px;font-size:11px}.trial{min-height:54px}.rail i{height:10px}.actions a.primary{flex:1}.facts{gap:11px}.facts dd{font-size:14px}.detail h2{font-size:22px}#cursor{font-size:10px}.metric b{font-size:13px}footer{gap:0}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+  </style>
+</head>
+<body>
+<a href="#report" class="skip">Skip to results</a>
+<header>
+  <div class="wrap bar">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#205fc3" d="M1 8 15 1l14 7-14 7z"/><path fill="#007b72" d="M1 11l13 6v14L1 24z"/><path fill="#12396f" d="M17 17l13-6v13l-13 7z"/></svg>LLM Sampling Maps
+    </div>
+    <nav><a href="16-throughput.html">Trial library</a><a href="00-research.html" class="primary">Open all maps <span aria-hidden="true">↗</span></a></nav>
+  </div>
+</header>
+<main class="wrap" id="report">
+  <div class="heading" data-enter>
+    <div><h1>Full map timings</h1><p>Matched runs on one RTX 4090. Select a workload to inspect its prefix tree.</p></div>
+    <div class="controls">
+      <div class="choice" role="group" aria-label="Timing scope">
+        <button id="build" aria-pressed="true">Build and save</button>
+        <button id="full" aria-pressed="false">With setup and reload</button>
+      </div>
+      <select id="family" aria-label="Model"><option value="">All models</option><option>Nanbeige4.3-3B</option><option>Qwen4-35B-A3B</option></select>
+    </div>
+  </div>
+  <div class="board">
+    <section class="list" aria-label="Construction speed ratios">
+      <div class="legend"><span>Model and workload</span><div class="ticks" id="ticks"></div><span class="ratio">Ratio</span></div>
+      <div id="rows"></div>
+    </section>
+    <section class="detail" aria-label="Selected run" id="details" tabindex="-1">
+      <div id="model"></div>
+      <h2 id="task"></h2>
+      <div id="scope"></div>
+      <div class="metric" aria-live="polite">
+        <strong id="ratio"></strong><div><b id="times"></b><span>Singleton → CUDA tree</span></div>
+      </div>
+      <dl class="facts">
+        <div><dt>Visited prefixes</dt><dd id="nodes"></dd></div>
+        <div><dt>Peak active histories</dt><dd id="peak"></dd></div>
+        <div><dt>Longest answer</dt><dd id="length"></dd></div>
+        <div><dt>Sampled GPU peak</dt><dd id="memory"></dd></div>
+        <div><dt>Parameter settings</dt><dd id="points"></dd></div>
+      </dl>
+      <p id="stops"></p>
+      <figure>
+        <div class="between"><h3>Prefixes by depth</h3><output id="cursor" for="depth"></output></div>
+        <div id="chart"><svg viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true"><path id="area" fill="#dbe9ff" stroke="#2768cd" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg><input id="depth" type="range" min="0" aria-label="Inspect depth"></div>
+        <div class="baseline between"><span>0</span><span>Generated tokens</span><span id="end"></span></div>
+      </figure>
+      <div class="actions"><a class="primary" id="map">Explore map <span aria-hidden="true">↗</span></a><a id="proof">Verification record</a></div>
+    </section>
+  </div>
+  <p class="explain"><strong>Selected complete runs.</strong> The ratio divides the time for the original single-sequence engine by the time for the experimental run. Each comparison covers the same prompt, draws, domain and token limit. Both trees were checked at every prefix. The dashed rule marks equal time. A complete map can include answers that reached the token limit.</p>
+</main>
+<footer class="wrap">
+  <span>Nikita Kotelevskyi · LLM Sampling Maps</span>
+  <nav aria-label="Evidence"><a href="../../research/throughput-extension.md">Study notes</a><a href="../../research/run-table.md">All trials and failures ↗</a></nav>
+</footer>
+<script type="application/json" id="data"><!--TRIALS--></script>
+<script type="text/plain" id="licenses"><!--LICENSES--></script>
+<script>
+const runs = JSON.parse(document.getElementById("data").textContent);
+const el = id => document.getElementById(id);
+const fmt = v => v.toLocaleString("en-US");
+const set = (id,text) => {el(id).textContent=text};
+let scope=0, selected=runs[0], axis=8;
+const ratio=r=>r.times[scope][0]/r.times[scope][1];
+function inspect(){
+  const d=Number(el("depth").value);
+  set("cursor",fmt(d)+" · "+fmt(selected.history[d])+" active");
+  el("depth").setAttribute("aria-valuetext","Depth "+d+", "+selected.history[d]+" prefixes");
+}
+function details(){
+  const r=selected, h=r.history, peak=h.reduce((a,b)=>Math.max(a,b),0);
+  set("model",r.family);set("task",r.name);set("scope",r.label+" · seed "+r.seed+" · "+fmt(r.cap)+" token cap");
+  set("ratio",ratio(r).toFixed(2)+"×");set("times",r.times[scope].map(t=>t.toFixed(2)+" s").join(" → "));
+  set("nodes",fmt(r.prefixes));set("peak",fmt(peak));set("length",fmt(r.max)+" tokens");
+  set("memory",r.gpu.toFixed(2)+" GiB");set("points",fmt(BigInt(r.points)));
+  set("stops",r.answers+" distinct answers · "+r.ended+" EOG · "+(r.answers-r.ended)+" at token limit");
+  el("stops").classList.toggle("warning",r.ended<r.answers);
+  set("end",fmt(h.length-1));el("depth").max=h.length-1;el("depth").value=h.indexOf(peak);inspect();
+  const bins=Array(Math.min(600,h.length)).fill(0);
+  h.forEach((v,i)=>{const j=Math.floor(i*bins.length/h.length);bins[j]=Math.max(bins[j],v)});
+  el("area").setAttribute("d","M0,100"+bins.map((v,j)=>"V"+(100-99*v/peak).toFixed(3)+"H"+(600*(j+1)/bins.length).toFixed(3)).join("")+"V100");
+  el("area").setAttribute("fill",r.family.startsWith("Qwen")?"#c9efeb":"#dbe9ff");
+  el("area").setAttribute("stroke",r.family.startsWith("Qwen")?"#007b72":"#2768cd");
+  el("map").href=r.map;el("proof").href="../../research/data/compute/verified/"+r.id+".json";
+  document.querySelectorAll(".trial").forEach(b=>b.setAttribute("aria-pressed",b.dataset.id===r.id));
+}
+function render(){
+  const family=el("family").value, view=runs.filter(r=>!family||r.family===family);
+  if(!view.includes(selected))selected=view[0];
+  axis=Math.max(8,4*Math.ceil(Math.max(...runs.map(ratio))/4));
+  el("ticks").replaceChildren(...Array.from({length:5},(_,i)=>{const s=document.createElement("span");s.textContent=axis*i/4+"×";return s}));
+  el("rows").replaceChildren();
+  for(const r of view){
+    const b=document.createElement("button");b.className="trial"+(r.family.startsWith("Qwen")?" q":"");b.dataset.id=r.id;
+    const title=document.createElement("div"),meta=document.createElement("span"),rail=document.createElement("div"),fill=document.createElement("i"),value=document.createElement("b");
+    title.className="who";title.textContent=r.name+(r.name==="Ledger"?" · "+fmt(r.cap):"");
+    meta.textContent=r.family+" · "+r.label; title.append(meta);
+    rail.className="rail";rail.setAttribute("aria-hidden","true");rail.style.setProperty("--unit",100/axis+"%");fill.style.setProperty("--size",100*ratio(r)/axis+"%");rail.append(fill);
+    value.textContent=ratio(r).toFixed(2)+"×";b.append(title,rail,value);
+    b.onclick=()=>{selected=r;details();if(innerWidth<=870)el("details").focus()};
+    el("rows").append(b);
+  }
+  el("build").setAttribute("aria-pressed",scope===0);el("full").setAttribute("aria-pressed",scope===1);
+  details();
+}
+el("build").onclick=()=>{scope=0;render()};el("full").onclick=()=>{scope=1;render()};
+el("family").onchange=render;el("depth").oninput=inspect;render();
+</script>
+</body>
+</html>

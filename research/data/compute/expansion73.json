@@ -1,0 +1,11 @@
+{
+  "source": "be36e39f18793891fe5044cf01aaf8a0fa3342d7e84dd2d2b422d87ef3217e2a",
+  "target": "caacdaa35022f64c4ee0c0403c9ea9da0e1cf57f866840d17eea7f84b6b635b7",
+  "points": "2894960426385766748",
+  "unknown": "1121698056795125990",
+  "known_labels": 71,
+  "unknown_regions": 173,
+  "regions": 633,
+  "cells": 81185,
+  "inference": 0
+}

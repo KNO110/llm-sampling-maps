@@ -364,9 +364,9 @@ def compare(trials):
                     and counters.get("snapshot_peak_bytes", 0) <= r["profile"]["fork_mib"] * 2**20,
                     "incomplete host-state verification or budget violation",
                 )
-            for name in ("deferred", "growth"):
-                budget = r["profile"].get(name + "_mib", 0)
-                peak_key = "growth_host_peak_bytes" if name == "growth" else "deferred_peak_bytes"
+            for policy in ("deferred", "growth"):
+                budget = r["profile"].get(policy + "_mib", 0)
+                peak_key = "growth_host_peak_bytes" if policy == "growth" else "deferred_peak_bytes"
                 check(counters.get(peak_key, 0) <= budget * (1 << 20), "state budget exceeded")
             equal = (
                 r["labels_equal"]
@@ -455,6 +455,15 @@ def intervention_checks():
 
 
 def setup_checks():
+    cli = json.loads((ROOT / "cli-q4.json").read_bytes())
+    independent = json.loads((ROOT / "verified" / "cli61.json").read_bytes())
+    check(
+        cli == independent
+        and cli["prefixes"] == 514
+        and cli["leaves"] == 1
+        and cli["points"] == "28659590127469298",
+        "Qwen4 CLI verification changed",
+    )
     platforms = json.loads((ROOT / "api.json").read_bytes())
     for os_name, key in [("linux", "api28b"), ("windows", "win-cli")]:
         r = platforms[os_name]
@@ -511,6 +520,7 @@ def report():
         check(
             certificate["trial"] == trial["digest"]
             and certificate["reference"] == trial["reference"]
+            and trials[item["reference"]]["digest"] == certificate["reference"]
             and certificate["points"] == trial["points"]
             and certificate["prefixes"] == trial["nodes"]
             and certificate["leaves"] == trial["answers"],

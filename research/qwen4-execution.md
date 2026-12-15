@@ -92,4 +92,6 @@ The observed crossover does not guarantee that the selected pool sets will agree
 
 ## Setup cost
 
+For an independent CLI check we used the two [singleton](../examples/qwen4.toml) and [CUDA tree](../examples/qwen4-tree.toml) configurations on the same arithmetic prompt. The earlier adapter staging directory was missing a Python dependency during the first CLI import. The control was rerun with the missing modules present. The [server receipt](data/compute/cli-q4.json) and [offline traversal](data/compute/verified/cli61.json) agree on 514 prefixes and one answer. A single terminal history provides a compatibility check with little useful concurrency.
+
 Each run verifies both parts of the model. The [host hash experiment](data/compute/q4-shards.jsonl) alternated one worker, two workers, two workers and one worker over already staged files. Median SHA-256 time fell from 23.93 to 14.82 s. All part digests matched. The package now hashes separate files concurrently and combines the digests in file order. Rechecking file attributes catches ordinary concurrent modifications. It does not establish immutable storage. Results on a different disk or a cold page cache can differ substantially. No part of this saving is included in the decode speed ratios.

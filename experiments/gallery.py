@@ -158,7 +158,13 @@ def main():
             ["optledger", "fastledger"],
         ),
         ("nan-ledger2048", "ledger2048", "Ledger · 2,048 tokens", "ref2048", ["speed2048"]),
-        ("nan-ledger4096", "ledger4096", "Ledger · 4,096 tokens", "ref4096", ["speed4096"]),
+        (
+            "nan-ledger4096",
+            "ledger4096",
+            "Ledger · 4,096 tokens",
+            "ref4096",
+            ["shared4096", "speed4096"],
+        ),
     ]:
         original = trials / f"{task}-strict-{reference}.lsmap"
         variants = [trials / f"{task}-fast-{key}.lsmap" for key in candidates]

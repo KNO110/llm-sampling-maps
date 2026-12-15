@@ -22,6 +22,7 @@ All rows use active reasoning. The programming studies use a 16,384-token cap ex
 | Nanbeige HumanEval/38, enlarged box, [72 lanes](data/compute/trials/dense72.json) | 81,185 | 71 | 579.41 → 89.64 | 6.46× | 589.84 → 100.48 | 5.87× |
 | Nanbeige Ledger, grid, [2,048 tokens](data/compute/trials/speed2048.json) | 34,543 | 20 | 237.56 → 40.16 | 5.92× | 248.69 → 50.43 | 4.93× |
 | Nanbeige Ledger, grid, [4,096 tokens](data/compute/trials/speed4096.json) | 76,793 | 21 | 545.04 → 95.66 | 5.70× | 555.22 → 106.31 | 5.22× |
+| Nanbeige Ledger, grid, [4,096 tokens with shared attention](data/compute/trials/shared4096.json) | 76,793 | 21 | 545.04 → 89.66 | 6.08× | 555.22 → 100.63 | 5.52× |
 | Nanbeige Ledger, grid, [16,384 tokens](data/compute/trials/fastledger.json) | 334,767 | 21 | 2,801.77 → 631.76 | 4.43× | 2,812.97 → 643.03 | 4.37× |
 | Nanbeige Ledger, grid, [16,384 tokens with shared attention](data/compute/trials/optledger.json) | 334,767 | 21 | 2,801.77 → 525.33 | 5.33× | 2,812.97 → 535.91 | 5.25× |
 | Qwen4 HumanEval/76, box, [host snapshots](data/compute/trials/hostq76.json) | 4,102 | 3 | 44.38 → 26.21 | 1.69× | 81.15 → 54.83 | 1.48× |
@@ -41,7 +42,18 @@ Each Ledger timing is a fresh build of the stated target. The three budgets are 
 
 The extended [Qwen4 grid 129](data/compute/extensions/q4gridref.json) and [grid 76](data/compute/extensions/q4grid76.json) yielded 15 and 12 distinct programs. All passed the corresponding HumanEval checks. These grids provide no evidence for a grade change. The local HumanEval/154 box does exhibit one.
 
-## Enlarging the continuous ranges
+## Reversing the execution order
+
+We repeated two Nanbeige comparisons in the opposite order, using a fresh process for every measurement. Other work occurred between the original and the repeat. In the trial register each accelerated row retains the reference originally used to verify it. Here the reverse pair uses the second timed singleton. The independent traversal digests agree across all four runs in each workload.
+
+| Workload and implementation | First pair | Reverse pair | Ratio of summed construction times | Ratio of summed times with setup |
+|---|---:|---:|---:|---:|
+| HumanEval/38, 72 lanes | 6.46× | 6.25× | 6.36× | 5.78× |
+| Ledger, 4,096 tokens, adaptive | 5.70× | 5.72× | 5.71× | 5.23× |
+
+These are repeated observations on two selected tasks. They do not establish population-level speedups. [Raw order and times](data/compute/repeats.json) · [Verification](../benchmarks/repeats.py)
+
+## Enlarging the binary32 ranges
 
 The [next pair of boxes](data/compute/larger.json) covers all 462,045,257,865,129,840 binary32 settings in [0.598, 0.602] × [0.9498, 0.9502] × [0, 0.04]. The pilots supplied the prompt, generation settings and an independent projection for checking previously resolved cells. All timed constructions started from the prompt.
 
@@ -87,6 +99,7 @@ The server compared full checkpoint trees through their indexed parent edges. Th
 ~~~sh
 python benchmarks/throughput.py --check
 python benchmarks/run_table.py --check
+python benchmarks/repeats.py --check
 python benchmarks/program_followup.py
 ~~~
 

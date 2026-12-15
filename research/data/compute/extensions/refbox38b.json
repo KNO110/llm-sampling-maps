@@ -1,0 +1,719 @@
+{
+  "anchor": "pass",
+  "details": [
+    {
+      "tokens": 2572,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "82641048550168528",
+      "final_sha": "2163cef26747de97bd982a54adc6f43f91a3b388ee991500af681d0d377b064c",
+      "program_sha": "cf0752f1c207731f506ebc3bcd282253530372a9a9edda7afae466a0d7f31a2d"
+    },
+    {
+      "tokens": 2502,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "18973555116898448",
+      "final_sha": "1fd38c56415800b7cc59214e80987f55c20cdd9cae431b3faaa839b789104dc5",
+      "program_sha": "d5b800dfcf38fe7e4f3490499c501de6ed0eca69726a6800a08fa4e6d6cd87bf"
+    },
+    {
+      "tokens": 2490,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "114454722872386944",
+      "final_sha": "3feebc3457f37bf506ccf41cbfa9cf0405a8f3d2a755eac6e6066b537fbde779",
+      "program_sha": "2691419bd8de63b41dcc1f752ffc03cd0e7234b1bab6396ecf9e15403e83dce1"
+    },
+    {
+      "tokens": 2390,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "15310447479247320",
+      "final_sha": "a03e327714951a395a7c4071b70c3f9f610091e4cd2cbef69ab324959808a891",
+      "program_sha": "d8cc24f99e0d74ccc8eebee94e90804765f36bb2f9f0a659626b550ba6c54216"
+    },
+    {
+      "tokens": 2365,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "7699552429429944",
+      "final_sha": "30e4b139ed1d1015ee394c254deb4f23436d5ae39f4d990b83f1e9e5d6d48ef3",
+      "program_sha": "a9a178eea7929e923d55e8669ece273cfd4b94703a2603b010b86ec83710f221"
+    },
+    {
+      "tokens": 2279,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "79145628632",
+      "final_sha": "2478027aafdb389d9467218c26cb7d6b91d4c07fc35f4bcc7e7a62c1104b6749",
+      "program_sha": "4e968c516486f1cd59ec45e05b13b83e68c30df16c067f99d20192cf42f1c376"
+    },
+    {
+      "tokens": 2143,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "9129038888760",
+      "final_sha": "5a8ab7e90d4e7da5ce734f4f1c6dfa0f7ab3f8fa5957e00f67c2f41134b23c22",
+      "program_sha": "a413fc29de5035646d2042a182b6259b55b7268b609d362d45eba553f9552ed0"
+    },
+    {
+      "tokens": 2272,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "5856878346520",
+      "final_sha": "531271e1cdf4659d5cc8e11454530cd695591c83100b359a755affea65a4a77d",
+      "program_sha": "21fac8625960e66f6346b7dc3cf02a6fa1f6f0dc0cdc7be3099b30cac56af33f"
+    },
+    {
+      "tokens": 2483,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "111734517248832",
+      "final_sha": "f9c11bd6688231e353a1de00f898b914f01631dbd348b3251aaeac5606fb19d4",
+      "program_sha": "dc9c130649b00e8801f7e1069ad52dc5321ca70c7eba6d7bddf2759f46a5caed"
+    },
+    {
+      "tokens": 2282,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "58530668151616",
+      "final_sha": "74d5c7740d49842fb9733aa364a00c355b4bde2a685f5cc27f998ab5e53340ae",
+      "program_sha": "ae27b76946920bf007449eaa451c230603b27f82c2422404a81505be44e47557"
+    },
+    {
+      "tokens": 2154,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "283959577056072",
+      "final_sha": "07da4451bd809ac442a5cb7b823d1aba871695b96261914d6e31bcd8febc620e",
+      "program_sha": "013f37c348eb4e0df3039800336b79235bb48716ead55db6d6e77e3008eaa123"
+    },
+    {
+      "tokens": 2033,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "27917981384976",
+      "final_sha": "360838510b9a283e2449335533e785720ac87c1e1d95de14dcb916dc187b6b12",
+      "program_sha": "cadb706fe8560b1b1f9b017ef99a175fc776dccbfb31cad1253f37fa668f545d"
+    },
+    {
+      "tokens": 2055,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "20823770370816",
+      "final_sha": "75fd97e3c4fc9863d35e9f63113b7600bd63b069ef31ae8b69f0c7c8d4899680",
+      "program_sha": "87ae15151d06270b290fccfa732dfb9f1c38cf27d21f195560cdd02affe06fb5"
+    },
+    {
+      "tokens": 1958,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "76640506495952",
+      "final_sha": "411bda93d7405464afceff88030e971a6603dc650a29f804139f7b7157ee25da",
+      "program_sha": "dd1d5b5d8d2419ff60840bd62999f548b86dafb59c0532670847db903728154f"
+    },
+    {
+      "tokens": 1938,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "48209642196016",
+      "final_sha": "f2bb93b75186fa31bc60b51153417e856c603e2eba873fd791a3f23ef9c6680c",
+      "program_sha": "5f9d559190edd6234833e97b0f06098301f4c5950559f576230c13a1d5406024"
+    },
+    {
+      "tokens": 2335,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "193096799023104",
+      "final_sha": "778814fd17704419cbd389dafcf9e4ced76840bd496609a40215d7ba15862679",
+      "program_sha": "ce96709cb71b057c600a49938adfc10432c8957ecf051b345fcf10a64446527c"
+    },
+    {
+      "tokens": 2511,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "10835629424640",
+      "final_sha": "4e7693aeb643aff2fde4eabba34d0b1f784b8795ea009da816935cd9df5902bb",
+      "program_sha": "23c1155d0c705f9edab14b5f255ea391a1357bba14d15b54388372d021eecb8c"
+    },
+    {
+      "tokens": 2469,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "5907056473216",
+      "final_sha": "26487888a8acbcf4dbfac683a10dfae59a076a26989dc0ea63f0ecb481595a86",
+      "program_sha": "7ba32b553bbc16e04b6d3e266e9cf6d5fbb3b90a63f17f2280c054393ee34d18"
+    },
+    {
+      "tokens": 2311,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "3279743222880",
+      "final_sha": "c28c3e77b24f3731667d7255038a6b1c27dd8e70bcf108f91f8756a9a544b24b",
+      "program_sha": "3cfbf6ba3843e1690910074497f0bdbac219a39ddf00a69ab907effedacc3ee2"
+    },
+    {
+      "tokens": 2384,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "588962777184",
+      "final_sha": "8a0a34dc6ac3a90b0351ff13f16d2efde852afb5cd07ab128f051300500b4f03",
+      "program_sha": "7ffa05073d0363fa393c0de4ea5a9369fceb75002419a06badb4c9f26bdfa739"
+    },
+    {
+      "tokens": 2360,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "29920073016624",
+      "final_sha": "59fe2614355440a96a630f9a3e20bd92f225c325e36f745f6ac831eea62586bc",
+      "program_sha": "061f37aacfb92bf43e25f1c63d7ec407762f956e42bc435614765006d3730e6c"
+    },
+    {
+      "tokens": 2119,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "463715165545216",
+      "final_sha": "a6c37ed45df25009e7a113535690decdedf09ad48f387edf327f12d4ab33e723",
+      "program_sha": "795e0b7f28a0ff15d496038a58c0cd45162666f5312cd68bcef947e868148ba5"
+    },
+    {
+      "tokens": 1809,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "13962473253960",
+      "final_sha": "f480c060c88a7f841687201b1da5575de8fbceef3d6cad9d6aa531d0f9af1aea",
+      "program_sha": "00b839cd5dcd3f140ccb2fba0a0cbbf2eeb4466dd67fa135daaedcd186ed00fc"
+    },
+    {
+      "tokens": 2551,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "22957218178240",
+      "final_sha": "d255c61559d72c844e20cd5d9327e7a3855387a1b96189f08ea27822665336d7",
+      "program_sha": "61ad2bdb7bd1e2fbdfe35919bea026fcd3246c561eb3305b1e0323c6e55895d2"
+    },
+    {
+      "tokens": 2562,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "26127162236288",
+      "final_sha": "909058214b2de778c225ae7766aa6ba816e66e103054ee83a92c343b8f168cbb",
+      "program_sha": "095ae17a19c3e5304945176d9407c571622ab7b14d32acf5cb88958765f721ac"
+    },
+    {
+      "tokens": 2137,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "6327449994792",
+      "final_sha": "4bcab7f346f2df783757c28328db729c3bdfcf03d7a5ffd008602926f8114fd1",
+      "program_sha": "843506fa001da6df02a415789ebb55a9de2925cec83d060094bbf5623e0a79bb"
+    },
+    {
+      "tokens": 2329,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "8508995128368",
+      "final_sha": "7249bb11ea57ef374defe2489e63cf45a79ddbe2ca0eb7805706c480a63589bc",
+      "program_sha": "fe61e468db5fff780bb7d39bb858d62cb17e6d19ec8286513889af7eb76ae119"
+    },
+    {
+      "tokens": 2200,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "42120762381472",
+      "final_sha": "0d0dc2e3f961f9a2cc7c9fad5ab21aac30482d41864963dc186b056b0d55335a",
+      "program_sha": "533dbac5c49590fcaab27a71c20f559af94f0c4795aaae9efc46ade13a052482"
+    },
+    {
+      "tokens": 2556,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "8693518385120",
+      "final_sha": "ed75c3c18cecaeca62b46d34c2fa635118493f29505d260e4836e55dc2fcd829",
+      "program_sha": "551b6626131018ace6d44c2a5c2957ce8cfa3addec490f2969287015de72ce9f"
+    },
+    {
+      "tokens": 2319,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "72596602004428",
+      "final_sha": "697b3e29d1497aeb52a4eae21aefd4de8bc346715c040bfdd5b7e56b0ab3356d",
+      "program_sha": "2691419bd8de63b41dcc1f752ffc03cd0e7234b1bab6396ecf9e15403e83dce1"
+    },
+    {
+      "tokens": 2020,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "2124625894952",
+      "final_sha": "76f2546e7d56e4f776ad3b9cdff7121411e2de82d4ed1abeb8f55d1e33c887be",
+      "program_sha": "832245e2e932179a0692a5ca929975cb59210d34f94c6d34fa33189837dc1d75"
+    },
+    {
+      "tokens": 2257,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "139366336731860",
+      "final_sha": "27f8575824dfebbffa2f5a83c866966b4543773d51270a0fb0e96dd589f07e2e",
+      "program_sha": "c201c33726088206a7382984e5261cc19914eae22c04cfcf6c7ad8d81425d4ef"
+    },
+    {
+      "tokens": 2130,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "17731677291160",
+      "final_sha": "e09ecda29f97b8d6ba9bc276d17bc31daa8cbff9ead38a8c654bc0dddecbea96",
+      "program_sha": "3575f94608c0a05cf93f64fe1011dd0f65fc527492eabe82efaaaf673243c87d"
+    },
+    {
+      "tokens": 2320,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "5725332397824",
+      "final_sha": "776e28e44d19609206514fc2add063afc60ea9c2be91751811a2ce4dc82169de",
+      "program_sha": "5e058478eebd5db7c53a3216cc90438c22bd630a17278856da19140f78908af5"
+    },
+    {
+      "tokens": 2629,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "11715935979930",
+      "final_sha": "de041c54bf51ee7ce017529f9e456b16bbb23b601618529dad73f0ebfd35cd20",
+      "program_sha": "f0e384b08f2b2f48a63c8629cfcbd6d58186b064bbb803f4d4ded5f92f551050"
+    },
+    {
+      "tokens": 2657,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "5595316516088",
+      "final_sha": "5219a7ee3ce2d28a1beeee129b2ac4da9825f51d9fb561783892b06796da741c",
+      "program_sha": "b4c446299ba0252f67e9f18ab97f470c8265bcb34c4435fd7ffc833c45302f3a"
+    },
+    {
+      "tokens": 2077,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "1344900306958",
+      "final_sha": "16d21bbee4904774d633c92de74bfbd6c163b50f1bf29bfc161ba6ec25ceaad2",
+      "program_sha": "b525b5456ed9eeb8f9651807ace72e0148399e0068ee830a77261e10a34befd6"
+    },
+    {
+      "tokens": 1962,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "1101001356000",
+      "final_sha": "86a28b4bcc3391b0f7a487960e031dbd36fbda104c8e629df3313771f55136cc",
+      "program_sha": "40687e6f3b8ddfd4b8a6e01ef255a07fe47be6925f04d04ad830d510fb919bdd"
+    },
+    {
+      "tokens": 1827,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "18052428205440",
+      "final_sha": "55a3a1feb86a1e3b8510ad123f0213849af9411d77bd4089b67770ecb812934a",
+      "program_sha": "40442d1ec1a57e6b70007fdb029ac5ce940cbf1437a4d5a09e30626f5fef3f28"
+    },
+    {
+      "tokens": 1822,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "74610334406864000",
+      "final_sha": "7d37f40c19a4ab6bee1df1fc132cb19e591911e42f2803e3431a892460d84b7c",
+      "program_sha": "a161a97fd7a76de34f24c63b2470a68a2eeecffb309ae2b378ccd4e48e217a2d"
+    },
+    {
+      "tokens": 1732,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "348981881394560",
+      "final_sha": "d690576e17e8334b8ef85214e997158b74af4cf8514e9bb2af889e963fac5429",
+      "program_sha": "fdfcfa6fe90e93d3a2e3e6a06116e224ae9aee5ffc22bbb2e67ef3d56713033e"
+    },
+    {
+      "tokens": 1889,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "156878043851760",
+      "final_sha": "6ca878769efdf5429615d6e5111f8a76ff316a850544478300bb6e3b198d9b3f",
+      "program_sha": "56c7386f1f7ebbb91436b2dbe92159a5c7b15c90dbb17ce5db8e31ce740ca701"
+    },
+    {
+      "tokens": 2217,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "114746499689360",
+      "final_sha": "fa8ccbb389472145c37d5f9998964a04c13a4e76d3fa91d1d8121c1842e30109",
+      "program_sha": "b4a4af8c762d677699d103788a96032d944ff7c298c120445ef4fac09435d08f"
+    },
+    {
+      "tokens": 2865,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "53538068955640",
+      "final_sha": "97129bc708798a6957bc89d645ed8253d571e6c4b658bbb679fd15ead56b076b",
+      "program_sha": "2691419bd8de63b41dcc1f752ffc03cd0e7234b1bab6396ecf9e15403e83dce1"
+    },
+    {
+      "tokens": 2251,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "20888882885448",
+      "final_sha": "ae025832ec09db4996c99dcf6d56d883d0a0419d0164a772a9d52b2949530f14",
+      "program_sha": "c1e78e8897023cc9ecf50960537fb0dcaa936342dd9b9a11dec801d97181a2db"
+    },
+    {
+      "tokens": 1961,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "34985174907712",
+      "final_sha": "f298edc68442c65f8a44ff0765d35620610659b801f73d9a9d70f5aace06f737",
+      "program_sha": "4921c1ad6e04ac95c564915bfdfce319ff8c8af11c3c523aea07b1d593e9b72d"
+    },
+    {
+      "tokens": 2019,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "31902434952480",
+      "final_sha": "1c9cceab3ffcf91e49c7c7853866fbb5d0099a6d2a42040f7fbcd0e7de229760",
+      "program_sha": "882185c492090547b3b1fbe64240add0e4922294b7279b1f7925e4175bcb623c"
+    },
+    {
+      "tokens": 2141,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "30151079168880",
+      "final_sha": "66f026e54a10e8c73161fed45450882e2ada157442b4cc8e74d1186b50c813ec",
+      "program_sha": "882185c492090547b3b1fbe64240add0e4922294b7279b1f7925e4175bcb623c"
+    },
+    {
+      "tokens": 2633,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "1643985396240",
+      "final_sha": "97aac685dc85aa44911e19237a69c6ae13ef37fcbe70bf31e6a6222336a9660e",
+      "program_sha": "43720df773d53a19a4e34674e7e672fb384596cfb1d883615c60584d8576a951"
+    },
+    {
+      "tokens": 2297,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "559334988960",
+      "final_sha": "198bd6cb125ccbd4abf66471a130485147eddd4a7e2f7f619b022585011a5481",
+      "program_sha": "bfe351b4f45bc3343d2fb0fb89df1cdf819aea115d558455c02333e9b04182a8"
+    },
+    {
+      "tokens": 1814,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "8920109195840",
+      "final_sha": "7153fde01e32b3bb04114de1debe109525257c8afbc8c82a21883326dfb94241",
+      "program_sha": "c9804bd21ec00ff94b42e9c2e033db61bf4b01bb5beed4d7bf720a3bf4f50ffd"
+    },
+    {
+      "tokens": 2437,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "1276363303376",
+      "final_sha": "ad23b844cb3aa57f7faca12cd927c4c645bb0b64f984fd011b62e0bc5c374436",
+      "program_sha": "6cad3b590a232ba32b47d26d6db69c3f5fe74adab57a70b996f31f9b917dafdd"
+    },
+    {
+      "tokens": 2101,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "5437028617760",
+      "final_sha": "73586037b732e881b20dc2d43be1e84aeaf0a6dbcf256417f843b3b6ec88e6bf",
+      "program_sha": "2691419bd8de63b41dcc1f752ffc03cd0e7234b1bab6396ecf9e15403e83dce1"
+    },
+    {
+      "tokens": 2035,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "1318407351920",
+      "final_sha": "b9e93a6eced6b7bb1a26e20321d5109d36812bbdcbab25b3fc2ddca299041fce",
+      "program_sha": "bcc3bb209aa8c18dc2d954a8aaefe31d8e1cc1f00baf7a2eac1dbb100b871358"
+    },
+    {
+      "tokens": 2071,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "20192093499552",
+      "final_sha": "5fef864ba6ea61e3b594ca7601932467f0fdef3c274ba507d10b4e9c36d06d20",
+      "program_sha": "bcc3bb209aa8c18dc2d954a8aaefe31d8e1cc1f00baf7a2eac1dbb100b871358"
+    },
+    {
+      "tokens": 2360,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "14060933468032",
+      "final_sha": "c34229a7bacd0aad584162cbdef31796c3904fed552d86aa676923ad28b59834",
+      "program_sha": "28d433e9a18e1c8eff040de4be974b307026779292541eace7a8c6ce48bd5927"
+    },
+    {
+      "tokens": 2485,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "67832901656",
+      "final_sha": "bd485b017ba8986dc101cb1d5fa6e0f3883f9aaeb2fd726cd4729d95f2a2fc28",
+      "program_sha": "2602b657550bfd8a9afd505e8261a56ba0bd7cbe340a37083b6519d3a4d493aa"
+    },
+    {
+      "tokens": 2357,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "2559193961064",
+      "final_sha": "4e32d296878c1c2297b8592ce699ee63e951b7a38e979bbb68aec39831a3c3a7",
+      "program_sha": "740769471dbcb62bf1f9b1bd7b05430847c6bf7cea219095fea42e265e6a6a0c"
+    },
+    {
+      "tokens": 2323,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "144795114070454240",
+      "final_sha": "fe933ae96afdca08f2d393c1a4e19c52093ada6313e969e0721b156c40b7b4fe",
+      "program_sha": "aa2f1f2ad89eb1351bcd7fbd8a0bd779fe493da816f2f3bc7ffdd20fb3fd1fa9"
+    },
+    {
+      "tokens": 2357,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "114253356766400",
+      "final_sha": "bea80e66625dd462999085318dd76e32378311e14028460c4a7470693273feee",
+      "program_sha": "70cae17c27d6f69869ad7e2fbcef6a9a221a88613c583efb55124ccb97cd7c54"
+    },
+    {
+      "tokens": 2329,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "359896199622400",
+      "final_sha": "98dba0f8cfa13d6057e45fad8c7039dc6752abef1eb5e535f1bcb622338b57b8",
+      "program_sha": "0205845756a2da234a018116db35cb6b79e0eb1a2d7297f6fbef49cdd1d9f458"
+    },
+    {
+      "tokens": 2181,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "108798525199568",
+      "final_sha": "cc394da3b89bfc2e4f8ac09b7a5c813ff8f2c0f2b47cf3219c5ffc921453a5e5",
+      "program_sha": "5a8b15991517febd94e47e45bd8c9be64567cb8c7b514ac3748e21e119f5f4cb"
+    },
+    {
+      "tokens": 2183,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "62295277985312",
+      "final_sha": "80c8d9118ae6c181c0393f712569c67c636c8b5600d6be56a27a098aa99d76ce",
+      "program_sha": "9d3ffec3b26ebe3c9dc7e7485d4ded0f547fa17d56a7c54615df819abe7f1536"
+    },
+    {
+      "tokens": 1905,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "76281661826440",
+      "final_sha": "23172ccd6a2187e7ca8f2b83ebe7b28fa3ef79853d5d411972269e4b948133d8",
+      "program_sha": "e254834d85a30b88c902356e257cce860f434d0453006d08ecd77aaa93e6da26"
+    },
+    {
+      "tokens": 2231,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "60115017474840",
+      "final_sha": "81b6ab08460bf1c5e980786ce0a829294ccdc11a2ee68304ebaf071478c4e770",
+      "program_sha": "2691419bd8de63b41dcc1f752ffc03cd0e7234b1bab6396ecf9e15403e83dce1"
+    },
+    {
+      "tokens": 1975,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "63379583120600",
+      "final_sha": "f65a61838a63243eee64ccaafbddb2f354945f1a798c870985d5c228fd0fe38e",
+      "program_sha": "2691419bd8de63b41dcc1f752ffc03cd0e7234b1bab6396ecf9e15403e83dce1"
+    },
+    {
+      "tokens": 2192,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "24489413771400",
+      "final_sha": "0ac84173da8d98beefa69c8d9d38f10e471363333cbd622ab32fe2e607d5f6eb",
+      "program_sha": "aefce0823725f206b099763e35651743fed53f8baa7850bb72465715df93ec5c"
+    },
+    {
+      "tokens": 2230,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "8100373005000",
+      "final_sha": "f07f1c7e87308f3e7552d7cc97d9662f373826a3cf71a5adc8c5a9e7432d430b",
+      "program_sha": "1d122808140563226038cebbd3c01d726bfdd6a7d3489949cafa9408e1d0a769"
+    },
+    {
+      "tokens": 2240,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "54301969931400",
+      "final_sha": "5379f844d8d4e171a6e267542785cd40fcbdc677e86f0aeef3de92d0a7125414",
+      "program_sha": "c554835639cca29136a4cbe1305216743c7e53ffc1e1995bd228c8c6f51030b2"
+    },
+    {
+      "tokens": 1933,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "18942203418232",
+      "final_sha": "0dc8113c8c1c4c5e0b5c39a63aca62c930b1dd1876a0f9c35c2479074c015b3c",
+      "program_sha": "992ee49f4862483b573798f9718a7593b7276534226d7f4ca538c1273c85e1d3"
+    },
+    {
+      "tokens": 1960,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "7245117574648",
+      "final_sha": "c5308f9c097f306533285c6ef66f4c6c811eb0bce3f17d9890a77747e753bed7",
+      "program_sha": "bdb8018f268e4e3377c24f11fbae6d6b633791cc15a5c1990460e57915a1109a"
+    }
+  ],
+  "axes": [
+    [
+      [
+        0.6012808084487915,
+        0.9498000144958496,
+        0.0
+      ],
+      [
+        0.6012808680534363,
+        0.9498000144958496,
+        0.0
+      ]
+    ],
+    [
+      [
+        0.6001152396202087,
+        0.9501187205314636,
+        0.03772338107228279
+      ],
+      [
+        0.6001152396202087,
+        0.9501187801361084,
+        0.03772338107228279
+      ]
+    ],
+    [
+      [
+        0.6012808084487915,
+        0.9498000144958496,
+        0.026790620759129524
+      ],
+      [
+        0.6012808084487915,
+        0.9498000144958496,
+        0.026790622621774673
+      ]
+    ]
+  ],
+  "controls": [],
+  "grades": {
+    "pass": 71
+  },
+  "stability": {
+    "token": {
+      "status": "exact",
+      "first_difference": 1469,
+      "lower_exact": "291/67109",
+      "upper_exact": "291/67109",
+      "point": [
+        0.5999826788902283,
+        0.949999988079071,
+        0.0
+      ]
+    },
+    "final_text": {
+      "status": "exact",
+      "first_difference": 1469,
+      "lower_exact": "291/67109",
+      "upper_exact": "291/67109",
+      "point": [
+        0.5999826788902283,
+        0.949999988079071,
+        0.0
+      ]
+    },
+    "verdict": {
+      "status": "unchanged",
+      "first_difference": null,
+      "lower_exact": null,
+      "upper_exact": null,
+      "point": null
+    }
+  },
+  "measured": "30bf193f6bbd256ce1fa59ed1f6438a423668e73c66c1e0d3b3d586189445649",
+  "control": "e38ded3bee602e257e6ea6b8105ef67506f8a5f65d289f749212e606df4d7abe"
+}

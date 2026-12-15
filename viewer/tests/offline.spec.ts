@@ -5,6 +5,37 @@ import { mkdirSync, existsSync } from "node:fs";
 const url = pathToFileURL(resolve("dist/index.html")).href;
 const shots = resolve("../output/playwright");
 mkdirSync(shots, { recursive: true });
+test("the local comparison report opens the verified pair at each timing scope", async ({
+  page,
+}) => {
+  const file = resolve("../out/collections/results.html");
+  test.skip(!existsSync(file), "Optional private comparison report");
+  await page.context().setOffline(true);
+  await page.goto(pathToFileURL(file).href);
+  await expect(page.locator("#points")).toHaveText("462,045,257,865,129,840");
+  await expect(page.locator("#ratio")).toHaveText("6.46×");
+  await page.getByRole("button", { name: "With setup and reload" }).click();
+  await expect(page.locator("#ratio")).toHaveText("5.87×");
+  await page.getByLabel("Model", { exact: true }).selectOption("Qwen4-35B-A3B");
+  await expect(page.locator("#ratio")).toHaveText("3.56×");
+  await page.getByLabel("Inspect depth").press("End");
+  await expect(page.locator("#cursor")).toContainText("3,704");
+  await page.locator("#family").selectOption("");
+  await page.locator('[data-id="optledger"]').click();
+  await expect(page.locator("#stops")).toContainText("20 at token limit");
+  await page.getByRole("button", { name: "Build and save" }).click();
+  await expect(page.locator("#ratio")).toHaveText("5.33×");
+  for (const width of [1440, 1024, 820, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole("link", { name: "Explore map" }).click();
+  await page.getByLabel("Run metadata").click();
+  await expect(page.getByLabel("Recorded comparison")).toContainText("334,767");
+});
 test("offline map collections switch files and compare compatible axes", async ({
   page,
 }) => {
