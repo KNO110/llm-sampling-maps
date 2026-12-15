@@ -28,17 +28,19 @@ The guarantees apply to a fixed model, prompt, draw sequence and [numerical prof
 
 Both studies use thinking mode, top-k 20, an 18,432-token context, a 16,384-token output cap and a Q4_0 KV cache. The reference settings are temperature 0.6, top-p 0.95 and min-p 0.
 
-## The nearest verdict change on a partial map
+## Sampling stability at float32 precision
 
 [Nanbeige4.3-3B](https://huggingface.co/Nanbeige/Nanbeige4.3-3B-GGUF/blob/fe50591c889c2beeb957f0bc39a9bec23783846f/Nanbeige4.3-3B-Q4_K_M.gguf) · Q4_K_M · HumanEval/129 · Seed 42
 
-The generated code passed the tests at all 27 grid points. Starting at **A**, changing either temperature or top-p to its value at **B** preserved the verdict. Changing both reversed it.
+LLM Sampling Maps can resolve individual float32 settings, identify interactions between sampling parameters, and reveal numerical effects that influence the correctness of long generations.
 
 [![Temperature and top-p at A, B and two single-axis controls. A magnified strip shows 53 verdict changes in 256 adjacent temperatures.](docs/interaction.svg)](research/interaction.md)
 
-At B’s fixed top-p and min-p, the verdict switched **53 times across 256 consecutive float32 temperatures**. A search assuming a single threshold would miss that structure.
+In this experiment, we observed **53 changes in test verdict across 256 consecutive temperature values**, forming a periodic transition zone between two stable regions.
 
-The program at A used **4,855 tokens** and the one at B used **5,584**. The map proved the minimum distance to a change in verdict. Every unexplored region lay farther from A than B did. [Inspect the six control runs](research/interaction.md#observation) · [Verify the distance](benchmarks/verify_witness.py)
+The algorithm also established the exact minimum parameter change required to alter the verdict, without constructing the entire map.
+
+[Experiment details](research/interaction.md) · [Mathematical proof](research/proofs.md#certifying-a-verdict-change) · [Independent verification](benchmarks/verify_witness.py)
 
 ## A complete map of long responses
 
