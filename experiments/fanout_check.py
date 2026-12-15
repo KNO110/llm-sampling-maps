@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import time
 from contextlib import nullcontext
 from pathlib import Path
 
 from kv_snapshots import compare_heads
-from sampling_maps import CudaTree, LlamaCpp, MapBuilder, ReusedHeads, SamplingMap, _core
+from sampling_maps import LlamaCpp, MapBuilder, ReusedHeads, SamplingMap, _core
 from sampling_maps.backends import file_hash
 from sampling_maps.checkpoint import CheckpointStore
 from sampling_maps.storage import require
@@ -27,13 +28,27 @@ def build(a):
     )
     require(task["max_tokens"] == 16384 and task["seed"] == 137, "unexpected profile")
     fast = a.method == "tree"
-    a.out.mkdir(exist_ok=False, parents=True)
+    a.out.mkdir(exist_ok=a.resume, parents=True)
     dest = a.out / "run.lsmap"
     work = a.out / "run.lsmwork"
+    previous = None
+    if a.resume:
+        previous = json.loads((a.out / "coverage.json").read_bytes())
+        require(
+            previous["method"] == a.method
+            and not previous["complete"]
+            and previous["digest"] == file_hash(dest),
+            "expected the unmodified partial export",
+        )
+        require(not (a.out / "first.lsmap").exists(), "continuation was already attempted")
+        shutil.copyfile(dest, a.out / "first.lsmap")
+        shutil.copyfile(a.out / "coverage.json", a.out / "first.json")
     start = time.perf_counter()
     _core.calibrate(False)
     _core.calibrate(True)
     if fast:
+        from sampling_maps import CudaTree
+
         model = CudaTree(
             "models/nanbeige.gguf",
             kernel="shared",
@@ -68,6 +83,7 @@ def build(a):
             anchor=task["anchor"],
             record_heads=True,
             max_seconds=limit,
+            resume=a.resume,
         )
         m.save(dest)
         saved = time.perf_counter()
@@ -75,6 +91,9 @@ def build(a):
         end = time.perf_counter()
         hits = 0 if fast else engine.hits
         misses = m.metadata["stats"]["nodes"] if fast else engine.misses
+        if previous and not fast:
+            hits += previous["hits"]
+            misses += previous["misses"]
     require(
         m.domain.spec() == target.domain.spec() and restored.counts == m.counts,
         "different exported domain",
@@ -102,6 +121,12 @@ def build(a):
         "total_s": end - start,
         "backend": stats["last_backend"],
     }
+    if previous:
+        info["first"] = previous["digest"]
+        info["map_s"] += previous["map_s"]
+        info["total_s"] += previous["total_s"]
+        info["restored_prefixes"] = previous["prefixes"]
+        info["first_backend"] = previous["backend"]
     report = a.out / "coverage.json"
     report.write_text(json.dumps(info, indent=2, allow_nan=False) + "\n")
     print(
@@ -121,6 +146,7 @@ if __name__ == "__main__":
     p.add_argument("method", choices=("tree", "extend"))
     p.add_argument("out", type=Path)
     p.add_argument("--other", type=Path)
+    p.add_argument("--resume", action="store_true")
     p.add_argument("--width", type=int, default=112)
     p.add_argument("--rows", type=int, default=2816)
     p.add_argument("--seconds", type=int, required=True)

@@ -1,0 +1,74 @@
+{
+  "mode": "fast",
+  "source": "d33e3957135c978259d0c0b0d77df414f3be26a051233cc9096040dff3d28fbc",
+  "label": 4,
+  "index": [
+    17365,
+    8388,
+    1016819203
+  ],
+  "witness": [
+    0.5960350632667542,
+    0.949999988079071,
+    0.01897335611283779
+  ],
+  "lower": "66521/167772",
+  "upper": "66521/167772",
+  "first_difference": 70,
+  "failing_measure": {
+    "points": "2137286312422038",
+    "coordinate_fraction": "127386238671/172545024817366",
+    "numeric_fraction": "563162806985/18014381598048",
+    "numeric_share": 0.031261845094145396
+  },
+  "directional": [
+    "unchanged",
+    "unchanged",
+    "unchanged",
+    "unchanged",
+    "unchanged",
+    "unchanged"
+  ],
+  "controls": [
+    {
+      "n": 3,
+      "counts": {
+        "pass": 24,
+        "fail": 3
+      },
+      "distance": "1/2"
+    },
+    {
+      "n": 5,
+      "counts": {
+        "pass": 120,
+        "fail": 5
+      },
+      "distance": "1/2"
+    },
+    {
+      "n": 9,
+      "counts": {
+        "pass": 711,
+        "fail": 18
+      },
+      "distance": "1/2"
+    },
+    {
+      "n": 17,
+      "counts": {
+        "pass": 4777,
+        "fail": 136
+      },
+      "distance": "24467/55924"
+    },
+    {
+      "n": 33,
+      "counts": {
+        "pass": 34749,
+        "fail": 1188
+      },
+      "distance": "34079/83886"
+    }
+  ]
+}

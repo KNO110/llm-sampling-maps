@@ -12,6 +12,8 @@ The original unmodified single-sequence engine used depth-first traversal. We co
 
 The [complete trial register](run-table.md) includes all controls, mismatches and secondary comparisons. The following table shows representative stages of the work.
 
+The [larger HumanEval/38 extension](large-extension.md) tests a wider interval and a warm control with recorded heads. Its timing is accounted for separately.
+
 All rows use active reasoning. The programming studies use a 16,384-token cap except for the explicitly shortened Ledger controls. The local binary32 box is the Cartesian product of [0.5995, 0.6005], [0.94995, 0.95005] and [0, 0.02] after endpoint rounding. It contains 28,659,590,127,469,298 points. The separate 27-point grid uses three values per axis. The first six decimal places of a coordinate cannot in general identify its region.
 
 | Model, task, domain and trial | Prefixes | Answers | Construction in seconds | Ratio | With setup and reload | Ratio |

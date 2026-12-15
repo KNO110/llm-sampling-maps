@@ -65,6 +65,7 @@ def summarize(folder):
         if not (path / "coverage.json").is_file():
             continue
         report = json.loads((path / "coverage.json").read_bytes())
+        report["input_sha256"] = report.pop("input")
         file = path / "run.lsmap"
         m = maps[kind] = SamplingMap.open(file)
         require(file_hash(file) == report["digest"] and report["method"] == kind, "input changed")
@@ -100,7 +101,7 @@ def check(results):
     src = json.loads((DATA / "trials/refbox38.json").read_bytes())
     require(results and set(results) <= {"tree", "extend"}, "missing run")
     for kind, r in results.items():
-        require(r["method"] == kind and spec["file"] == r["input"], "wrong input")
+        require(r["method"] == kind and spec["file"] == r["input_sha256"], "wrong input")
         require(
             r["points"] == spec["points"]
             and r["complete"] == (int(r["unknown"]) == 0)

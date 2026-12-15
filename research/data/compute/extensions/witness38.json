@@ -1,0 +1,49 @@
+{
+  "source": "d33e3957135c978259d0c0b0d77df414f3be26a051233cc9096040dff3d28fbc",
+  "controls": [
+    {
+      "name": "witness",
+      "point": [
+        0.5960350632667542,
+        0.949999988079071,
+        0.01897335611283779
+      ],
+      "label": 4,
+      "verdict": "fail",
+      "program_sha": "9e466583da9315f66461267eb9f3e403d59567e699285c983289443b9e0e35ba"
+    },
+    {
+      "name": "temperature_lower",
+      "point": [
+        0.5960350036621094,
+        0.949999988079071,
+        0.01897335611283779
+      ],
+      "label": 45,
+      "verdict": "pass",
+      "program_sha": "82bb33114aa020065ec1fcb653183b109185bae5ffcc796e5708a9e54169b181"
+    },
+    {
+      "name": "temperature_higher",
+      "point": [
+        0.5960351228713989,
+        0.949999988079071,
+        0.01897335611283779
+      ],
+      "label": 45,
+      "verdict": "pass",
+      "program_sha": "82bb33114aa020065ec1fcb653183b109185bae5ffcc796e5708a9e54169b181"
+    },
+    {
+      "name": "minimum_lower",
+      "point": [
+        0.5960350632667542,
+        0.949999988079071,
+        0.018973354250192642
+      ],
+      "label": 11,
+      "verdict": "pass",
+      "program_sha": "f8d2c35bf659350c6cfbb1c5b150b780b088b67fe1c7f51a066dd22837a172e0"
+    }
+  ]
+}
