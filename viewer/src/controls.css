@@ -50,10 +50,6 @@
   font: 600 11px "Manrope Variable", sans-serif;
   color: var(--muted);
 }
-.inspector .inline-action b {
-  min-width: 3ch;
-  text-align: center;
-}
 .details > .between:first-child {
   min-height: 20px;
 }
@@ -132,6 +128,8 @@
 }
 .inline-action b {
   font: 500 11px var(--mono);
+  min-width: 5ch;
+  text-align: center;
 }
 .inline-action:hover {
   background: #e5efff;

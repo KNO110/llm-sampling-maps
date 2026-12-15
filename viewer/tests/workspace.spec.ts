@@ -10,7 +10,7 @@ async function navigationLayout(page: Page) {
   await page.evaluate(() => document.fonts.ready);
   return page
     .locator(
-      ".topbar .brand, .filename svg, .library-trigger, .map-stepper .icon, .map-counter, .actions button, .coordinate .step-field",
+      ".topbar .brand, .filename svg, .library-trigger, .map-stepper .icon, .map-counter, .actions button, .coordinate .step-field, .inspector .inline-action",
     )
     .evaluateAll((elements) =>
       elements.map((el) => {
@@ -619,6 +619,66 @@ test("separate the observed answer length from a token limit and filter outcomes
   await expect(rows.first()).toContainText("ledger");
 });
 
+test("Enter during indexing selects one result and respects cancellation", async ({
+  page,
+}) => {
+  // Hold only catalog requests. Actual file parsing and keyboard behavior run normally.
+  await page.addInitScript(() => {
+    const pending: (() => void)[] = [];
+    Worker.prototype.postMessage = new Proxy(Worker.prototype.postMessage, {
+      apply(send, worker, args) {
+        if (args[0]?.catalog) {
+          pending.push(() => Reflect.apply(send, worker, args));
+          return;
+        }
+        return Reflect.apply(send, worker, args);
+      },
+    });
+    window.addEventListener("resume-catalog", () => {
+      pending.splice(0).forEach((send) => send());
+    });
+  });
+  await page.reload();
+  await expect(page.locator(".position")).toHaveText("1 of 12");
+  await page.keyboard.press("l");
+  const modal = page.getByRole("dialog", { name: "Map library" });
+  const field = modal.getByLabel("Find a map");
+  const status = modal.locator(".results-note");
+  await modal.getByText("Compare two").click();
+  await modal.getByLabel("Choose map A").click();
+  await field.fill("task:he154");
+  await field.press("Enter");
+  await expect(status).toContainText("Waiting for results");
+  await field.press("Escape");
+  await expect(status).toContainText("Reading");
+  await field.press("Enter");
+  await field.fill("task:he129");
+  await expect(status).toContainText("Reading");
+  await page.evaluate(() => window.dispatchEvent(new Event("resume-catalog")));
+  await expect(modal.locator("button.library-grid")).toHaveCount(1);
+  await expect(modal.getByLabel("Choose map A")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(modal.getByLabel("Choose map A")).toContainText("power");
+  await page.reload();
+  await expect(page.locator(".position")).toHaveText("1 of 12");
+  await page.keyboard.press("l");
+  await modal.getByText("Compare two").click();
+  await modal.getByLabel("Choose map A").click();
+  await field.fill("task:he76 strict");
+  await field.press("Enter");
+  await expect(status).toContainText("Waiting for results");
+  await page.evaluate(() => window.dispatchEvent(new Event("resume-catalog")));
+  await expect(modal.getByLabel("Choose map B")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(modal.locator("button.library-grid").first()).toContainText(
+    "power-fast",
+  );
+});
+
 test("matching prompts take priority when choosing a comparison", async ({
   page,
 }) => {
@@ -626,6 +686,7 @@ test("matching prompts take priority when choosing a comparison", async ({
   await page.getByText("Compare two").click();
   await page.getByLabel("Choose map A").click();
   await page.getByLabel("Find a map").fill("task:he76 strict");
+  await expect(page.locator("button.library-grid")).toHaveCount(1);
   await page.getByLabel("Find a map").press("Enter");
   const match = page.locator("button.library-grid").first();
   await expect(match).toContainText("power-fast");

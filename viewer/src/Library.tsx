@@ -91,6 +91,7 @@ export function Library({
   // Keep the 3D scene out of per-keystroke renders while the native dialog is open.
   const [browseFilters, edit] = useState(catalog.filters);
   const [cursor, highlight] = useState(-1);
+  const [pendingPick, queuePick] = useState<number | "first">();
   const [offset, setOffset] = useState(0);
   const [pageSize, setPageSize] = useState(8);
   const [notice, explain] = useState("");
@@ -103,6 +104,7 @@ export function Library({
     options.order === "Longest answer" ||
     /\btokens:/i.test(options.search);
   const { setScan, scan, waiting, unavailable } = catalog;
+  const indexing = !failed && (remaining > 0 || (detailed && waiting > 0));
   useEffect(() => {
     if (detailed && !scan) setScan(true);
   }, [detailed, scan, setScan]);
@@ -148,6 +150,7 @@ export function Library({
     : results.length;
   const current = pair ? (slot === "A" ? first : second) : active;
   function toTop() {
+    queuePick(undefined);
     highlight(-1);
     setOffset(0);
     scroll.current?.scrollTo(0, 0);
@@ -190,7 +193,7 @@ export function Library({
     close();
   }
   function pick(i: number) {
-    if (loading || i < 0 || !items[i]) return;
+    if (loading || i < 0 || !items[i] || (pair && !items[i].summary)) return;
     if (!pair) {
       catalog.setFilters(browseFilters);
       select(i);
@@ -249,9 +252,33 @@ export function Library({
     if (offset > 0 && scroll.current && offset !== scroll.current.scrollTop)
       setOffset(scroll.current.scrollTop);
   }, [results.length, offset]);
+  function confirm(entry?: Row) {
+    if (!entry) return;
+    if (pair && slot === "B" && entry.i === second && valid) apply();
+    else pick(entry.i);
+  }
+  // A metadata search can initially have zero rows. Honor Enter once the list
+  // settles, unless the user has left the field or changed the query.
+  useEffect(() => {
+    if (pendingPick === undefined || indexing) return;
+    queuePick(undefined);
+    if (failed || loading || document.activeElement !== search.current) return;
+    confirm(
+      pendingPick === "first"
+        ? results[0]
+        : results.find((r) => r.i === pendingPick),
+    );
+  }, [pendingPick, indexing, failed, loading, results]);
   function keyboard(e: React.KeyboardEvent<HTMLDialogElement>) {
     if (e.nativeEvent.isComposing || loading) return;
     const input = e.target === search.current;
+    if (pendingPick !== undefined && e.key !== "Enter") {
+      queuePick(undefined);
+      if (e.key === "Escape") {
+        e.preventDefault();
+        return;
+      }
+    }
     if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && pair) {
       e.preventDefault();
       apply();
@@ -267,8 +294,12 @@ export function Library({
       if (!input) return;
       e.preventDefault();
       const entry = results[cursor < 0 ? 0 : cursor];
-      if (pair && slot === "B" && entry && entry.i === second && valid) apply();
-      else if (entry) pick(entry.i);
+      if (indexing && (!entry || (pair && entry.summary === undefined))) {
+        queuePick(cursor >= 0 && entry ? entry.i : "first");
+      } else {
+        queuePick(undefined);
+        confirm(entry);
+      }
       return;
     }
     if (
@@ -482,6 +513,7 @@ export function Library({
                   placeholder="Search task, model, study or seed…"
                   value={options.search}
                   onChange={(e) => change({ search: e.target.value })}
+                  onBlur={() => queuePick(undefined)}
                 />
                 {options.search ? (
                   <button
@@ -582,7 +614,9 @@ export function Library({
                     </em>
                   )}
                 </span>
-                {detailed && waiting > 0 && !failed ? (
+                {pendingPick !== undefined ? (
+                  <span>Waiting for results · Esc to cancel</span>
+                ) : detailed && waiting > 0 && !failed ? (
                   <span>Checking outcomes · {format(waiting)} left</span>
                 ) : detailed && unavailable ? (
                   <span>

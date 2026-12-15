@@ -198,6 +198,9 @@ test("private research library supports study, coverage and length filters offli
   await expect(
     page.getByRole("region", { name: "Boundary inspection" }),
   ).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const answers = page.getByTitle("Show the full list of answers");
+  const anchor = await answers.boundingBox();
   await page.getByLabel("Browse maps").click();
   const modal = page.getByRole("dialog", { name: "Map library" });
   await expect(modal.locator(".results-note")).not.toContainText("Reading", {
@@ -229,6 +232,15 @@ test("private research library supports study, coverage and length filters offli
   await modal.locator("button.library-grid").first().click();
   await expect(modal).toHaveCount(0);
   await expect(page.locator(".filename span")).toContainText("104729");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByLabel("Browse maps").click();
+  await modal
+    .getByRole("button", { name: "Clear filters", exact: true })
+    .click();
+  await modal.getByLabel("Find a map").fill("answers:>=1000");
+  await modal.locator("button.library-grid").first().click();
+  await expect(answers.locator("b")).toHaveText(/\d,\d{3}/);
+  expect(await answers.boundingBox()).toEqual(anchor);
 });
 test("large synthetic partition uses the full index in 3D and slice modes", async ({
   page,

@@ -14,6 +14,8 @@ The model’s code passed the HumanEval/76 tests at all 27 grid settings. LLM Sa
 
 Select **Compare the programs**. Point **A** pins the reference at temperature 0.6, top-p 0.95 and min-p 0. Point **B** is a nearest setting with a different verdict for these ranges and seed 71. The two outputs share their first 1,421 tokens.
 
+![Two recorded programs on either side of the nearest known change on HumanEval 76](power.png)
+
 - Click **T only** and **Min-p only**. Either change alone produces code that passes. Return to **B** to apply both.
 - Use the expand icon beneath the program. Switch between the final text, full model output and token IDs. **Jump to first difference** scrolls both sides.
 - At B, press ↑ in the temperature field once. The program at the next representable temperature passes. Use **Alt+←** to go back.
@@ -32,6 +34,8 @@ The last lookup selects answer 11 with 8,213 sampled IDs. The short decimals in 
 In **Examples → Trace long responses**, the dark part of each bar marks the same 2,248 tokens. The model then took two different paths. Choose **Compare both responses**, expand the inspector and switch to **Token IDs** to jump to the first difference.
 
 The [Ledger study](../research/thinking-results.md#longer-ledger-control) used a narrow range and a 65,536-token generation cap. Both paths reached an end token. The reference used 22,930 tokens and the alternative used 28,162.
+
+![Both generations share 2,248 tokens and continue past the earlier 16,384-token cutoff](ledger.png)
 
 ~~~sh
 lsm growth demo:ledger --limits 16384 28162
@@ -60,6 +64,8 @@ The first command counts the work represented in the saved map at each cutoff. T
 ## Comparing two maps
 
 Press **L**, choose **Compare two**, then select **A** and **B**. The second list only shows maps with matching axes. Use **Compare maps** to apply the pair. The [library guide](quickstart.md#library) covers search operators and filters.
+
+![The library compares two maps in one dialog](library.png)
 
 In **Verdict** mode, blue indicates agreement, green a change from failure to pass, orange a change from pass to failure, and gray an unknown comparison. Swap the maps with the two-arrow button to reverse direction. Percentages refer to the full domain. Large overlays can show only the color key.
 
