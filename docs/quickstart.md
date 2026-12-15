@@ -1,10 +1,64 @@
 # Quickstart
 
+[View a saved map](#open-a-map) · [Run a local GGUF](#build-your-first-gguf-map) · [Install the CLI](#build-and-install) · [Python API](#python-api)
+
 ## Open a map
 
-Download the [viewer ZIP](https://github.com/KNO110/llm-sampling-maps/releases/download/v0.2.0/llm-sampling-maps-0.2.0-viewer.zip), extract it and open **index.html** in a desktop browser. It works offline and contains 12 measured maps. WebAssembly is required. If WebGL2 is unavailable the viewer uses 2D slices. Choose **Examples** for the [guided experiments](examples.md).
+1. Download the [offline viewer ZIP](https://github.com/KNO110/llm-sampling-maps/releases/download/v0.2.0/llm-sampling-maps-0.2.0-viewer.zip), extract it and open **index.html** in a desktop browser. The 12 maps work without Python or a GPU.
+2. On the first map, click a color to read a generated answer. Press **V** to color by test verdict.
+3. Choose **Examples → Beyond a 27-point grid → Compare the programs**. Select **A** and **B**, then **T only** and **Min-p only**. Only the joint change produces code that fails the tests at these settings.
 
-The viewer opens **HumanEval/76** at the reference point. Three labels answer separate questions. **Complete map** means every setting has a recorded output. **EOG** means the model emitted its end token. **Pass** means the generated program passed the task’s tests.
+**Complete map** means every setting has a recorded output. **EOG** means the model emitted its end token. **Pass** means the generated program passed the task’s tests. [More examples](examples.md)
+
+## Build your first GGUF map
+
+Use a checkout of this repository and a local GGUF with a chat template that supports thinking mode. The commands below use Nanbeige4.3-3B. Substitute the path to your own compatible file.
+
+| Platform | Install first |
+|---|---|
+| Windows x64 | Python 3.10–3.14, Git, CMake 3.20+, Node.js 24 with npm, Visual Studio Build Tools with **Desktop development with C++** |
+| Linux x86-64 | Python 3.10–3.14 with `venv` and pip, Git, CMake 3.20+, Node.js 24 with npm, a C++20 compiler and build tools |
+| NVIDIA GPU | Also install a compatible driver and CUDA toolkit. Check that `nvcc --version` works |
+
+Run **one** setup command from the project root. On Windows use Developer PowerShell and substitute `py` for `python` if needed. On Linux the command may be `python3`.
+
+**CPU**
+
+~~~sh
+python scripts/maps.py setup --model "models/nanbeige.gguf"
+~~~
+
+**RTX 4090**
+
+~~~sh
+python scripts/maps.py setup --cuda 89 --model "models/nanbeige.gguf"
+~~~
+
+Setup downloads the pinned llama.cpp revision and build dependencies, builds the viewer, installs the adapter in `build/maps-env` and creates `study.toml` in your current directory. It leaves the model in place. Subsequent commands use the same local environment automatically.
+
+Open `study.toml`. Edit `[chat].user` and the expected answer under `[checker]` together. The starter uses an integer answer, 18 settings, a 16,384-token cap per output and a five-minute construction budget.
+
+~~~sh
+python scripts/maps.py build study.toml --progress
+python scripts/maps.py view out/study.lsmap
+~~~
+
+If the map is partial, the gray regions still need computation. Continue from the checkpoint with `python scripts/maps.py resume out/study.lsmwork --max-seconds 1800`. [Long runs and checkpoints](long-runs.md)
+
+<details>
+<summary>Troubleshooting and changing models</summary>
+
+- **Existing study.toml** — Omit `--model` to install without creating a configuration. Use `python scripts/maps.py init second.toml --model "models/another.gguf"` for a separate experiment. Add `--gpu-layers 99` to that command for GPU offload.
+- **Missing compiler** — Open a shell that can run your C++ compiler. On Windows, check that `cl` is available in Developer PowerShell.
+- **Missing nvcc** — Check your CUDA toolkit path or omit `--cuda` to build for CPU.
+- **Chat template error** — The starter requires a thinking switch. For a model without one, replace the `[chat]` section with a fully formatted `prompt` under `[generation]`. [Prompt formats](long-runs.md)
+- **After moving the checkout** — Use a fresh checkout and run setup there. Virtual environments and native build files can contain absolute paths.
+
+</details>
+
+## Viewer controls
+
+The browser needs WebAssembly. Without WebGL2 the viewer uses 2D slices.
 
 | Action | How |
 |---|---|
@@ -49,9 +103,29 @@ For a pair, choose **Compare two**. **A** starts with the active map. Select A t
 
 ## Build and install
 
-**Release wheels.** In a virtual environment using a matching Python version and platform, install the downloaded wheel with `python -m pip install PATH_TO_WHEEL`. The wheel includes the numerical core, examples and viewer. GGUF inference requires a separate adapter.
+For offline analysis, download the wheel matching your Python version and system from [Releases](https://github.com/KNO110/llm-sampling-maps/releases/tag/v0.2.0). Run the commands in the download folder. These examples use CPython 3.12. To run your own GGUF, use [the setup command](#build-your-first-gguf-map) instead.
 
-**Source checkout.** Use Python 3.10 or later, a C++20 compiler and CMake 3.20 or later. Building the viewer requires Node.js 24 and npm. Run the viewer build **before** installing Python. A checkout installed without the viewer build supports command-line analysis only. If you skipped the build, run all three commands to enable HTML export.
+**Windows x64 · PowerShell**
+
+~~~powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install .\llm_sampling_maps-0.2.0-cp312-cp312-win_amd64.whl
+.\.venv\Scripts\lsm.exe view
+~~~
+
+Windows wheels are available for Python 3.10–3.14. For 3.13, for example, use `py -3.13` and replace both `cp312` tags with `cp313`.
+
+**Linux x86-64 · Bash**
+
+~~~sh
+python3.12 -m venv .venv
+.venv/bin/python -m pip install ./llm_sampling_maps-0.2.0-cp312-cp312-linux_x86_64.whl
+.venv/bin/lsm view
+~~~
+
+The following examples use `lsm` in an activated environment. You can also use its full path as above, or `python scripts/maps.py` after a managed setup.
+
+**Source checkout.** Use Python 3.10 or later, a C++20 compiler and CMake 3.20 or later. Building the viewer requires Node.js 24 and npm. Build it before installing the package. A checkout installed without the viewer build supports command-line analysis only. If you skipped the build, run all three commands to enable HTML export.
 
 ~~~sh
 npm ci --prefix viewer

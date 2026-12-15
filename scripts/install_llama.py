@@ -43,6 +43,9 @@ def install(args):
         if not dry:
             build.mkdir(parents=True, exist_ok=True)
         execute("git", "init", src)
+        if os.name == "nt":
+            # Some pinned upstream UI paths exceed MAX_PATH in a normal checkout.
+            execute("git", "-C", src, "config", "--local", "core.longpaths", "true")
         execute("git", "-C", src, "fetch", "--depth=1", UPSTREAM, REVISION)
         execute("git", "-C", src, "checkout", "--detach", REVISION)
     if src.exists():
@@ -112,6 +115,8 @@ def install(args):
         "-Ccmake.define.LSM_HYBRID_STREAMS=OFF",
         "-Ccmake.define.LSM_HYBRID_WIDE=OFF",
     )
+    if not dry and args.managed:
+        return
     if dry:
         print("\nPlan only. Add --install to build and install.")
     else:
@@ -126,6 +131,7 @@ def install(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("--managed", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument(
         "--install", action="store_true", help="execute the printed plan (default is a dry run)"
     )
