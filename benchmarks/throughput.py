@@ -188,7 +188,16 @@ def compare(trials):
                 r["flags"] == -1
                 and r["profile"]["parallel"] == 1
                 and not r["profile"].get("guarded_top_k")
-                and not r["profile"].get("branch_slots"),
+                and not any(
+                    r["profile"].get(k)
+                    for k in (
+                        "branch_slots",
+                        "pool_rows",
+                        "fork_mib",
+                        "shortlist",
+                        "hybrid_streams",
+                    )
+                ),
                 "experimental control",
             )
             check(r["control_labels"]["different"] == "0", "changed singleton")
@@ -200,9 +209,16 @@ def compare(trials):
                 )
             else:
                 h = r["heads"]
+                if r.get("projected_reference"):
+                    check(
+                        r["projected_heads"] == h["prefixes"]
+                        and r["case"] in {"q4-grid129", "q4-grid76", "nan-box38", "q4-box76"},
+                        "different source projection",
+                    )
                 check(
                     h
-                    and h["different_heads"] == h["reference_only"] == 0
+                    and h["different_heads"] == 0
+                    and h["reference_only"] == r.get("excluded_heads", 0)
                     and h["prefixes"] + h["trial_only"] == r["nodes"],
                     "incompatible extension",
                 )
@@ -213,6 +229,19 @@ def compare(trials):
             name = controls[r["reference"]]
             ref = trials[name]
             check(ref["complete"] and same_task(ref, r), "changed input or model")
+            counters = r["backend"]
+            if r["profile"].get("shortlist"):
+                check(
+                    counters.get("compact_score_rows", 0) + counters.get("raw_score_rows", 0)
+                    == counters["decode_tokens"],
+                    "lost raw or compact score rows",
+                )
+            if r["profile"].get("fork_mib"):
+                check(
+                    counters.get("snapshot_hits", 0) == counters.get("snapshot_checks", 0)
+                    and counters.get("snapshot_peak_bytes", 0) <= r["profile"]["fork_mib"] * 2**20,
+                    "incomplete host-state verification or budget violation",
+                )
             equal = (
                 r["labels_equal"]
                 and r["heads_equal"]
@@ -228,6 +257,75 @@ def compare(trials):
                 )
         status[key] = item
     return status
+
+
+def intervention_checks():
+    score = records(ROOT / "device-shortlist.jsonl")
+    outcomes = Counter(r["result"] for r in score)
+    check(outcomes == {1: 14, -1: 3, -2: 2, -3: 3}, "shortlist control changed")
+    for r in score:
+        expect = {
+            "overflow": -2,
+            "ties-overflow": -2,
+            "guard": -3,
+            "internal": -3,
+            "signed-zero-tie": -3,
+            "negative-infinity": -1,
+            "positive-infinity": -1,
+            "nan": -1,
+        }.get(r["case"], 1)
+        check(r["result"] == expect, "unexpected guarded readback")
+    cpu = records(ROOT / "q4-host-cpu.jsonl")
+    check(
+        [r["depth"] for r in cpu] == [8, 17]
+        and all(r["matched"] and r["control"] == r["candidate"] for r in cpu),
+        "hybrid state changed",
+    )
+    before = records(ROOT / "q4-bf16-track.jsonl")
+    after = records(ROOT / "q4-rope.jsonl")
+    check(len(after) == 6 and len(before) >= 6, "missing lane permutations")
+    for b, a in zip(before[:6], after, strict=True):
+        check(
+            b["order"] == a["order"]
+            and b["duplicate"] == a["duplicate"]
+            and b["flags"] == 983075
+            and a["flags"] == b["flags"] + (1 << 23)
+            and a["steps"] == 96
+            and a["mismatches"] == [[], [], []],
+            "changed reduction diagnostic",
+        )
+        order = b["order"] if not b["duplicate"] else [b["order"][0]] * 3
+        check(b["first"] == [(5, 9, 2)[i] for i in order], "different first divergence")
+    q = records(ROOT / "q4-gather.jsonl")[-1]
+    check(
+        q["level"] == 5
+        and q["control_unchanged"]
+        and not q["label_match"]
+        and q["comparable"] == 50
+        and q["first"][0]["name"] == "query-1"
+        and q["first"][0]["changed"] == 568,
+        "inconsistent sparse attention trace",
+    )
+    paths = records(ROOT / "paths42.jsonl")
+    reference = json.loads((ROOT / "trials/refledger.json").read_bytes())
+    check(
+        [r["chunked"] for r in paths] == [False, True, True, False]
+        and all(
+            r["prefixes"] == reference["nodes"]
+            and r["leaves"] == reference["answers"]
+            and r["source"] == reference["digest"]
+            for r in paths
+        ),
+        "different histories in the path microbenchmark",
+    )
+    return {
+        "guarded_readback": {str(k): v for k, v in outcomes.items()},
+        "hybrid_rows": sum(r["steps"] * len(r["order"]) for r in after),
+        "history_seconds": {
+            name: statistics.median(r["seconds"] for r in paths if r["chunked"] == flag)
+            for name, flag in [("tuple", False), ("chunked", True)]
+        },
+    }
 
 
 def setup_checks():
@@ -295,6 +393,7 @@ def report():
         item["tree"] = certificate["ordered_tree"]
     return {
         "setup": setup_checks(),
+        "interventions": intervention_checks(),
         "routing": routing(),
         "streams": {p.stem: widths(p) for p in sorted(ROOT.glob("width*.jsonl"))},
         "projections": {p.stem: projections(p) for p in sorted(ROOT.glob("proj*.jsonl"))},

@@ -21,6 +21,13 @@ from sampling_maps.storage import require
 from stream_probe import mode_switch
 
 CASES = {
+    "nan-box38": "targets/nan-box38",
+    "q4-box76": "targets/q4-box76",
+    "q4-grid129": "targets/q4-grid129",
+    "q4-grid76": "targets/q4-grid76",
+    "nan-ledger1024": "targets/nan-ledger1024",
+    "nan-ledger2048": "targets/nan-ledger2048",
+    "nan-ledger4096": "targets/nan-ledger4096",
     "nan-wide16": "temperatures/nanbeige-wide",
     "nan-window": "reconstruct/nanbeige-he129",
     "nan-he4": "holdout/he4-71",
@@ -91,8 +98,22 @@ def trial(args):
     source = base.with_name("window") if args.case == "nan-window" else base
     if short:
         source = base.with_name("wide")
+    projected = args.case.startswith("q4-grid") or args.case in ("nan-box38", "q4-box76")
+    snapshot = args.case.startswith("nan-ledger") and args.case != "nan-ledger"
+    if args.case in ("nan-box38", "q4-box76"):
+        from larger_box import CASES as EXTENSIONS
+
+        source = args.runs / EXTENSIONS[args.case]
+    elif projected:
+        source = args.runs / CASES["q4-window" if args.case == "q4-grid129" else "q4-he76"]
+    if snapshot:
+        source = args.runs / "refledger/run"
     tree = source.with_suffix(".lsmwork")
     task = CheckpointStore.read_manifest(tree)["task"]
+    limit = int(args.case.removeprefix("nan-ledger")) if snapshot else 16 if short else 16384
+    if snapshot:
+        require(task["max_tokens"] == 16384 and limit in (1024, 2048, 4096), "wrong long source")
+        task["max_tokens"] = limit
     old = SamplingMap.open(base.with_suffix(".lsmap"))
     require(old.metadata["mode"] == "strict", "expected a strict source")
     if not old.complete:
@@ -102,13 +123,14 @@ def trial(args):
             "first obtain a full singleton run for the partial target",
         )
     require(
-        task["max_tokens"] == old.metadata["max_tokens"] == (16 if short else 16384)
-        and task["top_k"] == 20,
+        task["max_tokens"] == old.metadata["max_tokens"] == limit and task["top_k"] == 20,
         "different target",
     )
     require(task["seed"] == old.metadata["seed"], "different seed")
     require(
-        args.flags < 0 or not q4 or (args.hybrid and 1 <= args.width <= 8),
+        args.flags < 0
+        or not q4
+        or (args.hybrid and 1 <= args.width <= (24 if args.pool_rows else 8)),
         "use an explicit whole-state profile for the hybrid model",
     )
     require(
@@ -129,6 +151,9 @@ def trial(args):
         "branch_slots": args.slots,
     }
     physical_rows = 0
+    if args.pool_rows:
+        require(q4 and args.hybrid and args.width >= 2, "wrong unified KV profile")
+        options["pool_rows"] = args.pool_rows
     if args.compact or args.reclaim:
         require(
             args.flags >= 0 and args.width > 1, "compact allocation requires the stream lab profile"
@@ -148,15 +173,44 @@ def trial(args):
     if short:
         _core.calibrate_tail()
     calibrated = time.perf_counter()
-    engine = (
-        LabModel(model_path, flags=args.flags, physical_rows=physical_rows, **options)
-        if args.flags >= 0
-        else LlamaCpp(model_path, **options)
-    )
+    if args.preset:
+        from sampling_maps import CudaTree
+
+        require(
+            args.width > 1
+            and args.guarded
+            and not args.slots
+            and not args.fork_mib
+            and ((args.preset == "qwen4") == q4),
+            "wrong preset for this trial",
+        )
+        engine = CudaTree(
+            model_path,
+            kernel=args.preset,
+            context=options["context"],
+            kv=options["kv"],
+            parallel=args.width,
+            stream_width=args.microbatch,
+            reuse_prompt_slot=args.reclaim,
+            physical_kv_rows=physical_rows or None,
+            shortlist=args.shortlist,
+            pool_rows=args.pool_rows,
+        )
+        require(engine.id["cuda_lab_flags"] == args.flags, "preset changed")
+    elif args.flags >= 0:
+        engine = LabModel(model_path, flags=args.flags, physical_rows=physical_rows, **options)
+    else:
+        engine = LlamaCpp(model_path, **options)
     loaded = time.perf_counter()
     if args.hybrid:
         engine.id["hybrid_streams"] = True
-    if args.shortlist:
+    if args.fork_mib:
+        require(q4 and args.width == 1 and not args.slots, "unsupported host storage policy")
+        engine.engine.configure_forks(args.fork_mib)
+        engine.retain_branch = engine.engine.retain_branch
+        engine.id["fork_mib"] = args.fork_mib
+        engine.experimental = True
+    if args.shortlist and not args.preset:
         require(
             args.flags >= 0 and args.guarded, "shortlist requires the experimental guarded adapter"
         )
@@ -182,7 +236,7 @@ def trial(args):
         old.domain,
         mode=mode,
         strategy=strategy,
-        thinking=old.metadata.get("thinking"),
+        thinking=True if projected else old.metadata.get("thinking"),
         checker=checker,
     )
     last = 0
@@ -231,7 +285,7 @@ def trial(args):
     prior = None
     heads = None
     if tree:
-        heads = compare_heads(tree, checkpoint)
+        heads = compare_heads(tree, checkpoint, max_depth=limit if snapshot else None)
     target = old
     if args.reference:
         ref = SamplingMap.open(args.reference / "run.lsmap")
@@ -280,6 +334,9 @@ def trial(args):
         "case": args.case,
         "control": file_hash(base.with_suffix(".lsmap")),
         "control_complete": old.complete,
+        "projected_reference": projected,
+        "projected_heads": old.metadata["stats"]["nodes"] if projected else None,
+        "excluded_heads": old.metadata["stats"]["off_domain"] if projected else 0,
         "control_labels": original_labels,
         "reference": prior,
         "profile": engine.id,
@@ -338,7 +395,7 @@ def trial(args):
             require(
                 agrees_with_source
                 and heads
-                and heads["reference_only"] == 0
+                and heads["reference_only"] == row["excluded_heads"]
                 and heads["different_heads"] == 0
                 and heads["prefixes"] == old.metadata["stats"]["nodes"],
                 "strict extension changed the previously resolved part",
@@ -360,7 +417,10 @@ if __name__ == "__main__":
     p.add_argument("--compact", action="store_true")
     p.add_argument("--reclaim", action="store_true")
     p.add_argument("--shortlist", action="store_true")
+    p.add_argument("--preset", choices=("adaptive", "qwen4"))
     p.add_argument("--hybrid", action="store_true")
+    p.add_argument("--fork-mib", type=int, default=0)
+    p.add_argument("--pool-rows", type=int, default=0)
     p.add_argument("--warmup", action="store_true")
     p.add_argument("--slots", type=int, default=0)
     p.add_argument("--seconds", type=int, default=1200)

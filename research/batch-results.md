@@ -1,5 +1,7 @@
 # Numerical controls for batched tree traversal
 
+The [extended trials](throughput-extension.md) cover the longer Ledger map, hybrid attention corrections, host and device state costs, and an independently checked Qwen4 program boundary.
+
 The [protocol](batch-protocol.md) specifies complete-workload comparisons. The [fixed-input diagnostic](../experiments/stream_probe.py) separates logical branch count from physical microbatch width. It gives each tested backend the same input IDs and the same parent permutation. It grows the frontier by one child per step, continues at maximum width and shrinks back to one row. The comparator evaluates the distinct prescribed prefixes one at a time in lexicographic order. Every payload contains the ordered 20 candidate IDs and their binary32 scores.
 
 ## CPU and laptop controls

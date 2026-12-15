@@ -46,6 +46,34 @@ Write r = 64q + s with 0 ≤ s < 64. Then P(Br)/64 = Bq + floor(Bs/64) + 1. The 
 
 For text-only causal decode each row's visible pools form one consecutive range in the concatenation. Reorder selected visible entries before the masked entries, preserving numerical pool order within each set. Under the additional assumption that the selected live set is the same, this restores the singleton list's valid positions before appending the tail. It does not prove that the sets always agree. Score rounding and ties at the selection boundary remain subject to testing. Unequal lengths are outside this lemma. The pairs (65, 61) and (63, 63) have the same total and different per-row padded lengths. [Arithmetic and layout checks](../tests/test_hybrid_layout.py)
 
+## Locating the first score change
+
+The [first layer traces](data/compute/q4-layers.jsonl) implicated the per-layer BF16 projection. Routing each column through the original single-vector kernel corrected the first step. For three prescribed continuations the first later differences occurred at steps 5, 9 and 2. Their positions survived cyclic permutation and using duplicates. Inspecting every operation in the graph changed fusion and even altered the single-sequence reference. The [trajectory controls](data/compute/q4-bf16-track.jsonl) record this failure.
+
+The next experiment inserted [one named boundary at a time](data/compute/q4-cuts.jsonl). To account for physical cache addresses, the [attention probe](../src/backends/layer_probe.hpp) collected the first query, masks, K and V in selected row order, and attention output. Its single-sequence score payload was unchanged at the diagnostic step. The [first different buffer](data/compute/q4-gather.jsonl) was the second sparse attention query, with 568 changed binary32 words of 4,096. Observing only the first head or final block output had missed this earlier effect.
+
+In the pinned [fused RMSNorm and RoPE implementation](https://github.com/ggml-org/llama.cpp/blob/88405c1afe4557e6e90e078650d94d61a3a568aa/ggml/src/ggml-cuda/rope.cu), the tested 256-element head used 256 threads for one token and 64 for multiple tokens. Four products can enter a thread-local accumulation before the first exchange in the latter case. Floating-point addition need not preserve its value under that regrouping. The [geometry patch](../experiments/cuda/rope.py) keeps the singleton block size for every head of the batched decode. In the repeated [96-step probe](data/compute/q4-rope.jsonl), six configurations of three histories produced zero different payloads over 1,728 observations. These observations contain deliberate repeats.
+
+The diagnostic probes can change graph fusion, and the set of checked histories is finite. The full [map pairs](throughput-extension.md) therefore undergo separate verification against the original single-sequence engine.
+
+## Shared cache capacity
+
+For a unified pool of P rows, a prompt of p tokens, a logical context L and the same output depth d for all active histories, require P ≥ 2L + 256. At positive depth use at most
+
+~~~text
+min(configured lanes, floor((P − p − 256) / (p + d)))
+~~~
+
+histories. A copy of the common prompt remains available. Even charging the entire prompt against every active history, the total requested cells plus 256 rows of slack fit P. There is capacity for at least one history up to p + d = L. This conservative bound assumes the engine's unified cache can allocate the requested rows. Recurrent-state storage, scratch space and other device allocations still require memory checks.
+
+Form every needed clone before removing unused slots. Keep the remaining histories in the scheduler. Recover an evicted path by replay from a retained whole prefix or from the prompt. Recovery can be expensive. In the [15-lane comparison](data/compute/trials/pool15q129.json) the working set fit in 65,536 unified KV rows with at most five rows in a physical forward. All 22,544 prefixes were evaluated without replay. The measured device peak was 22,826,909,696 bytes.
+
+The host alternative saves the full sequence state at each eligible fork. Budget checks include the byte-for-byte verification buffer. On the [same 15-answer grid](data/compute/trials/gridhost129.json), 14 restores passed verification and removed 3,070 replay tokens. This serial execution used approximately 1.0 GiB for saved states and verification at its peak.
+
+## Eight simultaneous queries
+
+The [profiled window](data/compute/trace47/source.json) started at depth 896 and covered 48 steps of eight teacher-forced histories from HumanEval/129. It matched 6,526 payloads including the earlier steps. [Recorded activity](data/compute/trace47/detail.json) included 422.1 ms in quantized matrix-vector products and 88.5 ms in floating matrix-vector products. The two main expert kernels accounted for about 31% of all summed kernel duration. Two serial float router shapes together accounted for about 9.1%. This motivates testing broadcast weights along an independent CUDA grid dimension. Trace collection and fixed inputs make those figures inappropriate as end-to-end map timings.
+
 ## Setup cost
 
 Each run verifies both parts of the model. The [host hash experiment](data/compute/q4-shards.jsonl) alternated one worker, two workers, two workers and one worker over already staged files. Median SHA-256 time fell from 23.93 to 14.82 s. All part digests matched. The package now hashes separate files concurrently and combines the digests in file order. Rechecking file attributes catches ordinary concurrent modifications. It does not establish immutable storage. Results on a different disk or a cold page cache can differ substantially. No part of this saving is included in the decode speed ratios.

@@ -1,4 +1,4 @@
-"""Fresh native rollouts at the post-hoc HumanEval 76 grade boundary."""
+"""Fresh native rollouts at the HumanEval 76 and 154 grade boundaries."""
 
 from __future__ import annotations
 
@@ -17,12 +17,35 @@ from sampling_maps.checkpoint import CheckpointStore
 from sampling_maps.storage import canonical, require, sha
 
 
-def targets(m, data):
+def targets(m, data, case="he76"):
     certificate = data["stability"]["verdict"]
     require(certificate["status"] == "exact", "a finite nearest change is required")
     point = certificate["point"]
     center = m.domain.index(*point)
     yield "nearest", point
+    if case == "he154":
+        for i, name in ((0, "temperature_after"), (1, "top_p_after")):
+            p = list(center)
+            p[i] += 1
+            yield name, m.domain.values(p)
+        # Choose the earliest failing interval on the temperature line,
+        # independently of the position of the distance witness.
+        first = min(
+            b[0]
+            for b in m.regions
+            if b[2] <= center[1] < b[3]
+            and b[4] <= center[2] < b[5]
+            and b[6] > 0
+            and data["details"][b[6] - 1]["verdict"] == "fail"
+        )
+        for shift, label in (
+            (-1, "island_before"),
+            (0, "island_start"),
+            (1, "island_last"),
+            (2, "island_after"),
+        ):
+            yield label, m.domain.values((first + shift, center[1], center[2]))
+        return
     for name, i, step in [
         ("temperature_before", 0, -1),
         ("temperature_after", 0, 1),
@@ -67,7 +90,7 @@ def run(args):
     engine = LlamaCpp(args.model, context=m.metadata["profile"]["context"])
     profile = engine.prepare(task["prompt"], 20, task["max_tokens"])
     require(canonical(profile) == canonical(m.metadata["profile"]), "reference profile differs")
-    queries = list(targets(m, data))
+    queries = list(targets(m, data, args.case))
     uri = (record / "tree.sqlite3").resolve().as_uri() + "?mode=ro"
     with closing(sqlite3.connect(uri, uri=True)) as db, args.out.open("x") as sink:
         db.execute("PRAGMA trusted_schema=OFF")
@@ -112,5 +135,6 @@ if __name__ == "__main__":
     p.add_argument("grades", type=Path)
     p.add_argument("out", type=Path)
     p.add_argument("--model", type=Path, default=Path("models/nanbeige.gguf"))
+    p.add_argument("--case", choices=("he76", "he154"), default="he76")
     p.add_argument("--until", type=int, required=True)
     run(p.parse_args())

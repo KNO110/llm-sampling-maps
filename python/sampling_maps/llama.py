@@ -150,6 +150,8 @@ class LlamaCpp(ModelBackend):
         snapshot_verify=True,
         snapshot_min_tokens=32,
         branch_slots=0,
+        fork_mib=0,
+        pool_rows=0,
         stream_kv=False,
         stream_width=None,
         reuse_prompt_slot=False,
@@ -167,12 +169,30 @@ class LlamaCpp(ModelBackend):
             not stream_kv or type(stream_width) is not int or not 1 <= stream_width <= parallel
         ):
             raise ValueError("stream_width must be within the parallel stream capacity")
+        if type(pool_rows) is not int or (
+            pool_rows
+            and (
+                not stream_kv
+                or reuse_prompt_slot
+                or parallel > 24
+                or pool_rows % 256
+                or pool_rows < 2 * context + 256
+                or pool_rows > context * (parallel + 1)
+            )
+        ):
+            raise ValueError("pool_rows needs a compatible whole-state cache")
+        if pool_rows and stream_width is None:
+            stream_width = min(parallel, 8)
         if (guarded_top_k or stream_kv) and device_top_k:
             raise ValueError("the stream and guarded selection profiles require host logits")
         if type(branch_slots) is not int or not 0 <= branch_slots <= 8:
             raise ValueError("branch_slots must be an integer from zero through eight")
         if branch_slots and (parallel != 1 or snapshot_mib or device_top_k):
             raise ValueError("branch slots need one sequence and host sampling without snapshots")
+        if type(fork_mib) is not int or not 0 <= fork_mib <= 32768:
+            raise ValueError("fork_mib must be an integer from 0 to 32768")
+        if fork_mib and (parallel != 1 or snapshot_mib or device_top_k or branch_slots):
+            raise ValueError("host forks need one sequence, no device sampler and no other cache")
         if type(snapshot_mib) is not int or not 0 <= snapshot_mib <= 32768:
             raise ValueError("snapshot_mib must be an integer from 0 to 32768")
         if snapshot_mib and (parallel != 1 or device_top_k):
@@ -197,7 +217,7 @@ class LlamaCpp(ModelBackend):
             raise ValueError(f"Adapter built for {_llama.revision}, incompatible profile {profile}")
         self.model_path = str(path)
         self.experimental = bool(
-            device_top_k or snapshot_mib or branch_slots or stream_kv or guarded_top_k
+            device_top_k or snapshot_mib or fork_mib or branch_slots or stream_kv or guarded_top_k
         )
         self.add_special = add_special
         begin = time.perf_counter()
@@ -228,6 +248,8 @@ class LlamaCpp(ModelBackend):
             extra = (branch_slots, stream_kv, guarded_top_k)
             if reuse_prompt_slot:
                 extra += (True,)
+            elif pool_rows:
+                extra += (False, pool_rows)
         while True:
             try:
                 self.engine = _llama.Model(
@@ -263,12 +285,19 @@ class LlamaCpp(ModelBackend):
             self.id.update(stream_kv=True, stream_width=width)
             if reuse_prompt_slot:
                 self.id.update(reuse_prompt_slot=True)
+            if pool_rows:
+                self.id.update(pool_rows=pool_rows)
+                self.lane_limit = self.engine.lane_limit
             self.advance_rows = self._advance_rows
         if guarded_top_k:
             self.id["guarded_top_k"] = True
         if branch_slots:
             self.retain_branch = self.engine.retain_branch
             self.id["branch_slots"] = branch_slots
+        if fork_mib:
+            self.engine.configure_forks(fork_mib)
+            self.retain_branch = self.engine.retain_branch
+            self.id["fork_mib"] = fork_mib
         if snapshot_mib:
             self.engine.configure_snapshots(snapshot_mib, snapshot_verify, snapshot_min_tokens)
             self.id.update(

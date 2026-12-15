@@ -90,9 +90,23 @@ The dense CLI uses only the main patch and the optional physical reservation. Ad
 
 * For whole-state Qwen4 rows use `hybrid.py` after the main patch, followed optionally by `align_pools.py`. Build the adapter with `-DLSM_HYBRID_STREAMS=ON`. The latter geometry is valid only for equal-depth text branches with the same number of complete pools. It changes how the supported row-list length is calculated. Always use the matching mask kernel for this intervention. [Hypotheses and proof](../../research/qwen4-execution.md)
 * For the Linux CUDA candidate transfer study apply `shortlist.py` last and build the adapter with `-DLSM_CUDA_SHORTLIST=ON`. This requires the directly linked, single-device CUDA backend. The test explicitly requests compact output through the adapter. Normal calls retain their original raw score extraction.
-* Use the same source and build directories when compiling the adapter. Run `test_scores.py` in a fresh process for the CUDA candidate probe. The public Python presets do not request the compact score interface.
+* Use the same source and build directories when compiling the adapter. Run `test_scores.py` in a fresh process for the CUDA candidate probe. In the combined package build, `shortlist=True` enables guarded readback for top-k 20.
 
-Additional flag values are 32768 for shape selection, 65536 for routed projections using independent samples, 131072 for separate floating-point router columns and 262144 for the warp-based sparse-attention ranking. These are engineering ablations. The supported shapes and experiments differ. The reference build uses no flags.
+Additional flag values are 32768 for shape selection, 65536 for routed projections using independent samples, 131072 for separate floating-point router columns, 262144 for warp-based sparse-attention ranking, 524288 for the singleton BF16 path and 8388608 for the fused normalization and rotary geometry. The reference build uses no flags.
+
+### Reproducing the later trials
+
+The [combined installer](tree.py) starts from a clean checkout, applies the dense, reservation, hybrid, aligned-pool, BF16, rotary and compact-output changes and records SHA-256 digests in `.lsm-tree.json`. Build the [experimental adapter](../../docs/cuda-tree.md) against that checkout. The named profiles `adaptive` and `qwen4` select 49203 and 9371683 respectively. `stream_map.py --preset` invokes the Python API. The earlier measurements use a separate lab adapter and record that identity.
+
+Use independent checkouts for each change of arithmetic. The following variants are research probes.
+
+* After the combined installer, `whole_batch.py` extends the sample grid up to 24 and requires `-DLSM_HYBRID_WIDE=ON`. The [first test beyond eight](../../research/data/compute/trials/all15q129.json) failed. A completed output file alone does not establish equality. `route_channels.py` subsequently adds a switch (536870912) for a single MMVF launch across the activation columns.
+* For the dense loop ablations apply `apply.py --gqa`, `reserve.py`, `shortlist.py`, `lean.py` and `striped.py`, in that order. The striped reduction has bit 1048576. `values.py` adds exponent-based and signed-byte unpacking at 2097152 and 4194304. `ordering.py` adds the isolated unroll and FMA variants at bits 24 through 28. Compare with `steady_stream.py` before using any variant on a map.
+* `shapes.py` measures projections with the dimensions seen in the split Qwen4 GGUF. Shapes, repeated launches, single-column comparison and changed output words are present in each JSONL record. A matrix-level speed ratio is unsuitable for a map-level claim.
+
+### Prefix storage
+
+For incremental step APIs, live Python histories use 64-token chunks. Each new token copies at most one tail and may reference immutable preceding chunks. External callbacks, model reloads and final answers receive complete token tuples. An archived node still stores its parent ID, token, length and checksum. The [path extension benchmark](../../research/data/compute/paths42.jsonl) checks every terminal ID sequence. Its timings exclude inference and storage and must remain separate from the construction comparison.
 
 ### Candidate transfer rule
 

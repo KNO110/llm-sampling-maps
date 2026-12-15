@@ -2,7 +2,7 @@
 
 Find the nearest change in a language model's output as you vary **temperature**, **top-p** and **min-p**. Fix the prompt, model, sampler and seed. Explore the resulting parameter regions offline, down to individual binary32 values.
 
-[Quickstart](docs/quickstart.md) · [Algorithm](docs/algorithm.md) · [Proofs](research/proofs.md) · [Measurements](research/results.md) · [Limitations](research/negative-results.md)
+[Quickstart](docs/quickstart.md) · [Algorithm](docs/algorithm.md) · [Proofs](research/proofs.md) · [Measurements](research/results.md) · [Reasoning maps](research/throughput-extension.md) · [Limitations](research/negative-results.md)
 
 ## Try it without a model
 

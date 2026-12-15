@@ -1,0 +1,51 @@
+"""Extend two local reasoning boxes in all three binary32 dimensions."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+from sampling_maps import Domain, SamplingMap, replay
+from sampling_maps.backends import file_hash
+from sampling_maps.storage import require
+
+CASES = {"nan-box38": "holdout/he38-137", "q4-box76": "q4holdout/he76-137"}
+
+
+def prepare(root: Path):
+    domain = Domain((0.598, 0.602), (0.9498, 0.9502), (0.0, 0.04))
+    out = root / "targets"
+    out.mkdir(exist_ok=True)
+    results = {}
+    for label, src in CASES.items():
+        base = root / src
+        old = SamplingMap.open(base.with_suffix(".lsmap"))
+        require(old.complete and old.metadata["seed"] == 137, "unexpected pilot")
+        partial = replay(base.with_suffix(".lsmwork"), domain, anchor=old.metadata["anchor"])
+        require(partial.metadata["stats"]["model_calls"] == 0, "replay performed inference")
+        require(
+            old.lookup(*old.metadata["anchor"])["ids"]
+            == partial.lookup(*old.metadata["anchor"])["ids"],
+            "changed original anchor",
+        )
+        path = out / (label + ".lsmap")
+        require(not path.exists(), "target already prepared")
+        partial.save(path)
+        results[label] = {
+            "file": file_hash(path),
+            "base": file_hash(base.with_suffix(".lsmap")),
+            "domain": domain.spec(),
+            "points": str(domain.count),
+            "unknown": str(partial.counts[0]),
+            "read": partial.metadata["stats"]["recorded_heads"],
+            "source_heads": old.metadata["stats"]["nodes"],
+        }
+        print(label, domain.count, partial.counts[0], len(partial.answers), flush=True)
+    (out / "larger.json").write_text(json.dumps(results, indent=2) + "\n")
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser()
+    p.add_argument("--root", type=Path, default=Path("runs"))
+    prepare(p.parse_args().root)

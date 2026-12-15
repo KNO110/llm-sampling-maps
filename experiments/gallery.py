@@ -96,15 +96,45 @@ def main():
     if flagship.exists():
         export(flagship, args.out / "qwen4-he129.html")
     trials = args.runs / "graded" / "speed"
-    original = trials / "nan-he76-strict-ref76.lsmap"
-    accelerated = trials / "nan-he76-fast-fast76a.lsmap"
-    if original.is_file() and accelerated.is_file():
-        export(
-            accelerated,
-            args.out / "he76-boundary.html",
-            [original],
-            display_names=["HumanEval 76 · CUDA tree", "HumanEval 76 · Singleton"],
-        )
+    for task, file, name, reference, candidates in [
+        ("nan-he76", "he76-boundary", "HumanEval 76", "ref76", ["fast76a"]),
+        (
+            "q4-he154",
+            "qwen4-he154",
+            "Qwen4 · HumanEval 154",
+            "refq154",
+            ["sixq154", "rankq154", "slots6q154"],
+        ),
+        ("q4-he76", "qwen4-he76", "Qwen4 · HumanEval 76", "refq76", ["triq76", "hostq76"]),
+        (
+            "q4-grid129",
+            "qwen4-grid129",
+            "Qwen4 · HumanEval 129",
+            "q4gridref",
+            ["pool15q129", "gridhost129"],
+        ),
+        (
+            "nan-he115",
+            "he115",
+            "Nanbeige · HumanEval 115",
+            "ref115a",
+            ["api115", "fast115d", "fast115c"],
+        ),
+        ("nan-ledger", "ledger", "Ledger · 16,384 tokens", "refledger", ["fastledger"]),
+        ("nan-ledger2048", "ledger2048", "Ledger · 2,048 tokens", "ref2048", ["speed2048"]),
+        ("nan-ledger4096", "ledger4096", "Ledger · 4,096 tokens", "ref4096", ["speed4096"]),
+    ]:
+        original = trials / f"{task}-strict-{reference}.lsmap"
+        variants = [trials / f"{task}-fast-{key}.lsmap" for key in candidates]
+        selected = [f for f in variants if f.is_file()]
+        if original.is_file() and selected:
+            export(
+                selected[0],
+                args.out / (file + ".html"),
+                [original, *selected[1:]],
+                display_names=[f"{name} · {selected[0].stem.split('-')[-1]}", f"{name} · Singleton"]
+                + [f"{name} · {v.stem.split('-')[-1]}" for v in selected[1:]],
+            )
     library(args.out, groups)
     history = [
         p

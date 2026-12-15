@@ -1,0 +1,44 @@
+# Paired target for qwen4.toml. Use a separate CUDA tree build.
+[model]
+backend = "cuda-tree"
+model = "../models/qwen4_35b"
+kernel = "qwen4"
+parallel = 6
+shortlist = true
+gpu_layers = 99
+threads = 4
+context = 18432
+kv = "q4_0"
+
+[chat]
+thinking = true
+reasoning_effort = "high"
+system = "Solve the problem. Finish with a separate final line beginning with #### followed by the integer result."
+user = "A school has 84 students. Each student studies at least one of algebra, geometry, and logic. The three courses have 47, 42, and 39 students. Each pair of courses shares exactly 18 students, including anyone in all three. How many study all three?"
+
+[domain]
+temperature.range = [0.5995, 0.6005]
+top_p.range = [0.94995, 0.95005]
+min_p.range = [0.0, 0.02]
+
+[generation]
+seed = 71
+max_tokens = 16384
+top_k = 20
+mode = "fast"
+strategy = "frontier"
+anchor = [0.6, 0.95, 0.0]
+record_heads = true
+
+[checker]
+kind = "gsm8k"
+expected = 10
+
+[limits]
+max_seconds = 300
+max_ram_gib = 48
+min_disk_mib = 1024
+
+[output]
+map = "../out/qwen4-tree.lsmap"
+checkpoint = "../out/qwen4-tree.lsmwork"

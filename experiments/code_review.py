@@ -125,7 +125,7 @@ def axis_changes(m):
     return out
 
 
-def review(m, r, task, evaluator):
+def review(m, r, task, evaluator, *, grid=None):
     models = json.loads(
         (Path(__file__).resolve().parents[1] / "benchmarks" / "models.json").read_text()
     )
@@ -142,7 +142,7 @@ def review(m, r, task, evaluator):
     if evaluator.execute("pass", test) != "fail":
         raise RuntimeError("empty submission passed")
     require(
-        m.domain.spec() == DOMAIN.spec()
+        m.domain.spec() == (DOMAIN.spec() if grid is None else grid)
         and m.complete == r["complete"]
         and r["unknown"] == str(m.counts[0])
         and r["answers"] == len(m.answers),
@@ -179,11 +179,12 @@ def review(m, r, task, evaluator):
         require(
             trajectory_count(m, range(1, len(m.answers) + 1)) == r["nodes"], "trie size changed"
         )
-        controls = [
-            one_control(m, stable, r["name"], method, w)
-            for w in WIDTHS
-            for method in ("grid", "random", "sobol")
-        ]
+        if grid is None:
+            controls = [
+                one_control(m, stable, r["name"], method, w)
+                for w in WIDTHS
+                for method in ("grid", "random", "sobol")
+            ]
     return {
         "anchor": answer["verdict"],
         "details": details,

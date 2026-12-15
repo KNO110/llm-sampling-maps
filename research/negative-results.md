@@ -1,5 +1,13 @@
 # Negative results, failures and limits
 
+## Longer runs and wider batches
+
+* A [16,384-token Ledger map](data/compute/trials/fastledger.json) reached full coverage on 27 coordinates with 21 terminal histories. Twenty histories exhausted the token cap. A completed map can contain mostly unfinished programs. The [shorter timing experiment](throughput-extension.md) tests generation cost alone.
+* Reserving eight extra Qwen4 device states on the tested 4090 exceeded the 90% memory policy during initialization. The run did not start. Six extra states fit. The shared-pool and host-state experiments use separate memory policies.
+* The first [15-row Qwen4 forward](data/compute/trials/all15q129.json) took 40.55 seconds to build. It produced 14 answers instead of 15, with all 27 point labels different. Among 1,047 common prefixes, 109 had different ordered payloads. The first appeared at depth 145 as the number of active histories rose from eight to ten. No acceleration is credited to this run. The [five-row physical forwards](data/compute/trials/pool15q129.json) at the same live capacity passed every comparison.
+* In the [striped projection sweep](data/compute/proj37.jsonl), the new implementations retained all 394,174,464 tested output words, including repeated measurements. Dividing the final reduction among four warps increased shared-memory traffic and usually took longer. For Q4_K with inner dimension 3,072 at 12 columns, the ratio of the original adaptive kernel time to the striped time was about 0.85.
+* The [shorter value loop](data/compute/width37.jsonl) changed 512 of the 4,585 score payloads checked before the first failed measurement window. The [unmodified loop control](data/compute/width-same.jsonl) had no discrepancy. Restricting only the key loop passed a [23,312-payload sweep](data/compute/width-key45.jsonl) and the [whole 115 map](data/compute/trials/query115.json), but took 67.12 s compared with 66.96 s in the combined baseline. This comparison does not establish a timing benefit. Forcing a single fused multiply-add at each value update did not fix the abbreviated loop. See the [ablation script](../experiments/cuda/ordering.py).
+
 Preserve failed attempts separately from corrected measurements. [Study results](results.md) · [Raw tables](data)
 
 ## Batch invariance did not hold

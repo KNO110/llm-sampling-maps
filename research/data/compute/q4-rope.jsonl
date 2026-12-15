@@ -1,0 +1,6 @@
+{"kind":"trajectory","flags":9371683,"order":[0,1,2],"duplicate":false,"first":[null,null,null],"mismatches":[[],[],[]],"steps":96}
+{"kind":"trajectory","flags":9371683,"order":[0,1,2],"duplicate":true,"first":[null,null,null],"mismatches":[[],[],[]],"steps":96}
+{"kind":"trajectory","flags":9371683,"order":[1,2,0],"duplicate":false,"first":[null,null,null],"mismatches":[[],[],[]],"steps":96}
+{"kind":"trajectory","flags":9371683,"order":[1,2,0],"duplicate":true,"first":[null,null,null],"mismatches":[[],[],[]],"steps":96}
+{"kind":"trajectory","flags":9371683,"order":[2,0,1],"duplicate":false,"first":[null,null,null],"mismatches":[[],[],[]],"steps":96}
+{"kind":"trajectory","flags":9371683,"order":[2,0,1],"duplicate":true,"first":[null,null,null],"mismatches":[[],[],[]],"steps":96}

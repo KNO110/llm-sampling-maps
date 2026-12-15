@@ -13,7 +13,7 @@ import psutil
 from . import _core
 from .analysis import Bounds, divergence
 from .backends import MissingPrefix, file_hash
-from .checkpoint import CheckpointStore, Node
+from .checkpoint import CheckpointStore, Node, TokenPath
 from .domain import Domain, Metric
 from .frontier import encode
 from .map import SamplingMap
@@ -46,7 +46,7 @@ class Scheduler:
         elif self.mode == "frontier":
             priority = -len(node.prefix)
         elif self.mode == "prefix_order":
-            priority = node.prefix
+            priority = tuple(node.prefix)
         else:
             priority = -node.id
         heapq.heappush(self.queue, (priority, node.id))
@@ -373,6 +373,8 @@ class MapBuilder:
         previous_node = None
         advance = getattr(self.model, "advance", None) if self.model.batch_capacity == 1 else None
         advance_rows = getattr(self.model, "advance_rows", None) if batch > 1 else None
+        lane_limit = getattr(self.model, "lane_limit", None) if advance_rows else None
+        chunked = bool((advance or advance_rows) and goal == "build" and not record_head)
         previous_rows = {}
         next_resource_check = stats["start_nodes"]
         retain = getattr(self.model, "retain_branch", None) if self.mode == "fast" else None
@@ -461,9 +463,13 @@ class MapBuilder:
                         break
                 if store and store.due(stats["nodes"]):
                     save()
-                todo = scheduler.take(
-                    batch if max_nodes is None else min(batch, max_nodes - stats["nodes"])
-                )
+                count = batch if max_nodes is None else min(batch, max_nodes - stats["nodes"])
+                if lane_limit:
+                    depth = len(scheduler.pending[scheduler.queue[0][1]].prefix)
+                    capacity = lane_limit(depth)
+                    require(type(capacity) is int and capacity > 0, "no live lane fits the cache")
+                    count = min(count, capacity)
+                todo = scheduler.take(count)
                 try:
                     if advance_rows and all(n.parent in previous_rows for n in todo):
                         heads = advance_rows(
@@ -475,7 +481,7 @@ class MapBuilder:
                         prefix = todo[0].prefix
                         heads = [advance(prefix[-1], len(prefix))]
                     else:
-                        heads = self.model.batch([node.prefix for node in todo])
+                        heads = self.model.batch([tuple(node.prefix) for node in todo])
                     previous_node = todo[0].id if len(todo) == 1 else None
                     if advance_rows:
                         previous_rows = {n.id: i for i, n in enumerate(todo)}
@@ -516,10 +522,13 @@ class MapBuilder:
                     children = []
                     for rank, areas in split.items():
                         token = h.ids[rank]
-                        prefix = n.prefix + (token,)
+                        prefix = (
+                            TokenPath.extend(n.prefix, token) if chunked else n.prefix + (token,)
+                        )
                         child = Node(last_id + len(children) + 1, n.id, prefix, areas)
                         eog = self.model.eog(token)
                         if eog or len(prefix) == task["max_tokens"]:
+                            prefix = child.prefix = tuple(prefix)
                             text = self.model.decode(prefix)
                             verdict = None
                             if self.checker:
@@ -543,7 +552,7 @@ class MapBuilder:
                             }
                         children.append(child)
                     if retain and sum(child.answer is None for child in children) > 1:
-                        retain(n.prefix)
+                        retain(tuple(n.prefix))
                     # A prefix is committed as one unit. No partial split is observable.
                     scheduler.pending.pop(n.id)
                     if store:
@@ -592,7 +601,7 @@ class MapBuilder:
             start = len(regions)
             regions.extend((*r, 0) for r in scheduler.pending[i].regions)
             if self.mode == "strict" and answers:
-                unknown.append((start, len(regions), scheduler.pending[i].prefix))
+                unknown.append((start, len(regions), tuple(scheduler.pending[i].prefix)))
         meta = {**identity, "stats": stats, "goal": goal, "anchor": task["anchor"]}
         if unknown:
             meta["frontier_lcp"] = encode(answers, unknown)

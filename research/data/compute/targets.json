@@ -1,0 +1,88 @@
+{
+  "q4-grid129": {
+    "file": "a1a01f7de4e8289bb1903984df258f87b6ee1cfea46deebcd1793c5921b3b627",
+    "base": "9a026300e24aa6074d74931833ec82badd443509fff1ebc63a1518b4f68c8e62",
+    "domain": {
+      "temperature": {
+        "grid": [
+          1057803469,
+          1058642330,
+          1059481190
+        ]
+      },
+      "top_p": {
+        "grid": [
+          1064178811,
+          1064514355,
+          1064849900
+        ]
+      },
+      "min_p": {
+        "grid": [
+          0,
+          1008981770,
+          1022739087
+        ]
+      }
+    },
+    "points": "27",
+    "unknown": "25",
+    "read": 2937,
+    "source_heads": 2937
+  },
+  "q4-grid76": {
+    "file": "01ea86e6af3c6204cdc62d742874756303de8371a16e376f226fffcdab9051b1",
+    "base": "e26fc1d46f66e0d58b4a4a55c023f97086ee47fbe6457022a6c34483ed615a9a",
+    "domain": {
+      "temperature": {
+        "grid": [
+          1057803469,
+          1058642330,
+          1059481190
+        ]
+      },
+      "top_p": {
+        "grid": [
+          1064178811,
+          1064514355,
+          1064849900
+        ]
+      },
+      "min_p": {
+        "grid": [
+          0,
+          1008981770,
+          1022739087
+        ]
+      }
+    },
+    "points": "27",
+    "unknown": "24",
+    "read": 4102,
+    "source_heads": 4102
+  },
+  "nan-ledger1024": {
+    "file": "1a1764cb2ae2f98be556dbce5002241baed90e13b52b5adfdd53289e1ffa90b3",
+    "base": "3be3cc1b81a7deb112fe5938448f17d02f7a33c3093d33ffecab14e00a2b1a1b",
+    "points": "27",
+    "heads": 14063,
+    "answers": 20,
+    "limit": 1024
+  },
+  "nan-ledger2048": {
+    "file": "9e6afbc7d8eb1774302ba2bd5ee789e2e338034539c78aed44c3c6f7a0b9c0cd",
+    "base": "3be3cc1b81a7deb112fe5938448f17d02f7a33c3093d33ffecab14e00a2b1a1b",
+    "points": "27",
+    "heads": 34543,
+    "answers": 20,
+    "limit": 2048
+  },
+  "nan-ledger4096": {
+    "file": "3ce5d84f421ff004841c6d67d1287f513106595e96d8f1250f24612fcd1b9836",
+    "base": "3be3cc1b81a7deb112fe5938448f17d02f7a33c3093d33ffecab14e00a2b1a1b",
+    "points": "27",
+    "heads": 76793,
+    "answers": 21,
+    "limit": 4096
+  }
+}

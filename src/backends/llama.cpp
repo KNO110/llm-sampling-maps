@@ -16,6 +16,9 @@
 #include <pybind11/stl.h>
 #include <string_view>
 #include <utility>
+#ifdef LSM_LAYER_PROBE
+#include "layer_probe.hpp"
+#endif
 namespace py = pybind11;
 #ifdef LSM_CUDA_SHORTLIST
 extern "C" int lsm_begin_scores(int, int32_t*, float*);
@@ -104,6 +107,7 @@ class Model {
     bool stream_kv = false;
     bool reuse_prompt_slot = false;
     int stream_width = 64;
+    int pooled_rows = 0;
     bool guarded = false;
     std::vector<int> active;
     Tokens prompt;
@@ -114,6 +118,9 @@ class Model {
     std::map<std::string, double> counters;
     llama_backend::SequenceCache snapshots;
     Head root;
+#ifdef LSM_LAYER_PROBE
+    lsm::llama_backend::LayerProbe probe;
+#endif
 #ifdef LSM_CUDA_SHORTLIST
     bool candidates_only = false;
     int compact_rows = 0;
@@ -346,6 +353,7 @@ class Model {
         std::iota(pool.begin(), pool.end(), 0);
         const auto depth = histories[0].size();
         check(depth > 0 && prompt.size() + depth <= size_t(window), "bad stream depth");
+        check(n <= lane_limit(depth), "insufficient shared KV pool for this batch");
         const auto mem = llama_get_memory(ctx.get());
         for (int i = 0; i < n; ++i) {
             const auto& ids = histories[i];
@@ -370,6 +378,7 @@ class Model {
         for (int i = 0; i < n; ++i)
             if (plan.slot[i] != source[i])
                 copy(plan.slot[i], source[i], slots[source[i]].size());
+        release_unused(n);
         for (int i = 0; i < n; ++i)
             if (slots[plan.slot[i]].size() > lengths[i])
                 rollback(plan.slot[i], lengths[i]);
@@ -402,11 +411,36 @@ class Model {
     }
 
   public:
+    // Reserve room for the original prompt, a full unshared copy of each
+    // active history, and one padding page. Sharing can only lower this bound.
+    int lane_limit(size_t depth) const {
+        if (!pooled_rows || !depth)
+            return capacity;
+        check(!prompt.empty() && prompt.size() + depth <= size_t(window), "bad KV pool depth");
+        const auto free = size_t(pooled_rows) - prompt.size() - 256;
+        return std::min(capacity, int(free / (prompt.size() + depth)));
+    }
+
+    void release_unused(int n) {
+        if (!pooled_rows)
+            return;
+        auto* mem = llama_get_memory(ctx.get());
+        // LanePlan compacts destinations to 1..n. A previously active source
+        // can be evicted only after every requested clone has been made.
+        for (int slot = n + 1; slot <= capacity; ++slot) {
+            if (slots[slot].empty())
+                continue;
+            check(llama_memory_seq_rm(mem, slot, -1, -1), "failed to release a dormant lane");
+            slots[slot].clear();
+            counters["pool_releases"]++;
+        }
+    }
+
     Model(const std::string& file, int layers, int context, int threads, int parallel,
           const std::string& kv, const std::string& libdir, bool device, int branches = 0,
-          bool streams = false, bool guarded_top = false, bool reclaim = false)
+          bool streams = false, bool guarded_top = false, bool reclaim = false, int pool_rows = 0)
         : capacity(parallel), window(context), stream_kv(streams), reuse_prompt_slot(reclaim),
-          guarded(guarded_top) {
+          pooled_rows(pool_rows), guarded(guarded_top) {
         NumericEnvironment::validate();
         check(!reclaim || streams, "prompt reclamation needs separate KV streams");
         check(!streams || (parallel >= 2 && !branches && !device),
@@ -429,23 +463,34 @@ class Model {
         check(!n_suppress, "suppressed tokens require an explicit sampler profile");
         recurrent = llama_model_is_recurrent(model.get()) || llama_model_is_hybrid(model.get());
 #ifdef LSM_HYBRID_STREAMS
-        if (recurrent && capacity > 1)
-            check(stream_kv && !reclaim && capacity <= 8 && llama_model_is_hybrid(model.get()) &&
-                      vocab_size == 248320,
+        if (recurrent && capacity > 1) {
+            check(stream_kv && !reclaim && capacity <= (pooled_rows ? 24 : 8) &&
+                      llama_model_is_hybrid(model.get()) && vocab_size == 248320 &&
+                      architecture() == "qwen4exp",
                   "unsupported experimental hybrid stream geometry");
+            stream_width = std::min(capacity, 8);
+        }
 #else
         check(!recurrent || capacity == 1,
               "recurrent and hybrid models require single-sequence mode");
 #endif
+        check(!pooled_rows ||
+                  (recurrent && stream_kv && !reclaim && pooled_rows % 256 == 0 &&
+                   pooled_rows >= 2 * window + 256 && pooled_rows <= window * (capacity + 1)),
+              "invalid whole-state KV pool size");
         check(branches >= 0 && branches <= 8 &&
                   (!branches || (capacity == 1 && recurrent && !device)),
               "extra branch slots require singleton hybrid or recurrent execution");
         auto cp = llama_context_default_params();
+#ifdef LSM_LAYER_PROBE
+        cp.cb_eval = lsm::llama_backend::LayerProbe::collect;
+        cp.cb_eval_user_data = &probe;
+#endif
         int sequences = capacity == 1 ? 1 + branches : capacity + 1 - int(reclaim);
         slots.resize(sequences + int(reclaim));
         if (branches)
             branch_age.resize(sequences);
-        cp.n_ctx = U(window) * sequences;
+        cp.n_ctx = pooled_rows ? U(pooled_rows) : U(window) * sequences;
         cp.n_seq_max = sequences;
         // The extra sequence holds the common prompt. b13171 reserves one
         // output per sequence even when the user requests only decode logits.
@@ -465,6 +510,8 @@ class Model {
         ctx.reset(llama_init_from_model(model.get(), cp));
         check(bool(ctx), "context creation failed");
         check(llama_n_ctx_seq(ctx.get()) >= U(window), "context smaller than requested");
+        check(!pooled_rows || llama_n_ctx_seq(ctx.get()) == U(pooled_rows),
+              "unexpected unified KV size");
         batch.reset(llama_batch_ext_init(ctx.get()));
         check(bool(batch), "batch creation failed");
         candidates.resize(vocab_size);
@@ -474,9 +521,32 @@ class Model {
               "snapshots require a fresh single-sequence attention context and host sampler");
         snapshots.configure(mib, verify, min_tokens);
     }
+    void configure_forks(size_t mib) {
+        check(capacity == 1 && recurrent && !chain && prompt.empty() && branch_age.empty(),
+              "host forks need a fresh single-sequence hybrid backend without auxiliary slots");
+        snapshots.configure_forks(mib);
+    }
+    std::string architecture() const {
+        std::array<char, 128> text{};
+        int32_t n =
+            llama_model_meta_val_str(model.get(), "general.architecture", text.data(), text.size());
+        check(n > 0 && size_t(n) < text.size(), "invalid GGUF architecture");
+        return std::string(text.data(), size_t(n));
+    }
+#ifdef LSM_LAYER_PROBE
+    void start_probe(int level) { probe.begin(level); }
+    void cut_probe(const std::string& name) { probe.cut(name); }
+    py::list read_probe() { return probe.finish(); }
+#endif
     void configure_streams(int width) {
         check(stream_kv && prompt.empty() && width >= 1 && width <= capacity,
               "invalid stream microbatch width");
+#ifdef LSM_HYBRID_WIDE
+        check(!recurrent || width <= (pooled_rows ? 24 : 8),
+              "wide hybrid forwards require pooled rows");
+#else
+        check(!recurrent || width <= 8, "hybrid forward supports at most eight rows");
+#endif
         stream_width = width;
     }
     void constrain_cache(int rows) {
@@ -492,8 +562,13 @@ class Model {
     }
 #endif
     void retain_branch(const Tokens& prefix) {
-        check(!branch_age.empty() && !prompt.empty() && slots[0] == prefix,
+        check((!branch_age.empty() || snapshots.fork_mode()) && !prompt.empty() &&
+                  slots[0] == prefix,
               "branch retention requires the exact active path");
+        if (snapshots.fork_mode()) {
+            snapshots.save_fork(ctx.get(), prefix, counters);
+            return;
+        }
         auto candidate = std::min_element(branch_age.begin() + 1, branch_age.end());
         if (*candidate) {
             counters["branch_skips"]++;
@@ -626,6 +701,7 @@ class Model {
                   depth <= size_t(window) - prompt.size(),
               "invalid incremental stream request");
         const int n = int(parents.size());
+        check(n <= lane_limit(depth), "batch exceeds shared KV pool");
         llama_backend::LanePlan plan(active, parents, capacity);
         for (int i = 0; i < n; ++i) {
             check(slots[plan.source[i]].size() + 1 == depth, "wrong stream parent depth");
@@ -634,6 +710,7 @@ class Model {
         for (int i = 0; i < n; ++i)
             if (plan.slot[i] != plan.source[i])
                 copy(plan.slot[i], plan.source[i], depth - 1);
+        release_unused(n);
         std::vector<Head> result(n);
         for (int first = 1; first <= n; first += stream_width) {
             const int end = std::min(n + 1, first + stream_width);
@@ -719,15 +796,25 @@ PYBIND11_MODULE(_llama, m) {
                       const std::string&, bool, int, bool, bool>())
         .def(py::init<const std::string&, int, int, int, int, const std::string&,
                       const std::string&, bool, int, bool, bool, bool>())
+        .def(py::init<const std::string&, int, int, int, int, const std::string&,
+                      const std::string&, bool, int, bool, bool, bool, int>())
+        .def("lane_limit", &Model::lane_limit)
         .def("advance_rows", &Model::advance_rows)
         .def("configure_streams", &Model::configure_streams)
+        .def("architecture", &Model::architecture)
         .def("constrain_cache", &Model::constrain_cache)
+#ifdef LSM_LAYER_PROBE
+        .def("start_probe", &Model::start_probe)
+        .def("cut_probe", &Model::cut_probe)
+        .def("read_probe", &Model::read_probe)
+#endif
 #ifdef LSM_CUDA_SHORTLIST
         .def("enable_shortlist", &Model::enable_shortlist)
 #endif
         .def("retain_branch", &Model::retain_branch)
         .def("prepare", &Model::prepare)
         .def("configure_snapshots", &Model::configure_snapshots)
+        .def("configure_forks", &Model::configure_forks)
         .def("chat_template", &Model::chat_template)
         .def("heads", &Model::heads)
         .def("advance", &Model::advance)

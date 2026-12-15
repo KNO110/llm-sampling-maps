@@ -73,14 +73,31 @@ def run(args):
     require(original.complete and original.metadata["mode"] == "strict", "singleton tree required")
     paths = selected(original.answers, args.depth, args.steps, args.width)
     root, batches = plan(record, paths, args.depth + args.steps)
+    extras = {}
+    if args.pool_rows:
+        require(args.hybrid, "only use pooled rows in the hybrid profile")
+        extras["pool_rows"] = args.pool_rows
+    if args.microbatch:
+        extras["stream_width"] = args.microbatch
+    if args.reclaim:
+        require(not args.hybrid, "the hybrid prompt must remain resident")
+        extras["reuse_prompt_slot"] = True
+        prompt = original.metadata["profile"]["prompt_token_count"]
+        extras["physical_rows"] = (prompt + task["max_tokens"] + 255) // 256 * 256
     model = LabModel(
-        "models/nanbeige.gguf",
+        "models/qwen4_35b" if args.hybrid else "models/nanbeige.gguf",
         context=original.metadata["profile"]["context"],
         flags=args.flags,
         parallel=args.width,
         stream_kv=True,
         guarded_top_k=True,
+        **extras,
     )
+    if args.shortlist:
+        model.engine.enable_shortlist()
+        model.id["shortlist"] = True
+    if args.hybrid:
+        model.id["hybrid_streams"] = True
     require(
         model.id["model_sha256"] == original.metadata["profile"]["model_sha256"], "different model"
     )
@@ -136,6 +153,11 @@ if __name__ == "__main__":
     p.add_argument("--steps", type=int, default=64)
     p.add_argument("--width", type=int, default=12)
     p.add_argument("--flags", type=int, default=3)
+    p.add_argument("--hybrid", action="store_true")
+    p.add_argument("--shortlist", action="store_true")
+    p.add_argument("--reclaim", action="store_true")
+    p.add_argument("--microbatch", type=int)
+    p.add_argument("--pool-rows", type=int)
     p.add_argument("--until", type=int, required=True)
     p.add_argument("--capture", action="store_true")
     run(p.parse_args())

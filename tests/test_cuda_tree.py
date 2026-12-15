@@ -68,3 +68,50 @@ def test_cache_reservation_resets_on_error():
     with pytest.raises(MemoryError), control.allocation():
         raise MemoryError
     assert calls[-2:] == [512, 0]
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"parallel": 9},
+        {"parallel": 2, "kv": "f16"},
+        {"parallel": 4, "physical_kv_rows": 512},
+        {"parallel": 3, "reuse_prompt_slot": True},
+    ],
+)
+def test_hybrid_requires_whole_lanes(options):
+    with pytest.raises(ValueError, match="whole-state"):
+        CudaTree("unused", kernel="qwen4", **options)
+
+
+def test_shortlist_needs_a_supported_sampler():
+    with pytest.raises(ValueError, match="shortlist"):
+        CudaTree("unused", kernel="adaptive", parallel=2, shortlist=1)
+    model = CudaTree.__new__(CudaTree)
+    model.id = {"shortlist": True}
+    with pytest.raises(ValueError, match="top_k=20"):
+        model.prepare("prompt", 10, 1024)
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"fork_mib": -1},
+        {"fork_mib": True},
+        {"fork_mib": 32769},
+        {"fork_mib": 256, "parallel": 2},
+        {"fork_mib": 512, "branch_slots": 2},
+        {"fork_mib": 512, "snapshot_mib": 1024},
+    ],
+)
+def test_whole_host_states_do_not_mix_with_other_caches(options):
+    with pytest.raises(ValueError, match="fork"):
+        LlamaCpp("unused", **options)
+
+
+@pytest.mark.parametrize("rows", [-1, True, 6144, 6401, 256000])
+def test_pooled_layout_checks_capacity_before_loading_weights(rows):
+    with pytest.raises(ValueError, match="pool_rows"):
+        LlamaCpp("unused", parallel=15, stream_kv=True, context=3072, pool_rows=rows)
+    with pytest.raises(ValueError, match="pool_rows"):
+        CudaTree("unused", parallel=15, kernel="adaptive", pool_rows=rows)

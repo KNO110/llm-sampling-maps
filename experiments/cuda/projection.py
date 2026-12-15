@@ -63,7 +63,7 @@ class Device:
 
 def inputs(kind, k, m, n, seed):
     _, group, size, offset, length = BLOCKS[kind]
-    if k % 256 or k < 256 or k > 65536 or not 1 <= m <= 262144 or m % 8 or not 1 <= n <= 64:
+    if k % 256 or k < 256 or k > 65536 or not 1 <= m <= 262144 or m % 4 or not 1 <= n <= 64:
         raise ValueError("invalid test shape")
     r = np.random.default_rng(seed)
     w = r.integers(0, 256, (m * k // group, size), dtype=np.uint8)

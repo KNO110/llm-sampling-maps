@@ -21,7 +21,7 @@ from sampling_maps.storage import require
 from thinking import CENTER, CONTEXT, render, template
 
 
-def compare_heads(a, b):
+def compare_heads(a, b, *, max_depth=None):
     CheckpointStore.snapshot(a)
     if b != a:
         CheckpointStore.snapshot(b)
@@ -35,11 +35,15 @@ def compare_heads(a, b):
         # independent of the order among siblings or the chosen traversal.
         pairs = {-1: -1}
         shared = mismatch = token_mismatch = 0
-        total = conn.execute("SELECT COUNT(*) FROM main.heads").fetchone()[0]
+        limit = (1 << 62) if max_depth is None else max_depth
+        total = conn.execute(
+            "SELECT COUNT(*) FROM main.heads JOIN main.nodes USING(id) WHERE depth<?", (limit,)
+        ).fetchone()[0]
         other = conn.execute("SELECT COUNT(*) FROM fresh.heads").fetchone()[0]
         for j, parent, token, payload in conn.execute(
             "SELECT n.id,n.parent,n.token,h.payload FROM main.nodes n JOIN main.heads h USING(id) "
-            "ORDER BY n.id"
+            "WHERE n.depth<? ORDER BY n.id",
+            (limit,),
         ):
             if parent not in pairs:
                 continue

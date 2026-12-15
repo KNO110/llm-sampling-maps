@@ -1,0 +1,126 @@
+{
+  "source": "42e372414398cafcd3b9172fb94b40a5cc707aa9219c6cb7d3d956d97cde4dce",
+  "image": "python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016",
+  "suite_size": 15876,
+  "anchor": [
+    0.6000000238418579,
+    0.949999988079071,
+    0.0
+  ],
+  "point": [
+    0.5997018814086914,
+    0.9499550461769104,
+    0.0
+  ],
+  "indexes": [
+    3387,
+    85,
+    0
+  ],
+  "axes": [
+    [
+      "unchanged",
+      "unchanged"
+    ],
+    [
+      "exact",
+      "unchanged"
+    ],
+    [
+      "unchanged",
+      "unchanged"
+    ]
+  ],
+  "lines": {
+    "temperature": [
+      [
+        "pass",
+        3386
+      ],
+      [
+        "fail",
+        2
+      ],
+      [
+        "pass",
+        4
+      ],
+      [
+        "fail",
+        3
+      ],
+      [
+        "pass",
+        3
+      ],
+      [
+        "fail",
+        7325
+      ],
+      [
+        "pass",
+        6055
+      ]
+    ],
+    "top_p": [
+      [
+        "fail",
+        86
+      ],
+      [
+        "pass",
+        1593
+      ]
+    ]
+  },
+  "cases": [
+    {
+      "label": 1,
+      "program": "29b2ca9919a3c12ae7541e68be95bc6bcc6f2e826aa7c74a2fd9624448275a1a",
+      "official": "pass",
+      "result": "pass"
+    },
+    {
+      "label": 2,
+      "program": "2a36fafc34705e6e216e1367030d6d2dda31da8b96424afec5bd706ba1aceb8e",
+      "official": "pass",
+      "result": "pass"
+    },
+    {
+      "label": 3,
+      "program": "2e51c5f49af92e6b82e3cee9768ee3e2116a839574d254935db0c1bbf1b23d1b",
+      "official": "pass",
+      "result": "pass"
+    },
+    {
+      "label": 4,
+      "program": "09c9689d7caee0645e79f74e2451276dbfe68fbf96bca3b283454f242619793b",
+      "official": "pass",
+      "result": "pass"
+    },
+    {
+      "label": 5,
+      "program": "8a355bd0800eed8d6b6747677a34538354b9651941023910a126c6fa302cf5c4",
+      "official": "pass",
+      "result": "pass"
+    },
+    {
+      "label": 6,
+      "program": "1e61857cbede8090a8c401a9a3f7d93c7d3a28e6d6384fa8fea7387038e34f45",
+      "official": "fail",
+      "result": "fail",
+      "first": [
+        "a",
+        "aa"
+      ],
+      "alone": "fail",
+      "expected": false
+    },
+    {
+      "label": 7,
+      "program": "d6826a1b2f2f99edf10c3529dc1fb1555374ceed3670e4c4b99df0ec71163479",
+      "official": "pass",
+      "result": "pass"
+    }
+  ]
+}

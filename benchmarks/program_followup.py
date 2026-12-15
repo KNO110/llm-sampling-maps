@@ -1,4 +1,4 @@
-"""Check the frozen HumanEval 76 follow-up without generated text or weights."""
+"""Check the two frozen program boundary studies without generated code or weights."""
 
 from __future__ import annotations
 
@@ -121,5 +121,118 @@ def verify():
     }
 
 
+def verify_rotation():
+    ext = ROOT / "extensions"
+    source = json.loads((ROOT / "trials/refq154.json").read_bytes())
+    grade = json.loads((ext / "refq154.json").read_bytes())
+    probe = json.loads((ext / "rotation154.json").read_bytes())
+    observed = [json.loads(l) for l in (ext / "controls154.jsonl").read_text().splitlines()]
+    h = source["heads"]
+    require(
+        source["digest"] == grade["measured"] == probe["source"]
+        and source["complete"]
+        and source["mode"] == "strict"
+        and h["prefixes"] == 28570
+        and h["trial_only"] == 4372
+        and h["reference_only"] == h["different_heads"] == 0
+        and source["nodes"] == 32942
+        and source["answers"] == 7,
+        "different control or partial tree",
+    )
+    truth = grade["stability"]["verdict"]
+    token = grade["stability"]["token"]
+    require(
+        truth["status"] == token["status"] == "exact"
+        and truth["upper_exact"] == truth["lower_exact"] == "377/839"
+        and token["upper_exact"] == token["lower_exact"] == "2334/16777"
+        and truth["point"] == probe["point"]
+        and probe["indexes"] == [3387, 85, 0],
+        "incorrect radius or point",
+    )
+    line = probe["lines"]["temperature"]
+    require(
+        len(line) == 7
+        and sum(n for _, n in line) == 16778
+        and sum(n for g, n in line if g == "fail") == 7330
+        and line[:3] == [["pass", 3386], ["fail", 2], ["pass", 4]]
+        and probe["lines"]["top_p"] == [["fail", 86], ["pass", 1593]],
+        "incorrect binary32 slice",
+    )
+    require(
+        grade["grades"] == {"pass": 6, "fail": 1}
+        and probe["suite_size"] == 15876
+        and len(probe["cases"]) == len(grade["details"]) == 7,
+        "different program suite",
+    )
+    for i, (test, orig) in enumerate(zip(probe["cases"], grade["details"], strict=True), 1):
+        require(
+            test["label"] == i
+            and test["program"] == orig["program_sha"]
+            and test["result"] == test["official"] == orig["verdict"],
+            "inconsistent isolated result",
+        )
+        if test["result"] == "fail":
+            require(
+                test["first"] == ["a", "aa"]
+                and test["expected"] is False
+                and test["alone"] == "fail",
+                "missing independent counterexample",
+            )
+    expected = {
+        "nearest": ((0, 0, 0), "fail"),
+        "temperature_after": ((1, 0, 0), "pass"),
+        "top_p_after": ((0, 1, 0), "pass"),
+        "island_before": ((-2, 0, 0), "pass"),
+        "island_start": ((-1, 0, 0), "fail"),
+        "island_last": ((0, 0, 0), "fail"),
+        "island_after": ((1, 0, 0), "pass"),
+    }
+    require(
+        len(observed) == 7 and set(expected) == {r["name"] for r in observed},
+        "different set of confirmations",
+    )
+    unique = {}
+    for r in observed:
+        key = bits(r["point"])
+        offset = tuple(a - b for a, b in zip(key, bits(probe["point"]), strict=True))
+        require(1 <= r["label"] <= 7, "unknown program")
+        orig = grade["details"][r["label"] - 1]
+        require(
+            (offset, r["verdict"]) == expected[r["name"]]
+            and r["source"] == source["digest"]
+            and all(r[k] == orig[k] for k in ("program_sha", "tokens", "verdict")),
+            "wrong roll-out or boundary",
+        )
+        require(
+            unique.setdefault(key, r["head_hash"]) == r["head_hash"],
+            "repeated coordinate changed",
+        )
+    require(len(unique) == 5, "distinct coordinate count")
+    for c in grade["controls"]:
+        metric = c["verdict"]
+        require(
+            metric["status"] == "miss"
+            or (
+                metric["status"] == "farther"
+                and Fraction(metric["distance"]) > Fraction(truth["upper_exact"])
+            ),
+            "control beats the reported radius",
+        )
+    require(
+        [r["verdict"]["distance"] for r in grade["controls"] if r["method"] == "grid"]
+        == ["1/2"] * 3,
+        "grid result changed",
+    )
+    return {
+        "heads": source["nodes"],
+        "native_tokens": sum(r["tokens"] for r in observed),
+        "rollouts": len(observed),
+        "distinct_points": len(unique),
+        "distance": truth["upper_exact"],
+        "settings": source["points"],
+        "temperature_changes": len(line) - 1,
+    }
+
+
 if __name__ == "__main__":
-    print(json.dumps(verify()))
+    print(json.dumps({"nanbeige_76": verify(), "qwen4_154": verify_rotation()}))

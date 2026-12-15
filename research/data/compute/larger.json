@@ -1,0 +1,58 @@
+{
+  "nan-box38": {
+    "file": "e38ded3bee602e257e6ea6b8105ef67506f8a5f65d289f749212e606df4d7abe",
+    "base": "28e98c5d8a127e4c0106a735e61256d58658529f0802fd18958085e294ecc5c7",
+    "domain": {
+      "temperature": {
+        "range": [
+          1058608775,
+          1058675884
+        ]
+      },
+      "top_p": {
+        "range": [
+          1064511000,
+          1064517711
+        ]
+      },
+      "min_p": {
+        "range": [
+          0,
+          1025758986
+        ]
+      }
+    },
+    "points": "462045257865129840",
+    "unknown": "249487160462597712",
+    "read": 11941,
+    "source_heads": 11941
+  },
+  "q4-box76": {
+    "file": "dab49f76be78443251efa2195b1caf8edc60e0b34ba7fe276c67924f9ead2fda",
+    "base": "e26fc1d46f66e0d58b4a4a55c023f97086ee47fbe6457022a6c34483ed615a9a",
+    "domain": {
+      "temperature": {
+        "range": [
+          1058608775,
+          1058675884
+        ]
+      },
+      "top_p": {
+        "range": [
+          1064511000,
+          1064517711
+        ]
+      },
+      "min_p": {
+        "range": [
+          0,
+          1025758986
+        ]
+      }
+    },
+    "points": "462045257865129840",
+    "unknown": "1720559487556360",
+    "read": 4102,
+    "source_heads": 4102
+  }
+}

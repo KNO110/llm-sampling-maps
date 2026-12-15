@@ -2,19 +2,21 @@ from __future__ import annotations
 
 import pytest
 from sampling_maps import Domain, LlamaCpp, MapBuilder, Synthetic, replay
+from sampling_maps.checkpoint import CheckpointStore, Node, TokenPath
 
 GRID = Domain([0.5, 0.6, 0.9, 1, 1.3, 1.5], [0.9, 0.95, 1], [0, 0.05, 0.1])
 
 
 class TracingModel(Synthetic):
-    def __init__(self, width):
-        super().__init__(length=25)
+    def __init__(self, width, length=25):
+        super().__init__(length=length)
         self.batch_capacity = width
         self.rows = []
         self.steps = 0
         self.reloads = 0
 
     def batch(self, prefixes):
+        assert all(isinstance(q, tuple) for q in prefixes)
         self.rows = prefixes
         self.reloads += 1
         return [self.head(p) for p in prefixes]
@@ -25,6 +27,79 @@ class TracingModel(Synthetic):
         self.rows = [previous[p] + (t,) for p, t in zip(parents, last_tokens, strict=True)]
         assert all(len(q) == depth for q in self.rows)
         return [self.head(q) for q in self.rows]
+
+
+def test_persistent_history_and_retirement():
+    path = ()
+    for i in range(16384):
+        path = TokenPath.extend(path, i)
+        if i in (0, 62, 63, 64, 127, 128, 512, 16383):
+            expected = tuple(range(i + 1))
+            sibling = TokenPath.extend(path, -1)
+            assert tuple(sibling) == expected + (-1,)
+            assert tuple(path) == expected
+            assert path[-1] == i
+            left = Node(i + 1, i, path, [(0, 1, 0, 0, 0, 0)])
+            right = Node(i + 1, i, expected, left.regions)
+            assert left.record() == right.record()
+            assert left.retired() == right.retired()
+    resumed = TokenPath.extend(tuple(path), 21)
+    assert tuple(resumed) == (*range(16384), 21)
+    assert len(resumed) == 16385
+
+
+@pytest.mark.parametrize("order", ["level", "frontier"])
+def test_long_batched_fork_after_recovery(tmp_path, order):
+    domain = Domain([0.6, 0.9, 1.0], [0.95, 1.0], 0)
+    expected = MapBuilder(Synthetic(300), domain).build("foo", 42, max_tokens=260)
+    dest = tmp_path / "long.lsmwork"
+    setup = {"checkpoint": dest, "record_heads": True, "max_tokens": 260}
+
+    def engine():
+        return MapBuilder(TracingModel(2, 300), domain, mode="fast", strategy=order)
+
+    partial = engine().build("foo", 42, max_nodes=700, **setup)
+    assert not partial.complete
+    _, nodes, _ = CheckpointStore.snapshot(dest)
+    assert any(len(n.prefix) > TokenPath.CHUNK for n in nodes)
+    result = engine().build("foo", 42, resume_if_exists=True, **setup)
+    assert result.complete
+    assert result.compare(expected, allow_different_profiles=True)["same"] == str(domain.count)
+
+
+@pytest.mark.parametrize("order", ["level", "frontier"])
+def test_capacity_shrink_defers_paths_without_losing_work(tmp_path, order):
+    class Shrinking(TracingModel):
+        def __init__(self, width):
+            super().__init__(width)
+            self.sizes = []
+
+        def lane_limit(self, depth):
+            return 8 if depth < 8 else 4 if depth < 12 else 1
+
+        def batch(self, prefixes):
+            self.sizes.append(len(prefixes))
+            assert len(prefixes) <= self.lane_limit(len(prefixes[0]))
+            return super().batch(prefixes)
+
+        def advance_rows(self, parents, last_tokens, depth):
+            self.sizes.append(len(parents))
+            assert len(parents) <= self.lane_limit(depth)
+            return super().advance_rows(parents, last_tokens, depth)
+
+    reference = MapBuilder(Synthetic(25), GRID).build("foo", 42)
+    engine = Shrinking(8)
+    folder = tmp_path / "pool"
+    instance = MapBuilder(engine, GRID, mode="fast", strategy=order)
+    partial = instance.build("foo", 42, checkpoint=folder, max_nodes=71, record_heads=True)
+    assert not partial.complete
+    result = instance.build("foo", 42, checkpoint=folder, resume_if_exists=True)
+    assert max(engine.sizes) > 1 and engine.sizes[-1] == 1
+    assert (
+        result.complete
+        and result.metadata["stats"]["nodes"] == reference.metadata["stats"]["nodes"]
+    )
+    assert result.compare(reference, allow_different_profiles=True)["same"] == str(GRID.count)
 
 
 @pytest.mark.parametrize("order", ["level", "frontier"])

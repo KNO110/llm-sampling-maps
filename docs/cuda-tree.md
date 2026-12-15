@@ -9,8 +9,7 @@ First follow [the llama.cpp instructions](quickstart.md#use-llamacpp) to build t
 ~~~sh
 git clone --local ../llama.cpp ../llama-tree
 git -C ../llama-tree checkout --detach 88405c1afe4557e6e90e078650d94d61a3a568aa
-python experiments/cuda/apply.py ../llama-tree --gqa
-python experiments/cuda/reserve.py ../llama-tree
+python experiments/cuda/tree.py ../llama-tree
 cmake -S ../llama-tree -B ../tree-build -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_CUDA_ARCHITECTURES=89 -DGGML_CUDA=ON -DGGML_CUDA_FA_ALL_QUANTS=ON \
   -DLLAMA_BUILD_COMMON=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF \
@@ -18,6 +17,9 @@ cmake -S ../llama-tree -B ../tree-build -G Ninja -DCMAKE_BUILD_TYPE=Release \
 cmake --build ../tree-build --target llama -j 8
 export LSM_LLAMA_LIB="$(realpath ../tree-build/bin)"
 export LD_LIBRARY_PATH="$LSM_LLAMA_LIB:${LD_LIBRARY_PATH:-}"
+python -m pip install . -Ccmake.define.LSM_LLAMA_SOURCE="$(realpath ../llama-tree)" \
+  -Ccmake.define.LSM_LLAMA_BUILD="$(realpath ../tree-build)" \
+  -Ccmake.define.LSM_HYBRID_STREAMS=ON -Ccmake.define.LSM_CUDA_SHORTLIST=ON
 lsm build examples/nanbeige-tree.toml --resume-if-exists
 lsm verify out/nanbeige-tree.lsmap
 lsm export out/nanbeige-tree.lsmap
@@ -50,6 +52,9 @@ The example can return a partial map. Check `m.complete` and `m.counts[0]`. The 
 | `paired` | Reuse activation reads for two output rows. Keep independent ordered sums for each query. |
 | `grouped` | Also share KV reads among three query heads on the supported q4_0 attention geometry. |
 | `folded` | Also compute the first three levels of each compatible key reduction within a lane. |
+| `adaptive` | Select the dense tile shape by the number of active columns and inner dimension, with folded attention on matching hardware. |
+| `qwen4` | Use Qwen4-specific routed products, singleton router and BF16 projections, aligned sparse attention pools and singleton RMSNorm reduction order. |
+| `shortlist` | Optional guarded device readback for top-k 20. Ties, overflow and unsupported layouts retain the full-row path. |
 | `parallel` | Maximum number of live histories. Additional work remains queued. |
 | `stream_width` | Number of rows to pass to each forward. Defaults to the live capacity. |
 | `reuse_prompt_slot` | Let the first live history occupy the prompt slot. Retain the prompt at the start of every history. |
@@ -69,11 +74,29 @@ The command checks file and checkpoint integrity, compares the complete label as
 
 ## Qwen4
 
+The combined Linux build above supports an experimental whole-state tree profile. See [the Qwen4 execution study](../research/qwen4-execution.md) for the numerical controls. Use the same template, input IDs, RNG profile, weights and generation limit in both runs. The following settings are for the experimental run.
+
+~~~python
+from sampling_maps import CudaTree, MapBuilder
+
+model = CudaTree("models/qwen4_35b", kernel="qwen4", context=18432,
+                 parallel=6, shortlist=True)
+builder = MapBuilder(model, domain, mode="fast", strategy="frontier", thinking=True)
+~~~
+
+For the CLI use [the hybrid example](../examples/qwen4-tree.toml). The mapped GGUF architecture must be `qwen4exp`. The combined build uses up to eight simultaneous forward rows. The allocation depends on the number of lanes, context and live allocations on the same device. Keep the 0.90 allocation policy. A 24 GB card can reject a larger request.
+
+An optional `pool_rows` sets a shared KV allocation for a maximum of 24 whole-state lanes. The row count must be divisible by 256, at least twice the logical context plus 256 and no greater than the ordinary reservation. At depth `d`, the scheduler limits live branches to the number that can fit even when charged the whole prompt plus `d` rows each. It reserves an additional copy of the original prompt and 256 spare rows. It retains excess work for later traversal. Set `stream_width` to control how these live histories are split into physical forwards. Changing the allocation is an experimental profile change.
+
+The [Windows SM86 build](../experiments/cuda/README.md) uses `apply.py --windows-sm86 --gqa` and `reserve.py --windows` on a separate clean checkout. The combined Linux installer and hybrid presets are outside that diagnostic.
+
 For the Qwen4-35B-A3B hybrid profile, whole-state retention is available without the CUDA patch. Use a fresh process with the unmodified engine and the [pinned split weights](qwen4.md). The measured state-copy trials use a single active sequence with additional retained states.
 
 ~~~python
 from sampling_maps import LlamaCpp
 model = LlamaCpp("models/qwen4_35b", context=18432, branch_slots=2, guarded_top_k=True)
 ~~~
+
+To keep fork states in host RAM use `fork_mib=4096` in place of `branch_slots`. This policy serializes whole hybrid states at forks, compares the bytes on each restore and falls back to replay when no eligible state is available. The retained byte limit covers saved states and verification scratch. It excludes model weights, process memory and the working map. Use the same fast-mode controls as for retained device states.
 
 Use `mode="fast"` in the builder and compare to a fresh singleton without retention. The [hybrid experiments](../research/state-results.md) show why a match in sampled tokens alone is insufficient. Work on simultaneous hybrid rows is tracked separately from the dense presets.

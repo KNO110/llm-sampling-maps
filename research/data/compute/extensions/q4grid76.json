@@ -1,0 +1,188 @@
+{
+  "anchor": "pass",
+  "details": [
+    {
+      "tokens": 1097,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "2",
+      "final_sha": "ebfb65fa6de75abe73b8a61fde6915e6828af97e6e77289b60948beb03f87d70",
+      "program_sha": "c2d28f3da2bf7340e1a528fd04d94202e3830d5a564a48d5a891a2bdaab7a0c5"
+    },
+    {
+      "tokens": 839,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "1",
+      "final_sha": "4951a5d3c86b1c9b36d157b55911e5cae2bebc94f71a00096ced88c5ba827086",
+      "program_sha": "4e99332eb4b2f8fe45ded5f4c708d4e25ec08763cf6f8994e449bff449e3a54a"
+    },
+    {
+      "tokens": 1393,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "2",
+      "final_sha": "f59d0a075e979349f221cce941db5820b2a5375ccd4b7bb7962c2a26ca3a9500",
+      "program_sha": "00d860f401cd90771c47796e7e5536702bf63ecf5506ec6945017e4121fbfc55"
+    },
+    {
+      "tokens": 1255,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "1",
+      "final_sha": "a2eef25a1e5cd2589863ad45365f9554ca87fc160bd9a3581994da7539ba496b",
+      "program_sha": "f4a98da6994da8236be808388e268b394417fc0b99ee5a4d84c789a8aa069dde"
+    },
+    {
+      "tokens": 1378,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "3",
+      "final_sha": "4f567c8ad588d4356fb59b7d051073b73f87d267480de3f5dbfb17b162bd6219",
+      "program_sha": "38e03e92a94924cf321979eaf87cf29c84d4594abc1a1859dbc7cbb25e5c9a74"
+    },
+    {
+      "tokens": 3721,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "2",
+      "final_sha": "b6b25477117b19c8d414221b41947c3a6bb123cbe0a9126b844ecfe5607185b6",
+      "program_sha": "9618d327d3f913f32d1532301ccce2911e5e03533c6c4c29f972f0834761bab0"
+    },
+    {
+      "tokens": 2376,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "1",
+      "final_sha": "96e092e4f92fd03a18cc3553091619527dbfce4a753df04c2c20cbc76f60609f",
+      "program_sha": "f18e716815f33b56fef1eaff492fb98f6c6af1d515c78f583fd5ba9336034902"
+    },
+    {
+      "tokens": 2152,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "3",
+      "final_sha": "93e314c0d1a0083e7dc167c71f2629045d46343c0a4869d0ed90e5c74c7501c0",
+      "program_sha": "92d4626fcfff574175d5c586a66e2ff1aef430ddc41122fe77a9a7f217710265"
+    },
+    {
+      "tokens": 2596,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "3",
+      "final_sha": "9e5dba68e1d6048fde68b5b58c31bfed16fd66341497b14995abb7a8fb45c13c",
+      "program_sha": "5d437a08ed8ed234bf28983064d53c054cb72b3a8a3509a46e055a67090ab0af"
+    },
+    {
+      "tokens": 1193,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "3",
+      "final_sha": "95c3a18303c6b527a1feb5a6aa52c8cc4df3dcc73f14581c28c2ec45b9229483",
+      "program_sha": "1287d027b42bdc0f38214b250adb6893609e86ff7a61801f7171aa47d14def91"
+    },
+    {
+      "tokens": 2352,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "2",
+      "final_sha": "6c2968418b5ff82714e9de081dfb3bc0bf9c481a38077f55b754054ead1e7677",
+      "program_sha": "01af8aacbb188eb2bd26b39551a2752f3e5b770795daf1b6930654d1010a0c6e"
+    },
+    {
+      "tokens": 1134,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "4",
+      "final_sha": "4be1539dd2a812002a5e361c646211b4c7ac3e90d9fb65798393e18a2e083260",
+      "program_sha": "19f5a7f53e8e24189a6fee5ddd607dd5ccec3135b9c44a03981b2bf34c895904"
+    }
+  ],
+  "axes": [
+    [
+      [
+        0.6000000238418579,
+        0.9700000286102295,
+        0.0
+      ],
+      [
+        0.6499999761581421,
+        0.9700000286102295,
+        0.0
+      ]
+    ],
+    [
+      [
+        0.6499999761581421,
+        0.949999988079071,
+        0.0
+      ],
+      [
+        0.6499999761581421,
+        0.9700000286102295,
+        0.0
+      ]
+    ],
+    [
+      [
+        0.6499999761581421,
+        0.9700000286102295,
+        0.009999999776482582
+      ],
+      [
+        0.6499999761581421,
+        0.9700000286102295,
+        0.029999999329447746
+      ]
+    ]
+  ],
+  "controls": [],
+  "grades": {
+    "pass": 12
+  },
+  "stability": {
+    "token": {
+      "status": "exact",
+      "first_difference": 750,
+      "lower_exact": "335544/671089",
+      "upper_exact": "335544/671089",
+      "point": [
+        0.6000000238418579,
+        0.9300000071525574,
+        0.0
+      ]
+    },
+    "final_text": {
+      "status": "exact",
+      "first_difference": 750,
+      "lower_exact": "335544/671089",
+      "upper_exact": "335544/671089",
+      "point": [
+        0.6000000238418579,
+        0.9300000071525574,
+        0.0
+      ]
+    },
+    "verdict": {
+      "status": "unchanged",
+      "first_difference": null,
+      "lower_exact": null,
+      "upper_exact": null,
+      "point": null
+    }
+  },
+  "measured": "dbe2bb637e99e67acd853d6b9f02f08cd42cae275ae5db6e776253ea38a14c3e",
+  "control": "01ea86e6af3c6204cdc62d742874756303de8371a16e376f226fffcdab9051b1"
+}

@@ -9,6 +9,7 @@ import sqlite3
 import struct
 import time
 from dataclasses import dataclass
+from itertools import chain
 from pathlib import Path
 
 from .storage import canonical, parse, require, sha
@@ -16,18 +17,58 @@ from .storage import canonical, parse, require, sha
 BOX = struct.Struct("<6I")
 
 
+class TokenPath:
+    """Persistent chunks for live histories that usually require just the last token."""
+
+    __slots__ = ("depth", "previous", "tail")
+    CHUNK = 64
+
+    def __init__(self, previous, tail, depth):
+        self.previous = previous
+        self.tail = tail
+        self.depth = depth
+
+    @classmethod
+    def extend(cls, parent, token):
+        if isinstance(parent, tuple):
+            if len(parent) < cls.CHUNK:
+                return parent + (token,)
+            # A resumed prefix can be longer than a single chunk.
+            return cls(parent, (token,), len(parent) + 1)
+        if len(parent.tail) == cls.CHUNK:
+            return cls(parent, (token,), parent.depth + 1)
+        return cls(parent.previous, parent.tail + (token,), parent.depth + 1)
+
+    def __len__(self):
+        return self.depth
+
+    def __iter__(self):
+        node = self
+        chunks = []
+        while isinstance(node, TokenPath):
+            chunks.append(node.tail)
+            node = node.previous
+        return chain(node, *reversed(chunks))
+
+    def __getitem__(self, index):
+        if index == -1:
+            return self.tail[-1]
+        return tuple(self)[index]
+
+
 @dataclass
 class Node:
     id: int
     parent: int
-    prefix: tuple
+    prefix: tuple | TokenPath
     regions: list
     answer: dict | None = None
     archived_depth: int | None = None
 
     def retired(self):
         # A committed internal prefix needs only the new token and parent ID.
-        return Node(self.id, self.parent, self.prefix[-1:], [], archived_depth=len(self.prefix))
+        token = (self.prefix[-1],) if self.prefix else ()
+        return Node(self.id, self.parent, token, [], archived_depth=len(self.prefix))
 
     def record(self):
         token = self.prefix[-1] if self.prefix else -1

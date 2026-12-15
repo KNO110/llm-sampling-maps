@@ -1,0 +1,215 @@
+{
+  "anchor": "pass",
+  "details": [
+    {
+      "tokens": 1589,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "2",
+      "final_sha": "ff613a6e5a5ae383f28377d723d4933094ea91ddf6b97400aeb380b76d5911ff",
+      "program_sha": "7dbebbce82c2244521782927762a0503dc6e6d957031cb305f8455e71780cd64"
+    },
+    {
+      "tokens": 1308,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "2",
+      "final_sha": "e3e0ade741a394f1c923f21c815b0c61fa36e251cdd8c16887720edba9230b69",
+      "program_sha": "06ae03ec2796521b87733ea7ff3d0427ff8712657e60b3bd0e4a07040268c94a"
+    },
+    {
+      "tokens": 1416,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "1",
+      "final_sha": "01b6b82d1f66d2f0d9ec4c29b1b065dfc8a25e849d5c1c57b0148d6acdbabba3",
+      "program_sha": "98efb36cb1345c30106c4e46705e2300341ff39f3658775c16b829926355ff93"
+    },
+    {
+      "tokens": 1491,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "1",
+      "final_sha": "0e92476cb68ac57a4c7da2a27cf51bb306a333a1a4b4187689717eba200fbc87",
+      "program_sha": "bcbd937ee6f445206c4e0137a0761982d9c7590f5368f134bc3c26585e190c41"
+    },
+    {
+      "tokens": 1315,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "2",
+      "final_sha": "f4cb3528a57635f66a604db03ac797cfe1b2b43c824f14b062957cf139579332",
+      "program_sha": "fefcf6cc96b2e37c2003d10743d8bdfc3aa29a8066e45fc7009260f2af588823"
+    },
+    {
+      "tokens": 1422,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "1",
+      "final_sha": "f205855ffedbc732cb0a8e4d630b24fa11a3af8bcd0bc0e4865d78a49e9a457a",
+      "program_sha": "109a5b70a0eb45cf432c48e84fc82fa712dd442beca09ba1d4b1dbc955805387"
+    },
+    {
+      "tokens": 3026,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "3",
+      "final_sha": "40502c9de0f1f3efab00bb075d2bd82b7607303df505f0f364c210a771e96063",
+      "program_sha": "8f39c624b54cb105f4273b626a2183827adac5cdbe8eb7d5a9754cd1e4fe4371"
+    },
+    {
+      "tokens": 2651,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "2",
+      "final_sha": "a3f2cfa60877bc5d70b6f3af55b98d284629ea0da9f38e8844894df94f9c7915",
+      "program_sha": "22b4a96e7d5c9ec90b9f84fcd4eddfb31746768abf976a9b6597f120e2467f0d"
+    },
+    {
+      "tokens": 2314,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "1",
+      "final_sha": "71759dd573900b79bdbdb55063d06fa4b69aee0853baeda414f3eebd60f43d01",
+      "program_sha": "d9ec76645a4b3c882cbed94b1a023c276524ec6ff0cc0c692cddadfc6ff4a154"
+    },
+    {
+      "tokens": 1798,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "2",
+      "final_sha": "1c987e6e69c9f1de48c46838212ca9cae8989ba03201f4c4ff07889b79a8a82b",
+      "program_sha": "c5965919140a6b53eecc94653901bb0bb01301444deec58889cf82963fc83dcd"
+    },
+    {
+      "tokens": 1705,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "1",
+      "final_sha": "7ec58558c10beb6939ea45046a6fa1df4d64215b40175188b5c005baa1ec48f7",
+      "program_sha": "ddb007114c1cb6cd67d6a467499eae4ffe8aa746f3c0258022817bc96d68d895"
+    },
+    {
+      "tokens": 1377,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "2",
+      "final_sha": "887300e4c44f94e2da04941fcfeca80d5a0f5f8a7123027c528200205b731661",
+      "program_sha": "95cddb94605b60fa37c5cacd84c9e956b6751163d2649a423dbcdc0c9ef235a0"
+    },
+    {
+      "tokens": 1464,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "4",
+      "final_sha": "37c30568de7ef224bbcbfe33737700edca5c74fa494742ae7cd10fbe697233a1",
+      "program_sha": "5df20412a16b3bde6dd62fcaccdfff90d4b3dd95c39c3da7eda6adbdd47ccb9e"
+    },
+    {
+      "tokens": 1376,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "2",
+      "final_sha": "7394d85497fdbb8f69822b0e5fde22e6077841bc4e0a98e04e70f4c9f070f77d",
+      "program_sha": "29d5edc6a9170e910fff879e93d997412757e115b1f855f04bb6782ea3369bb9"
+    },
+    {
+      "tokens": 1376,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "1",
+      "final_sha": "68cadf3d37759481c9ed64e37210eb55cb424b7e60244314521ad69a98943116",
+      "program_sha": "1c89bad6e47fed12fdd3f56b3647f7aee2898ad8a2a5b0ecd9393ef760cff63e"
+    }
+  ],
+  "axes": [
+    [
+      [
+        0.6000000238418579,
+        0.9700000286102295,
+        0.0
+      ],
+      [
+        0.6499999761581421,
+        0.9700000286102295,
+        0.0
+      ]
+    ],
+    [
+      [
+        0.6499999761581421,
+        0.949999988079071,
+        0.0
+      ],
+      [
+        0.6499999761581421,
+        0.9700000286102295,
+        0.0
+      ]
+    ],
+    [
+      [
+        0.6499999761581421,
+        0.9700000286102295,
+        0.009999999776482582
+      ],
+      [
+        0.6499999761581421,
+        0.9700000286102295,
+        0.029999999329447746
+      ]
+    ]
+  ],
+  "controls": [],
+  "grades": {
+    "pass": 15
+  },
+  "stability": {
+    "token": {
+      "status": "exact",
+      "first_difference": 27,
+      "lower_exact": "335544/671089",
+      "upper_exact": "335544/671089",
+      "point": [
+        0.6000000238418579,
+        0.9300000071525574,
+        0.0
+      ]
+    },
+    "final_text": {
+      "status": "exact",
+      "first_difference": 27,
+      "lower_exact": "335544/671089",
+      "upper_exact": "335544/671089",
+      "point": [
+        0.6000000238418579,
+        0.9300000071525574,
+        0.0
+      ]
+    },
+    "verdict": {
+      "status": "unchanged",
+      "first_difference": null,
+      "lower_exact": null,
+      "upper_exact": null,
+      "point": null
+    }
+  },
+  "measured": "fb23a948f77e709daa9a0c134260fa68508ab7cca7199a8bd2eb58ce0fc5f797",
+  "control": "a1a01f7de4e8289bb1903984df258f87b6ee1cfea46deebcd1793c5921b3b627"
+}

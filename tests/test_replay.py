@@ -133,6 +133,22 @@ class Stateful(Synthetic):
         return self.head((*self.active, token))
 
 
+@pytest.mark.parametrize("order", ["dfs", "prefix_order"])
+def test_long_strict_resume_preserves_edges_and_partial_prefixes(tmp_path, order):
+    domain = Domain([0.6, 0.9, 1.0], [0.95, 1.0], 0)
+    dest = tmp_path / "long"
+    setup = {"max_tokens": 270, "checkpoint": dest, "record_heads": True}
+    ref = MapBuilder(Synthetic(290), domain).build("foo", 42, max_tokens=270)
+    first = MapBuilder(Stateful(290), domain, strategy=order)
+    partial = first.build("foo", 42, max_nodes=430, **setup)
+    assert partial.answers and partial.metadata["frontier_lcp"]
+    assert partial.compare(ref)["different"] == "0"
+    resumed = MapBuilder(Stateful(290), domain, strategy=order)
+    result = resumed.build("foo", 42, resume_if_exists=True, **setup)
+    assert result.complete and result.compare(ref)["different"] == "0"
+    assert replay(dest).compare(ref)["same"] == str(domain.count)
+
+
 @pytest.mark.parametrize("order", ["dfs", "level", "progressive"])
 @pytest.mark.parametrize("seed", [42, 71])
 def test_inference_only_on_cache_misses(tmp_path, order, seed):

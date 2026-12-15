@@ -25,6 +25,7 @@ class SequenceCache {
     };
     size_t limit = 0, used = 0, threshold = 32;
     bool verify = true;
+    bool whole_forks = false;
     std::list<State> states;
     void trim(size_t reserve) {
         while (used > limit - reserve) {
@@ -51,6 +52,36 @@ class SequenceCache {
         limit = mib * size_t(1024 * 1024);
         verify = check_roundtrip;
         threshold = min_tokens;
+        whole_forks = false;
+    }
+
+    void configure_forks(size_t mib) {
+        ensure(mib > 0, "positive fork budget required");
+        configure(mib, true, 1);
+        whole_forks = true;
+    }
+
+    bool fork_mode() const { return whole_forks; }
+
+    void save_fork(llama_context* ctx, const History& live, Stats& counters) {
+        ensure(whole_forks, "fork retention disabled");
+        auto t = Clock::now();
+        const auto size = llama_state_seq_get_size(ctx, 0);
+        const auto cost = size + live.size() * sizeof(llama_token);
+        if (!size || cost < size || cost > limit || size > limit - cost) {
+            counters["snapshot_skips"]++;
+            return;
+        }
+        trim(cost);
+        State record{live, std::vector<uint8_t>(size)};
+        ensure(llama_state_seq_get_data(ctx, record.bytes.data(), size, 0) == size,
+               "could not capture complete branch state");
+        states.push_back(std::move(record));
+        used += cost;
+        counters["snapshots"]++;
+        counters["snapshot_written_bytes"] += double(size);
+        counters["snapshot_save_s"] += seconds(t);
+        counters["snapshot_peak_bytes"] = std::max(counters["snapshot_peak_bytes"], double(used));
     }
     // At a path switch or long extension compare complete histories. Restore
     // only when the saved path covers a useful suffix beyond the current KV.
@@ -59,8 +90,11 @@ class SequenceCache {
         if (!limit || target.empty() ||
             (retained >= live.size() && target.size() - 1 - retained < threshold))
             return retained;
+        if (whole_forks && retained == live.size())
+            return retained;
         auto best = states.end();
-        size_t keep = retained;
+        const size_t baseline = whole_forks ? 0 : retained;
+        size_t keep = baseline;
         for (auto it = states.begin(); it != states.end(); ++it) {
             const auto& ids = it->history;
             size_t n = std::min(ids.size(), target.size() - 1);
@@ -68,7 +102,9 @@ class SequenceCache {
                 continue;
             auto common = std::mismatch(ids.begin(), ids.begin() + n, target.begin());
             size_t length = size_t(common.first - ids.begin());
-            if (length > keep && length - retained >= threshold) {
+            if (whole_forks && length != ids.size())
+                continue;
+            if (length > keep && length - baseline >= threshold) {
                 best = it;
                 keep = length;
             }
@@ -83,7 +119,7 @@ class SequenceCache {
             trim(scratch);
         }
         auto t = Clock::now();
-        if (live.size() - retained >= threshold) {
+        if (!whole_forks && live.size() - retained >= threshold) {
             size_t size = llama_state_seq_get_size(ctx, 0);
             size_t cost = size + live.size() * sizeof(llama_token);
             if (size && cost <= limit - scratch - protected_bytes &&
@@ -123,7 +159,7 @@ class SequenceCache {
         counters["snapshot_restore_s"] += seconds(t);
         counters["snapshot_hits"]++;
         counters["snapshot_read_bytes"] += double(data.size());
-        counters["snapshot_avoided_tokens"] += double(keep - retained);
+        counters["snapshot_avoided_tokens"] += double(keep - baseline);
         return keep;
     }
 };
