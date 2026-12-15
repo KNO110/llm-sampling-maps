@@ -6,6 +6,7 @@
 
 - Keep the chosen color mode, camera and compatible coordinates when changing maps. Browse collections in filtered order.
 - Choose both maps in one library dialog. Search with typo tolerance, filter by outcome, star maps and prioritize matching prompts.
+- Browse with fixed-position arrows and jump to a result by clicking the map counter or pressing **G**. The Recent list keeps its order during navigation.
 - Compare final outputs, full generations and token IDs side by side. Jump to the first difference, resize the inspector and step through point history.
 - Filter by verdict and sort by share, length or ID. Verdict overlays distinguish gains and losses.
 - Explore eight guided experiments from twelve measured maps. Start with HumanEval/76, trace a shared prefix across two long outputs, compare all 27 thinking settings or inspect paired RTX 4090 timings.

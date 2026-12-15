@@ -188,7 +188,15 @@ export function Dialog({
   );
 }
 
-export function Guide({ close }: { close: () => void }) {
+export function Guide({
+  multiple,
+  examples,
+  close,
+}: {
+  multiple: boolean;
+  examples: boolean;
+  close: () => void;
+}) {
   return (
     <Dialog title="Map guide" close={close} className="map-guide">
       <div className="guide-grid">
@@ -216,7 +224,8 @@ export function Guide({ close }: { close: () => void }) {
           <p>
             <strong>Complete</strong> means every setting has a recorded output.
             Unknown regions still need computation. <strong>EOG</strong> means
-            the model emitted an end token. Limit means it reached the token cap.
+            the model emitted an end token. Limit means it reached the token
+            cap.
           </p>
           <p>
             <strong>Pass / Fail</strong> grades the model’s answer against the
@@ -227,9 +236,15 @@ export function Guide({ close }: { close: () => void }) {
           <h4>Keyboard shortcuts</h4>
           <dl>
             {[
-              ["Previous / next map", "[", "]"],
+              ...(multiple
+                ? [
+                    ["Previous / next map", "[", "]"],
+                    ["Jump to map number", "G"],
+                  ]
+                : []),
               ["Open library", "L"],
-              ["Recorded examples", "E"],
+              ...(examples ? [["Recorded examples", "E"]] : []),
+              ["Open files", "Ctrl O"],
               ["Search answers", "/"],
               ["Back / forward", "Alt ←", "Alt →"],
               ["Change dimension", "1", "2", "3"],
@@ -252,9 +267,11 @@ export function Guide({ close }: { close: () => void }) {
           </dl>
           <h4>Compare two maps</h4>
           <p>
-            In Library, choose Compare two. Set A, then choose a compatible B.
-            Use Ctrl+Enter to apply. Pin an answer to compare two points on one
-            map.
+            In Library, {multiple ? "" : "add another file, then "}choose
+            Compare two. Set A, then choose a compatible B. Use Ctrl+Enter to
+            apply. Pin an answer to compare two points on one map.
+            {multiple &&
+              " Click the map number to jump within the filtered list."}
           </p>
         </div>
       </div>

@@ -188,15 +188,13 @@ export function Detail({
             {answer.stop === "eog" ? "EOG" : "Limit"}
           </span>
           <div className="flex">
-            {(answer.ids.length > 32 || answer.text.length > 64 || alt) && (
-              <button
-                title="Expand response"
-                aria-label="Expand response"
-                onClick={() => setBig(true)}
-              >
-                <Maximize2 size={14} />
-              </button>
-            )}
+            <button
+              title="Expand response"
+              aria-label="Expand response"
+              onClick={() => setBig(true)}
+            >
+              <Maximize2 size={14} />
+            </button>
             {!other && (
               <button
                 title={pinned ? "Unpin answer" : "Pin answer for comparison"}
@@ -207,6 +205,7 @@ export function Detail({
               </button>
             )}
             <button
+              className="output-format"
               onClick={() => tokens(!showTokens)}
               aria-pressed={showTokens}
             >

@@ -19,6 +19,9 @@ export function useCatalog(files: File[], active: number) {
   const [filters, setFilters] = useState(initialFilters);
   const [stars, setStars] = useState<Set<File>>(new Set());
   const [recent, remember] = useState<File[]>([]);
+  // Revisiting a recent map must not move it to the front of the list being paged.
+  const [recentPage, keepRecent] = useState<File[]>([]);
+  const navigationOrder = filters.scope === "recent" ? recentPage : recent;
   const [revision, refresh] = useState(0);
   const [failed, fail] = useState(false);
   const [scan, setScan] = useState(false);
@@ -35,6 +38,7 @@ export function useCatalog(files: File[], active: number) {
     // Appending files keeps this collection's filters. Opening a new collection starts fresh.
     if (!previous.current.length || previous.current[0] !== files[0]) {
       setFilters(initialFilters);
+      keepRecent([]);
       setScan(false);
       setStars(
         (current) =>
@@ -148,20 +152,24 @@ export function useCatalog(files: File[], active: number) {
   }, [files, revision, stars]);
   const original = data.items[active]?.summary;
   const list = useMemo(
-    () => searchRows(data.items, filters, original, stars, recent),
-    [data.items, filters, original, stars, recent],
+    () => searchRows(data.items, filters, original, stars, navigationOrder),
+    [data.items, filters, original, stars, navigationOrder],
   );
   return {
     ...data,
     ...list,
     filters,
-    setFilters,
+    setFilters: (next: Filters) => {
+      if (next.scope === "recent" && filters.scope !== "recent")
+        keepRecent(recent);
+      setFilters(next);
+    },
     scan,
     setScan,
     original,
     stars,
     toggle,
-    recent,
+    recent: navigationOrder,
     failed,
     reset: () => setFilters(initialFilters),
     filtered: isFiltered(filters),

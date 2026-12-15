@@ -277,11 +277,6 @@
 .example-foot button {
   height: 30px;
 }
-.example-button {
-  color: #1b5bba;
-  border-color: #bdd4f5;
-  background: #f2f7ff;
-}
 @media (max-width: 950px) {
   .example-detail {
     padding: 24px 0 24px 22px;

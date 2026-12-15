@@ -1,10 +1,32 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { readFile } from "node:fs/promises";
 
 const maps = (...names: string[]) =>
   names.map((n) => resolve("../examples/" + n + ".lsmap"));
+
+async function navigationLayout(page: Page) {
+  await page.evaluate(() => document.fonts.ready);
+  return page
+    .locator(
+      ".topbar .brand, .filename svg, .library-trigger, .map-stepper .icon, .map-counter, .actions button, .coordinate .step-field",
+    )
+    .evaluateAll((elements) =>
+      elements.map((el) => {
+        const { x, y, width, height } = el.getBoundingClientRect();
+        return [x, y, width, height];
+      }),
+    );
+}
+
+async function jump(page: Page, number: string) {
+  await page.keyboard.press("g");
+  const field = page.getByRole("textbox", { name: "Map number" });
+  await expect(field).toBeFocused();
+  await field.fill(number);
+  await field.press("Enter");
+}
 test.beforeEach(async ({ page }) => {
   await page.context().setOffline(true);
   await page.goto(pathToFileURL(resolve("dist/index.html")).href);
@@ -85,6 +107,113 @@ test("the library keeps its search and sort, and navigation follows those result
   await expect(page.locator(".library-row")).toHaveCount(4);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("the navigation controls stay fixed as names, digit counts and run details change", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  const good = await readFile(maps("primes-71")[0]);
+  const other = await readFile(maps("power-fast")[0]);
+  const files = Array.from({ length: 101 }, (_, i) => ({
+    name:
+      (i % 2 ? "Throughput trials · " + "long-name-".repeat(12) : "Test · ") +
+      (i + 1) +
+      ".lsmap",
+    mimeType: "application/octet-stream",
+    buffer: i % 2 ? other : good,
+  }));
+  await page.getByLabel("Select map file").setInputFiles(files);
+  const position = page.locator(".position");
+  await expect(position).toHaveText("1 of 101");
+  const next = page.getByTitle("Next map", { exact: true });
+  for (const [width, height] of [
+    [1440, 900],
+    [1024, 768],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const layout = await navigationLayout(page);
+    for (const n of [9, 99]) {
+      await jump(page, String(n));
+      await expect(position).toHaveText(n + " of 101");
+      expect(await navigationLayout(page)).toEqual(layout);
+      const rect = (await next.boundingBox())!;
+      const x = rect.x + rect.width / 2,
+        y = rect.y + rect.height / 2;
+      await page.mouse.click(x, y);
+      await expect(position).toHaveText(n + 1 + " of 101");
+      expect(await navigationLayout(page)).toEqual(layout);
+      await expect(page.locator(".filename span")).toContainText("long-name-");
+      for (const selector of [".model .tags span", ".topbar", ".model .tags"]) {
+        expect(
+          await page
+            .locator(selector)
+            .evaluateAll((els) =>
+              els.every((el) => el.scrollWidth <= el.clientWidth + 1),
+            ),
+        ).toBe(true);
+      }
+      await page.mouse.click(x, y);
+      await expect(position).toHaveText(n + 2 + " of 101");
+    }
+  }
+  await expect(next).toBeDisabled();
+});
+
+test("number entry follows search results and validates the requested position", async ({
+  page,
+}) => {
+  await page.keyboard.press("l");
+  const search = page.getByLabel("Find a map");
+  await search.fill("task:he76");
+  await expect(page.locator("button.library-grid")).toHaveCount(2);
+  await search.press("Enter");
+  const position = page.locator(".position");
+  await expect(position).toHaveText("1 of 2");
+  const layout = await navigationLayout(page);
+  await position.click();
+  const input = page.getByLabel("Map number", { exact: true });
+  await expect(input).toHaveValue("1");
+  expect(await navigationLayout(page)).toEqual(layout);
+  for (const invalid of ["0", "3", "1.5", "1,0", ""]) {
+    await input.fill(invalid);
+    await input.press("Enter");
+    await expect(input).toHaveAttribute("aria-invalid", "true");
+    await expect(page.getByRole("alert")).toContainText("1 to 2");
+    await expect(page.locator(".filename span")).toHaveText("power.lsmap");
+  }
+  await input.press("Escape");
+  await expect(position).toHaveText("1 of 2");
+  await jump(page, "2");
+  await expect(page.locator(".filename span")).toHaveText("power-fast.lsmap");
+  await expect(position).toHaveText("2 of 2");
+  await page.getByTitle("Reset library filters").click();
+  await expect(position).toHaveText("2 of 12");
+  expect(await navigationLayout(page)).toEqual(layout);
+});
+
+test("recent maps stay in navigation order as each one is opened", async ({
+  page,
+}) => {
+  const next = page.getByTitle("Next map", { exact: true });
+  const name = page.locator(".filename span");
+  await next.click();
+  await expect(name).toHaveText("power-fast.lsmap");
+  await next.click();
+  await expect(name).toHaveText("joint-change.lsmap");
+  await page.getByLabel("Browse maps").click();
+  await page.getByTitle("Recent", { exact: true }).click();
+  await expect(page.locator("button.library-grid")).toHaveCount(3);
+  await page.locator("button.library-grid").first().click();
+  await expect(page.locator(".position")).toHaveText("1 of 3");
+  await next.click();
+  await expect(page.locator(".position")).toHaveText("2 of 3");
+  await expect(name).toHaveText("power-fast.lsmap");
+  await next.click();
+  await expect(page.locator(".position")).toHaveText("3 of 3");
+  await expect(name).toHaveText("power.lsmap");
+  await page.getByTitle("Previous map", { exact: true }).click();
+  await expect(name).toHaveText("power-fast.lsmap");
 });
 
 test("key navigation, resizable inspector and precise controls", async ({
@@ -428,6 +557,16 @@ test("a 1,500-entry collection renders a bounded list and searches beyond the fi
   await expect(page.locator(".position")).toHaveText("1 of 1,500", {
     timeout: 30000,
   });
+  const layout = await navigationLayout(page);
+  await jump(page, "999");
+  await expect(page.locator(".position")).toHaveText("999 of 1,500");
+  await page.getByTitle("Next map", { exact: true }).click();
+  await expect(page.locator(".position")).toHaveText("1,000 of 1,500");
+  expect(await navigationLayout(page)).toEqual(layout);
+  await jump(page, "1,001");
+  await expect(page.locator(".filename span")).toHaveText("batch-1000.lsmap");
+  await jump(page, "1");
+  await expect(page.locator(".position")).toHaveText("1 of 1,500");
   await page.getByLabel("Browse maps").click();
   const modal = page.getByRole("dialog", { name: "Map library" });
   await expect(modal.locator(".results-note")).not.toContainText("Reading", {

@@ -10,14 +10,13 @@ import {
 } from "react";
 import { createRoot } from "react-dom/client";
 import { Detail } from "./Detail";
+import { TopBar } from "./TopBar";
 import { Slider } from "./Slider";
 import { Legend } from "./Legend";
 import { pct, format, gradeOf, asText, coverageHint } from "./format";
 import { Execution } from "./Execution";
 import {
   Box,
-  Layers,
-  FolderOpen,
   Download,
   SlidersHorizontal,
   Maximize2,
@@ -33,24 +32,18 @@ import {
   Info,
   ChevronLeft,
   ChevronRight,
-  FileBox,
   Focus,
-  FileJson,
   ChartNoAxesColumn,
   CheckCircle2,
   AlertCircle,
   ScanSearch,
-  LibraryBig,
-  CircleHelp,
   ChevronDown,
   Undo2,
   Redo2,
-  ListFilter,
   ArrowUpDown,
   XCircle,
   Clipboard,
   CheckCheck,
-  BookOpen,
   ArrowLeft,
   ArrowLeftRight,
 } from "lucide-react";
@@ -112,6 +105,7 @@ import "./style.css";
 import "./controls.css";
 import "./examples.css";
 import "./library.css";
+import "./topbar.css";
 
 const fromBase64 = (encoded: string) =>
   Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0)).buffer;
@@ -174,6 +168,7 @@ async function readFile(f: File) {
 function App() {
   const [collection, setCollection] = useState<File[]>([]);
   const [library, openLibrary] = useState(false);
+  const jumpButton = useRef<HTMLButtonElement>(null);
   const [active, setActive] = useState(0);
   const catalog = useCatalog(collection, active);
   const [guide, showGuide] = useState(false);
@@ -641,8 +636,8 @@ function App() {
     setBoundary(undefined);
     isolate(false);
   }
-  function navigate(step: number) {
-    const item = catalog.results[catalog.position + step];
+  function goToResult(index: number) {
+    const item = catalog.results[index];
     if (!loading && item) switchMap(item.i);
   }
   // Once the first map is visible its shortcuts must already use the current selection.
@@ -698,8 +693,9 @@ function App() {
       } else if (k === "?") showGuide(true);
       else if (k === "e" && sampleFiles.length) showExamples(true);
       else if (k === "l" && collection.length) browse();
-      else if (k === "[") navigate(-1);
-      else if (k === "]") navigate(1);
+      else if (k === "g" && jumpButton.current) jumpButton.current.click();
+      else if (k === "[") goToResult(catalog.position - 1);
+      else if (k === "]") goToResult(catalog.position + 1);
       else if (k === "a") setMode("Answers");
       else if (k === "v") setMode("Correctness");
       else if (k === "f") expand(!expanded);
@@ -827,139 +823,28 @@ function App() {
           e.target.value = "";
         }}
       />
-      <header>
-        <div className="brand">
-          <div className="logo">
-            <Layers size={23} strokeWidth={2.2} />
-          </div>
-          <h1>
-            <span>LLM </span>Sampling Maps
-          </h1>
-        </div>
-        {collection.length > 0 && (
-          <>
-            <button
-              className="library-trigger"
-              title="Library · Open or compare maps (L)"
-              aria-label="Browse maps"
-              disabled={loading}
-              onClick={browse}
-            >
-              <LibraryBig size={16} /> <span>Library</span>
-              <kbd>L</kbd>
-            </button>
-            {collection.length > 1 && (
-              <div className="map-stepper">
-                <button
-                  className="icon"
-                  title="Previous map"
-                  disabled={loading || catalog.position <= 0}
-                  onClick={() => navigate(-1)}
-                >
-                  <ChevronLeft />
-                </button>
-                <span className="position" aria-live="polite">
-                  {catalog.position < 0 ? (
-                    "Outside filter"
-                  ) : (
-                    <>
-                      {format(catalog.position + 1)} <small>of</small>{" "}
-                      {format(catalog.results.length)}
-                    </>
-                  )}
-                </span>
-                <button
-                  className="icon"
-                  title="Next map"
-                  disabled={
-                    loading || catalog.position + 1 >= catalog.results.length
-                  }
-                  onClick={() => navigate(1)}
-                >
-                  <ChevronRight />
-                </button>
-                {catalog.filtered && (
-                  <button
-                    className="filtered"
-                    onClick={catalog.reset}
-                    title="Reset library filters"
-                    aria-label="Reset library filters"
-                  >
-                    <ListFilter size={14} />
-                    <X size={12} />
-                  </button>
-                )}
-              </div>
-            )}
-          </>
-        )}
-        {map && (
-          <button
-            className="filename"
-            onClick={() => showInfo(true)}
-            title="Inspect map metadata"
-          >
-            <FileBox size={15} />
-            <span>{map.name}</span>
-            <Info size={14} />
-          </button>
-        )}
-        <div className="actions">
-          {back && (
-            <button
-              className="action"
-              disabled={loading}
-              onClick={back}
-              title="Return to my maps"
-            >
-              <ArrowLeft />
-              <span>My maps</span>
-            </button>
-          )}
-          {!!sampleFiles.length && (
-            <button
-              className="action example-button"
-              aria-label="Examples"
-              title="Recorded examples (E)"
-              disabled={loading}
-              onClick={() => showExamples(true)}
-            >
-              <BookOpen />
-              <span>Examples</span>
-            </button>
-          )}
-          <button
-            className="icon guide-button"
-            title="Map guide and shortcuts (?)"
-            aria-label="Map guide and shortcuts"
-            onClick={() => showGuide(true)}
-          >
-            <CircleHelp size={18} />
-          </button>
-          {map && (
-            <>
-              <button
-                className="action"
-                onClick={exportMenu}
-                title="Export selection as JSON"
-              >
-                <Download />
-                <span>Export JSON</span>
-              </button>
-            </>
-          )}
-          <button
-            aria-label="Open map"
-            title="Open local files as a new collection (Ctrl+O)"
-            className={map ? "action open-files" : "primary"}
-            onClick={() => file.current?.click()}
-          >
-            <FolderOpen size={16} />
-            <span>Open files</span>
-          </button>
-        </div>
-      </header>
-      {guide && <Guide close={() => showGuide(false)} />}
+      <TopBar
+        name={map?.name}
+        task={map?.metadata.example?.task}
+        catalog={catalog}
+        loading={loading}
+        go={goToResult}
+        jumpButton={jumpButton}
+        browse={browse}
+        inspect={() => showInfo(true)}
+        back={back}
+        examples={sampleFiles.length ? () => showExamples(true) : undefined}
+        guide={() => showGuide(true)}
+        openFiles={() => file.current?.click()}
+        exportSelection={exportMenu}
+      />
+      {guide && (
+        <Guide
+          multiple={collection.length > 1}
+          examples={sampleFiles.length > 0}
+          close={() => showGuide(false)}
+        />
+      )}
       {exporting && (
         <Dialog
           title="Export selection"
@@ -1046,7 +931,7 @@ function App() {
         />
       )}
       {loading && (
-        <div className="loading" role="status">
+        <div className={map ? "loading switching" : "loading"} role="status">
           Reading map…
         </div>
       )}
@@ -1095,11 +980,17 @@ function App() {
                     <Info size={15} />
                   </button>
                 </div>
-                <div className="model-name">{label}</div>
+                <div className="model-name" title={label}>{label}</div>
                 <div className="tags">
                   <span>{meta.mode}</span>
                   {meta.profile?.kv && (
-                    <span>KV {meta.profile.kv.toUpperCase()}</span>
+                    <span
+                      className="kv-tag"
+                      title={"KV cache · " + meta.profile.kv.toUpperCase()}
+                    >
+                      <b>KV </b>
+                      {meta.profile.kv.toUpperCase()}
+                    </span>
                   )}
                   <span>k {meta.top_k}</span>
                   {typeof meta.thinking === "boolean" && (
@@ -1109,11 +1000,11 @@ function App() {
                 <div className="run-grid">
                   <div>
                     <small>Seed</small>
-                    <strong>{meta.seed}</strong>
+                    <strong title={String(meta.seed)}>{meta.seed}</strong>
                   </div>
                   <div>
                     <small>Limit</small>
-                    <strong>{meta.max_tokens}</strong>
+                    <strong>{format(meta.max_tokens)}</strong>
                   </div>
                   <div>
                     <small>Answers</small>
@@ -1355,7 +1246,9 @@ function App() {
                           <ChevronLeft />
                         </button>
                         <span>
-                          {format(intervalIndex + 1)} / {format(changes.length)}
+                          <b>{format(intervalIndex + 1)}</b>
+                          <small>of</small>
+                          <span>{format(changes.length)}</span>
                         </span>
                         <button
                           className="icon"
@@ -1516,13 +1409,6 @@ function App() {
                   >
                     Answers <b>{format(map.answers.length)}</b>
                     <ChevronDown size={14} />
-                  </button>
-                  <button
-                    className="icon"
-                    title="Export selection"
-                    onClick={exportMenu}
-                  >
-                    <FileJson size={16} />
                   </button>
                 </div>
                 {task && <div className="question">{task}</div>}

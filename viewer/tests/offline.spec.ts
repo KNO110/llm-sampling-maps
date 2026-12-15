@@ -194,7 +194,7 @@ test("private research library supports study, coverage and length filters offli
   test.skip(!existsSync(file), "Optional local research data");
   await page.context().setOffline(true);
   await page.goto(pathToFileURL(file).href);
-  await expect(page.locator(".filename span")).toContainText("Joint change");
+  await expect(page.locator(".filename small")).toHaveText("Joint change");
   await expect(
     page.getByRole("region", { name: "Boundary inspection" }),
   ).toBeVisible();
@@ -255,6 +255,13 @@ test("large synthetic partition uses the full index in 3D and slice modes", asyn
   await expect(page.locator(".response").first()).toHaveText("Sample 3");
   await page.getByRole("button", { name: "1D", exact: true }).click();
   await expect(page.locator(".interval-scroll button")).toHaveCount(64);
+  const rows = page.locator(".interval-scroll button");
+  await rows.nth(8).click();
+  const prev = page.getByTitle("Previous interval");
+  const box = await prev.boundingBox();
+  await page.getByTitle("Next interval").click();
+  await expect(rows.nth(9)).toHaveAttribute("aria-current", "true");
+  expect(await prev.boundingBox()).toEqual(box);
 });
 test("the exported file opens without network or library paths", async ({
   page,
@@ -269,6 +276,11 @@ test("the exported file opens without network or library paths", async ({
   await expect(page.getByText("Embedded map")).toBeVisible();
   await expect(page.locator("footer")).toContainText("270 settings");
   await expect(page.locator(".response").first()).not.toBeEmpty();
+  await page.getByLabel("Map guide and shortcuts").click();
+  const guide = page.getByRole("dialog", { name: "Map guide" });
+  await expect(guide).toContainText("add another file");
+  await expect(guide).not.toContainText("Jump to map number");
+  await expect(guide).not.toContainText("Recorded examples");
 });
 async function ready(page: Page) {
   page.on("pageerror", (error) => console.error(error.message));
@@ -316,10 +328,12 @@ test("exact point, camera, cut planes, slices, bounds and comparison", async ({
     if (/^https?:/.test(r.url())) external.push(r.url());
   });
   await ready(page);
-  await page.getByLabel("Select map file").setInputFiles([
-    resolve("../examples/ratio-71.lsmap"),
-    resolve("../examples/ratio-42.lsmap"),
-  ]);
+  await page
+    .getByLabel("Select map file")
+    .setInputFiles([
+      resolve("../examples/ratio-71.lsmap"),
+      resolve("../examples/ratio-42.lsmap"),
+    ]);
   await expect(page.getByText("5.38%").first()).toBeVisible();
   await expect(page.getByText("8.52%").first()).toBeVisible();
   await expect(page.getByText("540", { exact: true }).first()).toBeVisible();

@@ -11,6 +11,7 @@ The viewer opens **HumanEval/76** at the reference point. Three labels answer se
 | Open one or more files | Drop `.lsmap` files onto the workspace or use **Open files** (Ctrl+O). **Library → Add files** keeps the current collection |
 | Find a map | Press **L**. Search by name, task, model or seed. Use ↑ / ↓ and Enter to open a result |
 | Move through the collection | Use **[** and **]**. The arrows follow the library's current search and sort order |
+| Go to a map by number | Click the counter next to **Library** or press **G**. Enter the position within the current results. Press **Enter** to open or **Esc** to cancel |
 | Change color or dimension | **A** for answers, **V** for correctness, **1**, **2** or **3** for dimension |
 | Inspect a point | Drag to rotate, scroll to zoom, right-drag to pan and click a visible surface. Use **Clip** to expose an interior region |
 | Step precisely | Use the small arrows or ↑ / ↓ in a parameter field. Paste the copied coordinates into `lsm query MAP --point T,P,M` |
@@ -25,7 +26,7 @@ Changing maps keeps the color choice and camera orientation. A selected point ca
 
 ### Library
 
-The same dialog opens a single map and sets up comparisons. Select a study on the left or use **Starred** and **Recent**. Stars and query settings stay in memory during the session. Press **Ctrl+F** to return to the search field. Use **Page Up** and **Page Down** to move through a long list.
+The same dialog opens a single map and sets up comparisons. Select a study on the left or use **Starred** and **Recent**. Stars and query settings stay in memory during the session. The arrows preserve the order of the selected **Recent** list as you browse. Clear the filter to return to the whole collection. Press **Ctrl+F** to return to the search field. Use **Page Up** and **Page Down** to move through a long list.
 
 | Search | Matches |
 |---|---|
