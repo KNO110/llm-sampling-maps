@@ -1,5 +1,7 @@
 # Long-generation results
 
+The study asks how far responses diverge, how much prefix work the map shares, and when a different response changes the task outcome. **Map checks** compare recorded tokens and candidate scores with separate model runs. **Grades** come from tests of the generated code or the required mathematical answer. **EOG** means the model emitted an end token.
+
 This extension uses the exact single-sequence profile, the model's own chat template and seed 42. The anchor is (0.6, 0.95, 0). The default output limit is 16,384 tokens, and the fixed context size is 18,432. [Inputs and protocol](thinking-protocol.md) · [Reproduction](../docs/thinking-study.md) · [Operating guide](../docs/long-runs.md)
 
 The primary model here is Nanbeige4.3-3B Q4_K_M. Earlier Qwen3-1.7B results are [historical records](data/thinking/historical-maps.jsonl). These are six deliberately chosen tasks spanning function completion, two level-5 mathematics questions, weighted interval scheduling and a versioned range-sum data structure. One draw stream per prompt and this task selection do not support general accuracy comparisons.
@@ -23,18 +25,20 @@ The enabled runs sampled 51,639 tokens in 402.51 s. Disabled runs sampled 20,543
 
 ### Longer ledger control
 
-At a limit of 65,536 with 67,584 context slots, the ledger answer reached EOG after 22,930 sampled tokens. The reasoning delimiter closed at 21,396. The initial 16,384 IDs and their ordered top-20 score bits matched the earlier trace byte-for-byte. The completed program loaded but failed the example from the prompt. An empty-range case and a separate large-index probe passed. The shorter run remains ungraded. [Extended trace summary](data/thinking/extended-ledger.jsonl) · [Nearest change](data/thinking/extended-scan.jsonl) · [Grade](data/thinking/ledger-grade.jsonl)
+**What was checked?** The first run stopped at 16,384 tokens with reasoning still in progress. We raised the generation cap to 65,536 and the context to 67,584 slots to check whether the longer paths reproduced the earlier map. Both outputs ended naturally. The original 16,384 IDs and ordered top-20 score bits at the reference matched byte for byte. [Explore the two paths](../docs/examples.md#trace-long-responses) · [Extended trace](data/thinking/extended-ledger.jsonl) · [Nearest change](data/thinking/extended-scan.jsonl)
 
 The corresponding [complete extended map](data/thinking/maxlength-verified.jsonl) took 460.51 s for 48,843 distinct nonterminal prefixes. It covered a targeted box of 97 × 9 × 882,638,849 binary32 values (770,543,715,177 triples). The endpoints were selected from a previous stability result. Temperature spans about 0.00000572, top-p about 0.00000048 and min-p only 0.000000291. This is a local stress test of depth with two branches.
 
-| Branch | Sampled IDs | Through close | Settings | Stop | Grade |
+| Branch | Sampled IDs | Through close | Settings | Stop | Generated code |
 |---|---:|---:|---:|---|---|
 | Reference | 22,930 | 21,396 | 746,712,466,254 | EOG | Fail |
 | Alternative | 28,162 | 26,582 | 23,831,248,923 | EOG | Fail |
 
-The first differing ID was at index 2,248. The sequence lengths sum to 51,092. The two paths shared 2,249 nonterminal heads, including the distribution at the divergence itself. An independent native rollout checked the entire alternative. Every reference head was matched against the separate reference trace. Both programs loaded and failed the example and a branching-version test. See [the six probes per program](data/thinking/ledger-checks.json).
+**Map verification.** The first differing ID was at index 2,248. The sequence lengths sum to 51,092. The two paths shared 2,249 nonterminal heads, including the distribution at the divergence itself. An independent native rollout checked the entire alternative. Every reference head matched the separate reference trace.
 
 Across the whole box, truncating both longer histories at 16,384 IDs reproduced the two earlier sequences with exactly the same regions. This was an observed agreement after changing the context capacity from 18,432 to 67,584. It does not certify reuse of KV state across context sizes.
+
+**Generated code.** Both programs loaded and failed the prompt example and a branching-version test. The reference program passed an empty-range case and a separate large-index probe. The short run remains ungraded. [Six probes per program](data/thinking/ledger-checks.json) · [Reference grade](data/thinking/ledger-grade.jsonl)
 
 ## Adaptive local domains
 
@@ -71,7 +75,7 @@ All six enabled grids finished without a prefix-count cap. Each row represents o
 | Ledger | 334,767 | 21 | 0 | 2 | 25 | 2,803.30 |
 | Total | 923,824 | 114 | 122 | 10 | 30 | 7,290.62 |
 
-Across distinct sequences 84 passed, seven failed and 23 were ungraded. The ledger run completed the mapping at the specified length. Twenty of its 21 outputs still had an open reasoning block. The one available final program failed. Shortening a budget by truncating reasoning can change both coverage of grades and the apparent success rate.
+The checker graded 84 distinct responses as pass and seven as fail. Another 23 had no grade. The Ledger grid covered all 27 settings at the 16,384-token cap. Twenty of its 21 distinct outputs still had an open reasoning block. The one completed program failed the task tests. This grid uses different settings from the [two-path Ledger experiment](#longer-ledger-control).
 
 Independent generation at all 162 settings would sample 1,331,030 IDs for these observed lengths. The 114 distinct histories contain 967,804 IDs. Depth-first traversal made 923,824 distinct prefix evaluations and no suffix replay, saving about 30.6% of logical head requests relative to fully independent points. An ideal grid trie can also reach the same prefix count. These figures do not establish an end-to-end speedup over such a control. The measured construction times exclude model loading, prior calibration and isolated program grading. [Full per-label measurements](data/thinking/longgrid-verified.jsonl)
 
@@ -91,7 +95,7 @@ At two predetermined opposite corners of every grid, 24 [independent native gene
 
 The disabled run needed 124,694 distinct prefixes in 916.14 seconds. It had 77 distinct terminal histories, including two without a completed answer. Total enabled construction time was 7.96 times the disabled total. Only the later disabled traversal wrote all candidate heads to the checkpoint. The two series ran sequentially. This time ratio describes the observed runs, with differences in prompt encoding, generated length, branching and recording overhead. It is not a controlled estimate of an intrinsic thinking penalty.
 
-Across the paired programming grids, all 47 previously failing submissions failed a fresh suite run. Forty-six loaded the named callable. One disabled ledger submission failed a separate compile check in the sandbox. [Disabled records](data/thinking/plaingrid-verified.jsonl) · [Paired records](data/thinking/paired-grids.jsonl) · [Failure diagnostics](data/thinking/failed-programs.jsonl)
+A fresh test run reproduced all 47 fail verdicts on generated programs across the paired grids. Forty-six submissions loaded the named callable. One Ledger program from the disabled template did not compile in the sandbox. [Disabled records](data/thinking/plaingrid-verified.jsonl) · [Paired records](data/thinking/paired-grids.jsonl) · [Program diagnostics](data/thinking/failed-programs.jsonl)
 
 ### Where the model work accumulates
 
@@ -112,9 +116,9 @@ At 1,024 tokens, 109 of the eventual 114 histories were already distinct. The re
 
 ### Joint perturbation
 
-The [HumanEval 129 case study](interaction.md) includes the observed failure location, an independent geometry verifier and a magnified view of the single-precision boundary. The original grid produced only passing programs. The closest failure required a joint perturbation. A projected fully known region included all 14 programs reached by the wide run.
+The [HumanEval 129 case study](interaction.md) locates the nearest change in the generated program’s test verdict. It includes an independent geometry verifier and a magnified view of the single-precision boundary. All grid programs passed. Reaching the nearest opposite grade required changing two parameters together. A projected fully known region included all 14 programs reached by the wide run.
 
-![Joint failure and fine temperature structure](../docs/interaction.svg)
+![Test verdicts for generated code after joint and individual parameter changes](../docs/interaction.svg)
 
 The [prefix evidence experiment](frontier.md) compressed the unfinished histories to 808 bytes of additional metadata. It recovered a further 30 exact token-stability results among 98 geometric queries. The [state management follow-up](state-protocol.md) specifies how we test execution cost.
 
@@ -135,6 +139,6 @@ With Qwen4, reasoning ended after 1,737 sampled IDs on both paths. The first dif
 
 The first Qwen4 decode hid the special closing delimiter. It incorrectly classified both paths as unfinished. A vocabulary-only pass restored only the omitted delimiter. A new complete GPU build reproduced the ID sequences, region geometry, anchor head bytes and corrected text over all 15,411,823,270,536,963 settings. The table uses this fresh run. [Model guide](../docs/qwen4.md) · [Decoder evidence](data/thinking/qwen4-decoder.json) · [Per-model profiles](data/thinking/arch-profiles.jsonl) · [Direct anchors](data/thinking/arch-anchors.jsonl) · [Map observations](data/thinking/arch-verified.jsonl)
 
-## Limits
+## Interpreting answer grades
 
 Every interpretation of answer quality depends on the checker and the slice of parameter space. A function can pass the included tests while failing other inputs. A final integer can fail the required format even if the body contains the right number. Exact token changes establish neither a semantic change nor a grade change. Switching the thinking template changes the input tokens. Equal seeds do not force equal outputs across those inputs.

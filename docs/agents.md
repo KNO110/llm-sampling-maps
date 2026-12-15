@@ -10,9 +10,11 @@ An agent can answer questions about recorded generations without a GPU, a model 
 
 ## Try a question
 
-> On demo:power, find the closest change in test verdict. Compare the reference with the witness. Report the first different token, the numerical share of failing regions and whether the map is complete.
+> On demo:power, find the closest setting where the model’s program changes test verdict. How many tokens match the reference? What share of the mapped range produces code that fails the tests? Is the map complete?
 
-A correct answer identifies a passing reference, a failing witness at approximately (0.59953469, 0.95, 0.014426229), first difference at token index 1,421 and about 8.04% failing volume. All points in this domain are covered. The single seed and prompt do not estimate task accuracy.
+The map covers every setting. The reference program passes. At approximately (0.59953469, 0.95, 0.014426229) the program fails the same tests. The outputs share 1,421 tokens. Programs that fail occupy 8.04% of the numerical volume for this prompt and seed.
+
+For a [long-response example](examples.md#trace-long-responses), ask the agent to compare the cutoffs 16,384 and 28,162 on `demo:ledger`. The number of continuing paths drops from two to zero. The generation cap for that run was 65,536. Include `demo:ledger` in the server’s map list when using MCP.
 
 ## Terminal and skill
 

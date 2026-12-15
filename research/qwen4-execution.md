@@ -88,7 +88,7 @@ The first [12-lane trial on the enlarged box](data/compute/trials/fastbox76.json
 
 The pinned [lightning indexer](https://github.com/ggml-org/llama.cpp/blob/88405c1afe4557e6e90e078650d94d61a3a568aa/ggml/src/ggml-cuda/lightning-indexer.cu) selects a different path for four heads and at least eight simultaneous tokens. On this same task, [four physical rows per call](data/compute/trials/fourbox76.json) preserved all 17,404 prefix records. Keeping the original vector scoring kernel while restoring 12 simultaneous rows also [matched the whole tree](data/compute/verified/pickervec.json). The additional experiment with individually padded selection lists [also matched](data/compute/verified/pickerboth.json), taking 40.47 seconds compared with 39.41 for the vector change alone. The named wide profile includes the vector choice. The separate list conversion remains an ablation.
 
-The observed crossover does not guarantee that the selected pool sets will agree on all other prompts. Ties and changes of context, compiler or kernel dispatch are still relevant. Treat the [failed trial](negative-results.md) as part of the evidence.
+Agreement applies to the tested prompt and execution profile. Ties and changes of context, compiler or kernel dispatch can affect pool selection. The [original score mismatch](negative-results.md#longer-runs-and-wider-batches) explains why that timing has no speed ratio.
 
 ## Setup cost
 

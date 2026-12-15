@@ -2,7 +2,7 @@
 
 ![Verdict change near a two-parameter boundary and a close view of binary32 temperature cells](../docs/interaction.svg)
 
-**Question.** How far must the sampler move from a working solution to produce a program that fails the same tests? This is one exploratory result on HumanEval 129, a minimum path problem. It illustrates the distinction between the first token difference and the nearest change in an observable task outcome.
+**How close is the nearest change in test verdict?** On HumanEval 129, a minimum path problem, the map located the nearest setting where the generated program went from passing to failing the same tests. The distance was exact before the map was complete. This study checks the geometry, independently regenerates six outputs and tests the generated programs separately.
 
 The model is Nanbeige4.3-3B Q4_K_M. The run used its own thinking-enabled chat template, llama.cpp b13171, q4_0 KV, context 18,432, a 16,384-token output cap, top-k 20 and seed 42. The anchor A rounds (0.6, 0.95, 0) to binary32. All comparisons below use the same rendered input. The [study design](thinking-protocol.md) specifies how we selected the tasks and the finite grid.
 
@@ -12,7 +12,7 @@ The finite grid crossed three temperatures (0.55, 0.60, 0.65), three top-p value
 
 A separate progressive traversal used every binary32 coordinate on the full product $[0.5,1.5]\times[0.9,1]\times[0,0.1]$. It stopped at its 480-second time budget. No prefix-count cutoff was used. Among 14 different completed programs, one failed. The following settings isolate the effect.
 
-| Probe | Temperature | Top-p | Min-p | Sampled IDs | Verdict |
+| Probe | Temperature | Top-p | Min-p | Sampled IDs | Generated code |
 |---|---:|---:|---:|---:|---|
 | A, reference | 0.6000000238418579 | 0.949999988079071 | 0 | 4,855 | Pass |
 | B, joint change | 0.599550187587738 | 0.9500042796134949 | 0 | 5,584 | Fail |
@@ -58,7 +58,7 @@ The full-domain run visited 51,021 different prefixes. It also replayed 14,253 t
 
 The grid and the progressive traversal recover different information. Their elapsed times are descriptive. A coarse grid can miss an interaction, and an adaptive point search could find this failure quickly. Its detection cost and the cost of certifying the nearest possible distance are different questions. One selected prompt supplies no population estimate of missed failures.
 
-## Can an online query find this failure without a map?
+## Finding the same verdict change in a live search
 
 We ran the [separate-checker protocol](state-protocol.md) twice. Neither run loaded a precomputed grade table or the previous map. Each started with an empty exchange and generated the anchor from the beginning. Every completed program was sent to a different machine and checked in a fresh container.
 

@@ -46,7 +46,7 @@ The first Qwen3.5-2B CPU case illustrates a failure of a replacement policy. All
 | 4 | Replace | 4 | 0 | 0 |
 | 2 | Keep original, skip further saves | 4 | 8 | 0 |
 
-This isolates an observed dependence on which states were retained. It does not identify a unique cause in the engine. A capacity of two with no overwrites passed this particular case with one additional replayed token. The implementation uses this conservative policy for later tests. The [negative evidence](negative-results.md) includes the original mismatch and per-capacity records.
+This isolates an observed dependence on which states were retained. It does not identify a unique cause in the engine. A capacity of two with no overwrites matched the reference in this case with one additional replayed token. The implementation uses this policy for later tests. The [cache comparison](negative-results.md#identical-outputs-can-conceal-changes-after-a-branch-copy) includes the original mismatch and per-capacity records.
 
 ### Eight seeds on one CPU input
 

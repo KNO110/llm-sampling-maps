@@ -1,19 +1,28 @@
-# Negative results, failures and limits
+# Numerical limits and trial exclusions
+
+The [timing register](run-table.md) includes all measured runs. Only comparisons with matching maps and ordered candidate scores contribute a speed ratio. This page explains the excluded comparisons, observed resource limits and costs of alternative search strategies.
+
+| What was checked | Practical consequence |
+|---|---|
+| **Numerical agreement** | Changing the batch or cache layout can change candidate scores. Verify each new workload against the single-sequence reference. |
+| **Coverage** | A time or prefix budget can leave parts of a wide domain unknown. [Use a complete window](../docs/long-runs.md) when a smaller range is sufficient. |
+| **Output length** | Every setting can have a recorded output even if the model reaches its generation cap. [Check termination and answer grades separately](thinking-results.md#longer-ledger-control). |
+| **Search cost** | Replaying prefixes and maintaining a search queue can cost more than building the map. Compare total time for the same query. |
 
 ## Longer runs and wider batches
 
-* The first [wider Qwen4 box](data/compute/trials/fastbox76.json) had 815 different ordered score heads among 10,617 common prefixes. The first appeared at depth 1,858 after a prompt of 206 tokens. The run returned 16 histories instead of 13. Its 38.59 s time is ineligible for a ratio. The failure occurred with the same nominal 12-lane settings that passed the earlier 27-point grid. This is a counterexample to extrapolating finite verification to a new domain.
+* **Qwen4, HumanEval/76.** On the first [wider box](data/compute/trials/fastbox76.json), ordered candidate scores differed at 815 of 10,617 common prefixes. The first difference appeared at depth 1,858 after a prompt of 206 tokens. The trial returned 16 histories and the reference returned 13. We excluded the 38.59 s trial from speed ratios. The same nominal 12-lane settings had matched on the earlier 27-point grid. A [later trial with vector scoring](data/compute/verified/pickervec.json) matched all 17,404 prefixes on the wider box.
 * The first [dynamic allocation trial](data/compute/trials/grow115.json) could not restore native states after the stream count changed. A subsequent [layout guard](data/compute/trials/grown115.json) rejected the incomplete header interpretation. Both traversals used the safe replay path for 45,148 tokens. They took 129.55 and 126.98 s, without changing any answer. The later implementation checks the outer magic, original slot, stream count and empty trailing descriptors, then verifies each reconstructed state byte for byte. It took [73.00 s](data/compute/trials/resize115.json) on the same input.
 
-* A [16,384-token Ledger map](data/compute/trials/fastledger.json) reached full coverage on 27 coordinates with 21 terminal histories. Twenty histories exhausted the token cap. A completed map can contain mostly unfinished programs. The [shorter timing experiment](throughput-extension.md) tests generation cost alone.
+* **Ledger grid.** The [16,384-token build](data/compute/trials/fastledger.json) covered all 27 settings. Of the 21 distinct outputs, 20 stopped at the token cap. The [timing comparison](throughput-extension.md) measures the cost of constructing that map. The separate [long-generation check](thinking-results.md#longer-ledger-control) followed two paths to their end tokens in a smaller region.
 * Reserving eight extra Qwen4 device states on the tested 4090 exceeded the 90% memory policy during initialization. The run did not start. Six extra states fit. The shared-pool and host-state experiments use separate memory policies.
 * The first [15-row Qwen4 forward](data/compute/trials/all15q129.json) took 40.55 seconds to build. It produced 14 answers instead of 15, with all 27 point labels different. Among 1,047 common prefixes, 109 had different ordered payloads. The first appeared at depth 145 as the number of active histories rose from eight to ten. No acceleration is credited to this run. The [five-row physical forwards](data/compute/trials/pool15q129.json) at the same live capacity passed every comparison.
 * In the [striped projection sweep](data/compute/proj37.jsonl), the new implementations retained all 394,174,464 tested output words, including repeated measurements. Dividing the final reduction among four warps increased shared-memory traffic and usually took longer. For Q4_K with inner dimension 3,072 at 12 columns, the ratio of the original adaptive kernel time to the striped time was about 0.85.
 * The [shorter value loop](data/compute/width37.jsonl) changed 512 of the 4,585 score payloads checked before the first failed measurement window. The [unmodified loop control](data/compute/width-same.jsonl) had no discrepancy. Restricting only the key loop passed a [23,312-payload sweep](data/compute/width-key45.jsonl) and the [whole 115 map](data/compute/trials/query115.json), but took 67.12 s compared with 66.96 s in the combined baseline. This comparison does not establish a timing benefit. Forcing a single fused multiply-add at each value update did not fix the abbreviated loop. See the [ablation script](../experiments/cuda/ordering.py).
 
-Preserve failed attempts separately from corrected measurements. [Study results](results.md) · [Raw tables](data)
+[Study results](results.md) · [Raw tables](data)
 
-## Batch invariance did not hold
+## When batch size changed the output
 
 On Nanbeige and Qwen3, three original tasks per model and two repetitions, level-order execution gave these totals. A batch size indicates the maximum active sequence count. The model may see fewer sequences when the frontier is small. Width one used the strict DFS reference.
 
@@ -31,7 +40,7 @@ Deepest-frontier execution took 5.30 s at width 64, again with zero matching who
 
 In controlled short-prefix probes, duplicate continuations, repeated evaluation, reordered rows, rollback and replay each reproduced the same head in 72 of 72 within-geometry comparisons. Only 7 of 72 comparisons between a batch and a singleton agreed bitwise. Even singleton evaluation under a changed context geometry matched the original single-sequence head in only 48 of 96 comparisons. This is evidence against assuming numerical invariance. The tests do not isolate every possible cause or prove the correctness of cache reuse on other architectures. [Diagnostic records](data/diagnostics.jsonl)
 
-## General verdict search can lose
+## When building the full map took less time
 
 On 80 development maps the initial global priority search visited 15,280 prefixes and replayed another 37,595 tokens. Its 112.61 s exceeded 40.50 s for complete construction. An interleaved comparison on the same tasks measured 111.82 s for global priority, 46.88 s for bounded DFS and 41.26 s for a complete map with its verdict query. Bounded DFS eliminated the replayed tokens, but the queue and distance calculations still cost time. Only two cases had changing verdicts. The default verdict traversal is bounded DFS. The original global priority strategy remains available. [Scheduler trials](data/schedules.jsonl)
 
@@ -72,14 +81,13 @@ On six longer disabled-template programming and mathematics grids, exact offline
 | The Qwen4 tokenizer marked the reasoning delimiters as control tokens. Default detokenization omitted the close marker. | The original grade was unavailable. Restore only the two reasoning delimiters, verify the difference in a vocabulary-only pass and rebuild on the GPU. All token IDs, geometry and corrected text agreed. [Evidence](data/thinking/qwen4-decoder.json) |
 | A local edit changed the grading recipe digest between the two machines during live search. | Reject responses from the different version. The first request waited 70.80 s before the pinned version returned a verdict. Retain the timing and repeat the entire search with a fresh exchange. [Both runs](interaction.md) |
 
-## Scope of the evidence
+## Which results transfer to another workload?
 
 - The original tasks were reused for arithmetic and implementation checks. They are not independent replications of the method's usefulness. Several later performance studies also share prompts.
-- The held-out and follow-up checks compare a single typed-output protocol at short limits. A low pass rate can make prefix rejection easier. A stable incorrect answer is still incorrect.
+- The initial held-out and follow-up checks compare an integer-output protocol at short limits. A low pass rate can make prefix rejection easier. The [longer programming study](code-holdout-results.md) uses a separate test suite for each task.
 - Tokenization, prompt formatting, EOG handling, RNG conversion and quantization all matter. A shared seed across different execution profiles does not imply a shared answer.
 - The reported timings are from a single rented host and local development machines. Package compilation, VM activity, CPU scheduling and concurrent non-inference work can affect wall-clock observations. Process-local calibration is excluded from warmed comparisons. It can dominate a short one-off job.
-- MOE-specific state handling, general speculative decoding, penalties, grammar changes, unbounded temperature ranges, portable correctly rounded libm and guaranteed fast-mode invariance have not been established. No custom fused CUDA classifier or universal service-speed claim is made.
-- A public release, dependency license review for every distribution target and independent external replication remain separate decisions.
+- The [numerical profile](../docs/numerics.md) fixes the sampler and arithmetic. Penalties, grammar changes and speculative rejection can alter token choices. A new platform, arithmetic implementation or fast-mode kernel requires its own agreement check.
 
 ## Parallel execution without operator changes
 

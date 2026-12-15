@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1110" height="459" viewBox="0 0 1110 459" role="img" aria-labelledby="name detail">
-<title id="name">A joint parameter change reverses the program verdict</title><desc id="detail">Nanbeige, HumanEval 129, seed 42. A and both single-axis changes pass. B fails. At B, changing temperature by even one representable value can reverse the result.</desc>
+<title id="name">A change in the generated program’s test verdict</title><desc id="detail">Nanbeige, HumanEval 129, seed 42. Generated code passes at A and after either change alone. The program at B fails. One temperature step toward A reverses the grade.</desc>
 <rect width="100%" height="100%" fill="white" rx="8"/><g font-family="system-ui,Arial,sans-serif">
-<text x="30.00" y="39.00" font-size="22" fill="#152840" font-weight="720" text-anchor="start">A failure missed by the 27-point grid</text>
+<text x="30.00" y="39.00" font-size="22" fill="#152840" font-weight="720" text-anchor="start">A change in test verdict between grid points</text>
 <text x="30.00" y="67.00" font-size="14" fill="#50637b" font-weight="450" text-anchor="start">HumanEval 129   ·   Nanbeige4.3-3B   ·   Thinking enabled   ·   Seed 42   ·   Min-p 0</text>
 <path d="M566.00,90.00 L566.00,401.00" stroke="#dce4ee" stroke-width="1"/>
-<text x="30.00" y="105.00" font-size="16" fill="#152840" font-weight="680" text-anchor="start">Changes from reference A</text>
+<text x="30.00" y="105.00" font-size="16" fill="#152840" font-weight="680" text-anchor="start">Tests of the generated code</text>
 <rect x="364.00" y="94.00" width="12.00" height="12" rx="3" fill="#168570"/>
 <text x="382.00" y="105.00" font-size="13" fill="#50637b" font-weight="450" text-anchor="start">Pass</text>
 <rect x="453.00" y="94.00" width="12.00" height="12" rx="3" fill="#c4513c"/>

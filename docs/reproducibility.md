@@ -22,6 +22,8 @@ The exhaustive executable evaluates 12,582,913 temperatures for each of eight sy
 
 ## Hardware and software for the reported runs
 
+The context sizes below describe the initial experiments. The [reasoning study](../research/thinking-results.md) used 18,432 context slots by default and 67,584 for the extended Ledger check. Its [reproduction guide](thinking-study.md) lists the separate commands and inputs.
+
 RTX 4090, reported 24,564 MiB, NVIDIA driver 610.57.04, CUDA toolkit 13.3.73, Ubuntu 24.04, glibc 2.39, GCC 13.3, Python 3.12.16. Use CUDA architecture 89, release shared libraries with all flash-attention quantizations enabled. The adapter fixes prefill chunks to 64 and requests logits for the final token of each chunk. Original controls use four CPU threads, 99 requested GPU layers, normal EOG handling, a 3,072-token context, Q4_0 K/V and k=20. The long study uses 6,144 context slots. Batch diagnostics use 512 per sequence and an extra slot for shared prompts.
 
 Use `profile="llama-b13171"` for commit `88405c1afe4557e6e90e078650d94d61a3a568aa` or `profile="llama-2b4e7f6"` for `2b4e7f64687f56f8e25d5f89fd2be50ba7f32c5a`. Build the adapter and engine together in separate build trees. Dynamic linking to an unrelated library can invalidate a result. The supplied numerical fingerprints depend on the target process.

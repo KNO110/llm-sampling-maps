@@ -1,5 +1,7 @@
 # A wider binary32 box on HumanEval/38
 
+The two completed maps agreed on all 246,042 prefix records and every setting. The single-sequence run reused earlier results, while the accelerated run computed its prefixes from scratch. Their times therefore describe different workloads. The [matched timing study](throughput-extension.md) compares runs with the same starting information.
+
 ## Separate workloads
 
 The [target](data/compute/fanout.json) contains every binary32 triple in the rounded ranges [0.595, 0.605] × [0.9495, 0.9505] × [0, 0.05]. The prompt, seed 137 and 16,384-token limit match the earlier HumanEval/38 box. There are 2,894,960,426,385,766,748 triples.

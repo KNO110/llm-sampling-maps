@@ -1,6 +1,8 @@
 # Programming with active reasoning
 
-We used the [prospective protocol](code-holdout-protocol.md). Each attempt covers 28,659,590,127,469,298 binary32 settings in a small three-dimensional domain. A task is the independent unit. The two seeds on the same input are paired observations. All grades below refer to the fixed isolated test suite for the task.
+We used the [prospective protocol](code-holdout-protocol.md). Each attempt targets 28,659,590,127,469,298 binary32 settings in a small three-dimensional domain. A task is the independent unit. The two seeds on the same input are paired observations.
+
+**Completion** measures how many domains the builder covered within its time budget. **Head agreement** compares recorded token candidates and scores with independent inference. **Pass / fail** grades the generated program against the task’s isolated test suite.
 
 ## Nanbeige4.3-3B
 
@@ -10,7 +12,7 @@ All 72,377 independently generated anchor heads matched. Construction took 2,277
 
 We found the exact nearest token change in 15 cases. In one complete map the sequence was constant. At the final-text level we observed 14 exact changes, one constant case and one bounded result. The anchor passed the tests on all 16 attempts. Ten completed maps had constant passing grades. For two of the six partial maps, every unclassified region was far enough away to certify the nearest test failure. Four grade distances remain unresolved.
 
-| HumanEval task | Seed | First failure distance | Temperature | Top-p | Min-p | First differing index (zero-based) |
+| HumanEval task | Seed | Nearest verdict change | Temperature | Top-p | Min-p | First differing index (zero-based) |
 |---|---:|---|---:|---:|---:|---:|
 | 76 | 71 | 15490045/21474836 | 0.5995346903800964 | 0.949999988079071 | 0.01442622859030962 | 1,421 |
 | 117 | 71 | 701/16777 | 0.5999582409858704 | 0.949999988079071 | 0 | 355 |
@@ -44,7 +46,7 @@ All 16 primary runs had a separately generated anchor. All 18,973 anchor heads m
 | Confirmed changes to tokens and final text | 3 of 16 |
 | Confirmed changes to test outcome | 1 of 16 |
 | Sequences evaluated | 22 |
-| Passed / failed | 20 / 2 |
+| Programs passing / failing the task tests | 20 / 2 |
 | Shortest / median / longest generation | 399 / 1,051 / 10,447 |
 
 All 22 sequences had a nonempty reasoning section, a final response and a model end token. For the completion rate, a paired task bootstrap gives a 95% interval of 81.25% to 100%. With eight tasks this is a descriptive result for this cohort.
@@ -73,6 +75,8 @@ python benchmarks/code_report.py --root research/data/code-qwen4 --check
 ~~~
 
 ## Engineering follow-up on HumanEval/76
+
+The [interactive example](../docs/examples.md#beyond-a-27-point-grid) uses the complete follow-up map. The original time-limited run stays in the prospective analysis above.
 
 We revisited the censored Nanbeige seed 71 run after closing the original analysis. A fresh singleton traversal took 384.42 s, covering all 28,659,590,127,469,298 settings. It reproduced every one of the 38,836 previously scored prefixes, matched the known labels and visited 11,291 additional prefixes. The corresponding accelerated traversal took 137.91 s and matched all 50,127 ordered heads and all 12 terminal labels. This fits the original 300 s time allowance on this input. The original observation remains censored.
 

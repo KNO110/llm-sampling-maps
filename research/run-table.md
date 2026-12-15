@@ -1,14 +1,14 @@
 # Timed construction trials
 
-Each row links to one measured run. Times are seconds. The first clock covers building and writing the map. The second includes calibration, loading, warm-up and reopening. Device memory is the sampled peak in GiB. Points count settings in the requested domain. A single grid or box is one dependent workload.
+Each row links to one measured run. **Build** covers construction and export in seconds. **Total** adds calibration, loading, warm-up and reopening. GPU memory is the sampled peak in GiB. Points count settings in the requested domain. **Longest output** counts sampled tokens, including outputs that reached the configured cap.
 
-Ratios use the named depth-first single-sequence control. They appear only for a complete match that passed [independent verification](../benchmarks/verify_tree_pair.py). A different or incomplete trial retains its measured cost. The answer count includes histories that ended at a length limit. A dash indicates a comparison that does not apply.
+A **singleton** row gives the single-sequence reference. A linked control indicates an [independently verified match](../benchmarks/verify_tree_pair.py) and the ratio divides reference time by trial time. **Different** means the computed trees disagreed. Those rows retain their times and omit the ratio. These checks compare runs of the map builder. Model answers are graded separately.
 
-See [method and interpretation](throughput-extension.md), [negative results](negative-results.md) and [canonical traversal receipts](data/compute/verified/). Run `python benchmarks/run_table.py --check` to validate this file.
+See [method and interpretation](throughput-extension.md), [trial exclusions](negative-results.md) and [canonical traversal receipts](data/compute/verified/). Run `python benchmarks/run_table.py --check` to validate this file.
 
 ## Nanbeige4.3-3B
 
-| Workload | Run | Control or status | Points | Prefixes | Answers | Max tokens reached | Build | Ratio | Total | Ratio | GPU GiB |
+| Workload | Run | Control or status | Points | Prefixes | Answers | Longest output | Build | Ratio | Total | Ratio | GPU GiB |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | box38 | [refbox38](data/compute/trials/refbox38.json) | singleton | 462,045,257,865,129,840 | 81,185 | 71 | 2,865 | 579.407 | — | 589.836 | — | 4.06 |
 | box38 | [refbox38b](data/compute/trials/refbox38b.json) | singleton | 462,045,257,865,129,840 | 81,185 | 71 | 2,865 | 566.346 | — | 577.161 | — | 4.06 |
@@ -47,7 +47,7 @@ See [method and interpretation](throughput-extension.md), [negative results](neg
 
 ## Qwen4-35B-A3B
 
-| Workload | Run | Control or status | Points | Prefixes | Answers | Max tokens reached | Build | Ratio | Total | Ratio | GPU GiB |
+| Workload | Run | Control or status | Points | Prefixes | Answers | Longest output | Build | Ratio | Total | Ratio | GPU GiB |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | box76 | [refbox76](data/compute/trials/refbox76.json) | singleton | 462,045,257,865,129,840 | 17,404 | 13 | 3,705 | 210.053 | — | 244.460 | — | 19.40 |
 | box76 | [fastbox76](data/compute/trials/fastbox76.json) | different | 462,045,257,865,129,840 | 18,726 | 16 | 3,323 | 38.594 | — | 67.103 | — | 20.95 |

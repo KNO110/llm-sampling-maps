@@ -1,6 +1,8 @@
-# Measurements
+# Initial measurements
 
 14 December 2026 · Research preview 0.1.0 · [Protocol](protocol.md) · [Follow-up](follow-up.md) · [Reproduction](../docs/reproducibility.md) · [Aggregate data](data/aggregate.json)
+
+The first experiments below test search strategies and numerical agreement on short outputs. For multi-thousand-token tasks, see [long generations](thinking-results.md), [program checks](code-holdout-results.md) and [matched GPU timings](throughput-extension.md). A verdict grades the model’s output. A resolved case means the method answered the search question, regardless of the grade.
 
 All accelerator results below used one RTX 4090. The main engine was llama.cpp b13171. The first model was Nanbeige4.3-3B Q4_K_M. Unless specified, the reference used one sequence, top-k 20, Q4_0 KV, fixed per-depth draws and the binary32 box [0.5, 1.5] × [0.9, 1] × [0, 0.1]. Temperatures follow both filters. No weights were trained. All interval estimates marked 95% use paired task-cluster resampling, 20,000 draws and NumPy PCG64(409013). They quantify task variation in these samples. Hardware variability and systematic error require independent replication.
 
@@ -132,4 +134,4 @@ The eight-row synthetic test compared 100,663,304 direct temperature decisions o
 
 The [programming cohort](code-holdout-results.md) measures full domain completion, test changes and seed sensitivity with active reasoning. The [state experiments](state-results.md) compare whole-map times and every visited head under different cache policies. The [batching study](batch-results.md) separates operator costs, numerical controls, whole-map generation and possible expert-weight reuse.
 
-For limitations on accuracy, scheduling, batch arithmetic and hardware generalization, see [negative results](negative-results.md).
+See [numerical limits and trial exclusions](negative-results.md) for the effects of scheduling, batch arithmetic and hardware changes.

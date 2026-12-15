@@ -93,7 +93,7 @@
 <circle cx="498.00" cy="190.59" r="5" stroke="white" stroke-width="1" fill="#00836c"/>
 <text x="323.80" y="135.00" font-size="13" fill="#1765c2" font-weight="650" text-anchor="middle">109 / 114</text>
 <text x="316.80" y="344.00" font-size="12" fill="#a24113" font-weight="700" text-anchor="end">8.94%</text>
-<text x="586.00" y="38.00" font-size="20" fill="#152840" font-weight="740" text-anchor="start">Program and integer checks</text>
+<text x="586.00" y="38.00" font-size="20" fill="#152840" font-weight="740" text-anchor="start">Grades for model answers</text>
 <text x="586.00" y="65.00" font-size="13" fill="#50637b" font-weight="450" text-anchor="start">Same model and seed · thinking template on and off</text>
 <rect x="588.00" y="94.00" width="12.00" height="12" rx="3" fill="#00836c"/>
 <text x="605.00" y="105.00" font-size="12" fill="#152840" font-weight="570" text-anchor="start">Pass</text>

@@ -1,5 +1,7 @@
 # Evaluating generated programs
 
+The checker grades the code in a model’s final response. A `fail` verdict identifies a program that did not satisfy the task’s tests. To check whether the map reproduces model inference, use the separate [score and token audit](head-audit.md).
+
 Use the [fixed HumanEval input](../benchmarks/datasets.json), pin the checker and isolate each candidate from network access, user files and the inference process. The study treats the generated text as untrusted. Never import or execute a candidate in the process running the model. The checked-in scripts assume an isolated grading host with a trusted container runtime.
 
 ## Two modes of evaluation

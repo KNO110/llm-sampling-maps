@@ -22,10 +22,12 @@ lsm query demo:power --temperature 0.5995346903800964 --top-p 0.949999988079071 
 
 `--brief` omits text and IDs. Only request final-answer excerpts when needed and allowed. `lsm query` without `--brief` can return the entire generation.
 
-## Interpret the evidence
+## Report the result
 
 - Match the user's question to the observable. A changed token does not establish a different final answer or test grade.
-- Report the seed, mode, coverage, relevant coordinates, distance bounds and zero-based first differing token when available. `exact` is conditional on the specified sampler, domain and engine. `bounded` leaves uncertainty. `unchanged` is local to this run. Unknown points, limits and missing grades are distinct from checked failures.
+- Report the seed, mode, coverage, relevant coordinates, distance bounds and zero-based first differing token when available. `exact` is conditional on the specified sampler, domain and engine. `bounded` leaves uncertainty. `unchanged` is local to this run.
+- State what each check evaluates. Coverage describes the parameter domain. EOG or a token cap describes why generation stopped. Pass and fail refer to the model output under the selected checker. Keep unknown settings, missing grades, checker errors and runtime mismatches separate.
+- Distinguish the longest observed output from the configured token cap. Include the checker verdict when it answers the question. For timings, identify the control, timed steps and whether the measured outputs matched.
 - Numeric shares weight grid entries equally and dense axes by rounding-cell width. A share is not accuracy over independent tasks.
 - For comparisons, require identical axes. Compare verdicts only with the same checker. Use `cross_profile` or `--cross-profile` deliberately and state what changed. Token IDs need a shared vocabulary. Prefer `final_text` for different vocabularies.
 - A complete map can include capped answers. `prefix_growth` needs complete coverage. Prefix counts do not measure elapsed time.

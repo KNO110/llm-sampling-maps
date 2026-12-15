@@ -4,6 +4,8 @@
 
 Download the [viewer ZIP](https://github.com/KNO110/llm-sampling-maps/releases/download/v0.2.0/llm-sampling-maps-0.2.0-viewer.zip), extract it and open **index.html** in a desktop browser. It works offline and contains 12 measured maps. WebAssembly is required. If WebGL2 is unavailable the viewer uses 2D slices. Choose **Examples** for the [guided experiments](examples.md).
 
+The viewer opens **HumanEval/76** at the reference point. Three labels answer separate questions. **Complete map** means every setting has a recorded output. **EOG** means the model emitted its end token. **Pass** means the generated program passed the task’s tests.
+
 | Action | How |
 |---|---|
 | Open one or more files | Drop `.lsmap` files onto the workspace or use **Open files** (Ctrl+O). **Library → Add files** keeps the current collection |

@@ -1,6 +1,8 @@
 # Complete reasoning maps on one RTX 4090
 
-The measurements below are paired engineering observations for specific tasks. A prefix is a full token history before the next prediction. The engineering goal is a lower wall time for the identical requested domain and length. Every accepted experiment kept the same ordered top-20 IDs and score bits on every prefix, exact coordinate assignments, terminal histories and stopping reasons. The accelerated backend remains experimental.
+**How much time does batching save when building the same map?** Each pair compares single-sequence and accelerated construction on one RTX 4090 with the same prompt, draws, domain and token cap. A prefix is the token history before a prediction. To report a ratio, we required identical ordered top-20 IDs and score bits at every prefix, identical coordinate assignments, terminal histories and stopping reasons. The accelerated backend remains experimental.
+
+The times measure **whole-map construction**. Model answer grades come from a separate test suite and play no role in the timing ratio. See the [complete register](run-table.md) for individual timings and [numerical exclusions](negative-results.md) for mismatches.
 
 ## What is timed
 
@@ -10,7 +12,7 @@ The original unmodified single-sequence engine used depth-first traversal. We co
 
 ## Results
 
-The [complete trial register](run-table.md) includes all controls, mismatches and secondary comparisons. The following table shows representative stages of the work.
+The table shows representative trials. For HumanEval/38, the first 72-lane pair measured 6.46×. [Combining both execution orders](#reversing-the-execution-order) gives 6.36× for construction and 5.78× with setup and reload.
 
 The [larger HumanEval/38 extension](large-extension.md) tests a wider interval and a warm control with recorded heads. Its timing is accounted for separately.
 
@@ -111,4 +113,4 @@ python benchmarks/repeats.py --check
 python benchmarks/program_followup.py
 ~~~
 
-See [the numerical study](qwen4-execution.md), [negative results](negative-results.md) and [raw timing records](data/compute/trials/). A larger ratio on one matrix operation is an operator measurement only.
+See [the numerical study](qwen4-execution.md), [trial exclusions](negative-results.md) and [raw timing records](data/compute/trials/). A larger ratio on one matrix operation applies only to that operation.

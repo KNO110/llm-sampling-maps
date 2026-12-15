@@ -46,7 +46,7 @@ class Chart:
 
     def save(self, path):
         self.body.append("</g></svg>")
-        path.write_text("\n".join(self.body) + "\n", encoding="utf-8")
+        path.write_text("\n".join(self.body) + "\n", encoding="utf-8", newline="\n")
 
 
 def speed(data):
@@ -151,11 +151,11 @@ def interaction():
     c = Chart(
         1110,
         459,
-        "A joint parameter change reverses the program verdict",
-        "Nanbeige, HumanEval 129, seed 42. A and both single-axis changes pass. "
-        "B fails. At B, changing temperature by even one representable value can reverse the result.",
+        "A change in the generated program’s test verdict",
+        "Nanbeige, HumanEval 129, seed 42. Generated code passes at A and after either change alone. "
+        "The program at B fails. One temperature step toward A reverses the grade.",
     )
-    c.label(30, 39, "A failure missed by the 27-point grid", 22, DARK, 720)
+    c.label(30, 39, "A change in test verdict between grid points", 22, DARK, 720)
     c.label(
         30,
         67,
@@ -163,7 +163,7 @@ def interaction():
         14,
     )
     c.line(566, 90, 566, 401)
-    c.label(30, 105, "Changes from reference A", 16, DARK, 680)
+    c.label(30, 105, "Tests of the generated code", 16, DARK, 680)
     for pos, key in [(364, "pass"), (453, "fail")]:
         c.bar(pos, 94, 12, palette[key], 12)
         c.label(pos + 18, 105, key.capitalize(), 13)
@@ -306,7 +306,7 @@ def long_grids():
     c.label(
         x(6) - 10, 344, f"{series[6]['heads'] / series[-1]['heads']:.2%}", 12, "#a24113", 700, "end"
     )
-    c.label(586, 38, "Program and integer checks", 20, DARK, 740)
+    c.label(586, 38, "Grades for model answers", 20, DARK, 740)
     c.label(586, 65, "Same model and seed · thinking template on and off", 13)
     colors = {"pass": TEAL, "fail": "#cb5d45", "ungraded": "#dce4ef", "unknown": "#8996a9"}
     for i, (tag, name) in enumerate([("pass", "Pass"), ("fail", "Fail"), ("ungraded", "Ungraded")]):

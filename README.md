@@ -1,6 +1,6 @@
 # LLM Sampling Maps
 
-Find the smallest change in **temperature**, **top-p** and **min-p** that changes a token, a final answer or a test verdict. A map fixes the prompt, model, sampler and seed. Open it later and inspect any recorded point offline.
+Explore how **temperature**, **top-p** and **min-p** change a model’s response. Find the nearest setting where a token, the final text or a test verdict changes. Inspect the saved map offline.
 
 [**Download the desktop viewer**](https://github.com/KNO110/llm-sampling-maps/releases/download/v0.2.0/llm-sampling-maps-0.2.0-viewer.zip) · [Examples](docs/examples.md) · [CLI and Python](docs/quickstart.md) · [AI agents](docs/agents.md)
 

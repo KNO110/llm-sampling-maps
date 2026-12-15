@@ -17,21 +17,22 @@ def register():
         "# Timed construction trials",
         "",
         (
-            "Each row links to one measured run. Times are seconds. The first clock covers building "
-            "and writing the map. The second includes calibration, loading, warm-up and reopening. "
-            "Device memory is the sampled peak in GiB. Points count settings in the requested domain. "
-            "A single grid or box is one dependent workload."
+            "Each row links to one measured run. **Build** covers construction and export in seconds. "
+            "**Total** adds calibration, loading, warm-up and reopening. GPU memory is the sampled "
+            "peak in GiB. Points count settings in the requested domain. **Longest output** counts "
+            "sampled tokens, including outputs that reached the configured cap."
         ),
         "",
         (
-            "Ratios use the named depth-first single-sequence control. They appear only for a "
-            "complete match that passed [independent verification](../benchmarks/verify_tree_pair.py). "
-            "A different or incomplete trial retains its measured cost. The answer count includes "
-            "histories that ended at a length limit. A dash indicates a comparison that does not apply."
+            "A **singleton** row gives the single-sequence reference. A linked control indicates "
+            "an [independently verified match](../benchmarks/verify_tree_pair.py) and the ratio "
+            "divides reference time by trial time. **Different** means the computed trees disagreed. "
+            "Those rows retain their times and omit the ratio. These checks compare runs of the "
+            "map builder. Model answers are graded separately."
         ),
         "",
         (
-            "See [method and interpretation](throughput-extension.md), [negative results](negative-results.md) "
+            "See [method and interpretation](throughput-extension.md), [trial exclusions](negative-results.md) "
             "and [canonical traversal receipts](data/compute/verified/). "
             "Run `python benchmarks/run_table.py --check` to validate this file."
         ),
@@ -41,7 +42,7 @@ def register():
         lines += [
             f"## {model}",
             "",
-            "| Workload | Run | Control or status | Points | Prefixes | Answers | Max tokens reached | Build | Ratio | Total | Ratio | GPU GiB |",
+            "| Workload | Run | Control or status | Points | Prefixes | Answers | Longest output | Build | Ratio | Total | Ratio | GPU GiB |",
             "|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
         ]
         keys = sorted(rows, key=lambda k: (rows[k]["case"], rows[k]["status"] != "singleton", k))
@@ -78,4 +79,4 @@ if __name__ == "__main__":
         if text != path.read_text(encoding="utf-8"):
             raise SystemExit("timing register changed")
     else:
-        path.write_text(text, encoding="utf-8")
+        path.write_text(text, encoding="utf-8", newline="\n")

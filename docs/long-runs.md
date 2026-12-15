@@ -1,5 +1,7 @@
 # Long generations and thinking
 
+Try `lsm growth demo:ledger --limits 16384 28162` before starting a model. The [saved two-path map](examples.md#trace-long-responses) shows how much of each response existed at both cutoffs. The original run allowed 65,536 tokens. Both outputs ended earlier.
+
 The `[chat]` section uses the text template embedded in a trusted GGUF. The adapter passes the model's own `enable_thinking` flag. It rejects a template that renders both settings identically. This helper targets the simple system/user text templates tested here. For another template, use a fully rendered prompt. Input formatting, the generation limit, the KV format and the execution profile are part of the result.
 
 ~~~sh
