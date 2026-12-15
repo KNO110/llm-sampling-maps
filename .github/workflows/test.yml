@@ -43,7 +43,7 @@ jobs:
       - run: python benchmarks/run_table.py --check
       - run: python benchmarks/repeats.py --check
       - run: python benchmarks/large_extension.py --check
-      - run: python benchmarks/decoder_boundary.py --check
+      - run: python benchmarks/decoder_boundary.py --check --native
       - run: python benchmarks/program_followup.py
       - run: python benchmarks/code_report.py --root research/data/code-qwen4 --check
       - run: python benchmarks/code_report.py --check

@@ -124,6 +124,18 @@ def check(results):
     if len(results) == 2:
         left, right = results["extend"], results["tree"]
         heads, overlap = left["heads"], left["comparison"]
+        if left["complete"] and right["complete"] and overlap["different"] == "0":
+            receipt = DATA / "verified" / "fastfan38.json"
+            proof = json.loads(receipt.read_bytes())
+            require(
+                left["digest"] == proof["reference"]
+                and right["digest"] == proof["trial"]
+                and proof["prefixes"] == left["prefixes"] == right["prefixes"] == heads["prefixes"]
+                and proof["leaves"] == left["answers"] == right["answers"]
+                and proof["points"] == left["points"] == right["points"] == overlap["same"]
+                and heads["different_heads"] == 0,
+                "mismatched complete-tree receipt",
+            )
         require(
             left["other"] == right["digest"]
             and left["local_traversal"] == heads
