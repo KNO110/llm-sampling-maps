@@ -43,7 +43,47 @@ def parse(data):
     return json.loads(data.decode("utf8"), parse_constant=_bad_number)
 
 
+def check_destination(path, *, sources=(), checkpoints=(), html=False):
+    """Keep exports separate from inputs and all SQLite state, including live sidecars."""
+    target = Path(path).resolve()
+    if target.is_dir():
+        raise IsADirectoryError(f"Expected an output file, got the directory {target}")
+    protected = {Path(p).resolve() for p in sources if p}
+    require(target not in protected, "choose an output file separate from the input")
+    work = {Path(p).resolve() for p in checkpoints if p}
+    require(target not in work, "choose an output file separate from the checkpoint")
+    reserved = {
+        "manifest.json",
+        "tree.sqlite3",
+        "tree.sqlite3-wal",
+        "tree.sqlite3-shm",
+        "tree.sqlite3-journal",
+    }
+    if target.name.lower() in reserved and (
+        target.parent in work
+        or target.parent.suffix.lower() == ".lsmwork"
+        or (target.parent / "tree.sqlite3").exists()
+    ):
+        raise ValueError(
+            "choose a separate output file outside the checkpoint database and manifest"
+        )
+    if target.exists():
+        require(target.is_file(), "expected a regular output file")
+        # Refuse to replace an unrelated file even if the caller used a misleading extension.
+        with target.open("rb") as f:
+            prefix = f.read(128)
+        if prefix:
+            valid = (
+                prefix.lstrip().lower().startswith((b"<!doctype html", b"<html"))
+                if html
+                else prefix.startswith(MAGIC)
+            )
+            require(valid, f"refusing to overwrite an unrelated file: {target.name}")
+    return target
+
+
 def write(path, meta, answers, regions, compress=True):
+    check_destination(path)
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     blocks = []

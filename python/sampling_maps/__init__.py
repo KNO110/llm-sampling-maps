@@ -1,6 +1,6 @@
 """Exact response maps over binary32 sampling parameters."""
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 from .audit import audit_heads
 from .backends import Head, ModelBackend, Recorded, Synthetic

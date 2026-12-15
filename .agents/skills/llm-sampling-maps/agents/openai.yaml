@@ -1,0 +1,4 @@
+interface:
+  display_name: "LLM Sampling Maps"
+  short_description: "Inspect saved maps and find sampling changes"
+  default_prompt: "Use $llm-sampling-maps to find the nearest change in verdict and verify it on the recorded map."

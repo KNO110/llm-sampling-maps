@@ -393,6 +393,7 @@ class MapBuilder:
         chunked = bool((advance or advance_rows) and goal == "build" and not record_head)
         previous_rows = {}
         next_resource_check = stats["start_nodes"]
+        last_progress = time.monotonic()
         retain = getattr(self.model, "retain_branch", None) if self.mode == "fast" else None
         matched_prefixes = set()
 
@@ -481,6 +482,9 @@ class MapBuilder:
                         break
                 if store and store.due(stats["nodes"]):
                     save()
+                elif progress and not store and time.monotonic() - last_progress >= 1:
+                    save()
+                    last_progress = time.monotonic()
                 count = batch if max_nodes is None else min(batch, max_nodes - stats["nodes"])
                 if lane_limit:
                     depth = len(scheduler.pending[scheduler.queue[0][1]].prefix)

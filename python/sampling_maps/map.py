@@ -229,8 +229,18 @@ class SamplingMap:
                 report[kind + "_source"] = "recorded_certificate"
         return report
 
-    def compare(self, other, *, allow_different_profiles=False, numeric=False, field="token"):
+    def compare(
+        self,
+        other,
+        *,
+        allow_different_profiles=False,
+        numeric=False,
+        field="token",
+        transitions=False,
+    ):
+        """Intersect the two partitions. Optional grade transitions run from self to other."""
         require(field in ("token", "final_text", "verdict"), "invalid comparison field")
+        require(not transitions or field == "verdict", "transitions require a verdict comparison")
         if self.domain.spec() != other.domain.spec():
             raise ValueError("comparison requires identical domains")
         if not allow_different_profiles:
@@ -285,10 +295,12 @@ class SamplingMap:
                     totals["graded"] += overlap
                     if a["verdict"] != c["verdict"]:
                         totals["verdict_different"] += overlap
-        return {
-            k: str(totals[k])
-            for k in ("same", "different", "unknown", "graded", "verdict_different")
-        }
+                    if transitions:
+                        totals[a["verdict"] + "_to_" + c["verdict"]] += overlap
+        keys = ["same", "different", "unknown", "graded", "verdict_different"]
+        if transitions:
+            keys.extend(("pass_to_pass", "fail_to_pass", "pass_to_fail", "fail_to_fail"))
+        return {k: str(totals[k]) for k in keys}
 
     def save(self, path, *, compress=True):
         self.verify()
