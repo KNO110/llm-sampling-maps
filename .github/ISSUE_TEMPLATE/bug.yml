@@ -1,0 +1,34 @@
+name: Bug report
+description: Report a reproducible problem with the viewer, CLI or engine.
+body:
+  - type: markdown
+    attributes:
+      value: Use synthetic or bundled examples. For sensitive issues, read SECURITY.md first. Do not attach private maps or checkpoints.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options: [Desktop viewer, CLI, Python API, MCP, Numerical core, Inference adapter, CUDA experiments, Installation, Documentation]
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Version and platform
+      description: Include the package version, OS, Python or browser version and relevant hardware.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the smallest command or sequence of UI actions. State the arithmetic mode if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and observed behavior
+      description: Redact personal paths and output text before including any logs.
+    validations:
+      required: true

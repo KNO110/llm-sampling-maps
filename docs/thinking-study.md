@@ -1,6 +1,6 @@
 # Reproduce the long tasks
 
-Read the [study design](../research/thinking-protocol.md) and [operating guide](long-runs.md) first. Use a disposable working directory for private traces and maps. All commands presume the pinned engine build and Python package. Install the studies extra for PyArrow. Keep generated source and all model transcripts out of public repositories.
+Read the [study design](../research/thinking-protocol.md) and [operating guide](long-runs.md) first. Use a disposable working directory for private traces and maps. All commands presume the pinned engine build and Python package. Install the studies extra for PyArrow. Keep unreviewed transcripts and generated source private. Only the [reviewed examples](examples.md) are included in the distribution.
 
 The [program-checking guide](program-checks.md) covers the separate live evaluator and the independent programming study.
 

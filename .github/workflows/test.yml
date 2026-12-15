@@ -31,8 +31,15 @@ jobs:
         working-directory: viewer
       - run: npm run build
         working-directory: viewer
-      - run: python -m pip install ".[test]"
+      - run: python -m pip wheel --no-deps . --wheel-dir dist/wheel
+      - run: python -c "from pathlib import Path; import subprocess, sys; wheel, = Path('dist/wheel').glob('*.whl'); subprocess.check_call([sys.executable, '-m', 'pip', 'install', str(wheel)+'[test,agent]'])"
       - run: python -m pytest -q
+      - run: python benchmarks/verify_examples.py
+      - run: lsm doctor --text
+      - run: lsm query demo:power --brief --stability --json
+      - run: lsm summary demo:rotation --text
+      - run: lsm init new-study.toml
+      - run: lsm build new-study.toml --progress
       - run: python benchmarks/preflight.py --cpu --reserve-mib 64
       - run: python benchmarks/report.py --check
       - run: python benchmarks/long_report.py --check
@@ -56,6 +63,7 @@ jobs:
       - run: lsm verify out/demo.lsmap
       - run: lsm export out/demo.lsmap
       - run: lsm export examples/ratio-71.lsmap --include examples/ratio-42.lsmap --output out/collection.html
+      - run: lsm export demo:power-fast --include demo:power -o out/collections/he76-boundary.html
       - run: python scripts/pack_viewer.py
       - run: python tests/stress_map.py out/stress.lsmap
       - if: runner.os == 'Linux'
@@ -63,6 +71,16 @@ jobs:
         run: |
           npx playwright install --with-deps chromium
           npx playwright test
+      - name: Save tested release candidates
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: preview-${{ runner.os }}-cp312
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            dist/wheel/*.whl
+            dist/llm-sampling-maps-*-viewer.zip
   sanitizers:
     runs-on: ubuntu-latest
     timeout-minutes: 15

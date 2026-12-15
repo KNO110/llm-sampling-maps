@@ -2,49 +2,100 @@
 
 ## Open a map
 
-Double-click the standalone viewer HTML file, then choose **Open map** or drop an `.lsmap` file on the page. A current browser with WebAssembly is required. WebGL2 enables the 3D view. Slices and the table work without it. The standalone file contains its fonts, scripts, decompressor, index and an example. It does not need a model, Python, an inference GPU or a network connection.
+Download the [viewer ZIP](https://github.com/KNO110/llm-sampling-maps/releases/download/v0.2.0/llm-sampling-maps-0.2.0-viewer.zip), extract it and open **index.html** in a desktop browser. It works offline and contains 12 measured maps. WebAssembly is required. If WebGL2 is unavailable the viewer uses 2D slices. Choose **Examples** for the [guided experiments](examples.md).
 
-After building the viewer and installing the Python package, run `python scripts/pack_viewer.py` from the repository root to produce a local `dist/llm-sampling-maps.html` and a ZIP with both example seeds, a short guide, notices and checksums. The packaging script uses an explicit allowlist. It never searches private experiment directories.
+| Action | How |
+|---|---|
+| Open one or more files | Drop `.lsmap` files onto the workspace or use **Open map** |
+| Find a map | Press **L** in a collection. Filter by task, model, seed, study or coverage. Use ↑ / ↓ and Enter to open a result |
+| Move through the collection | Use **[** and **]**. The arrows follow the library's current search and sort order |
+| Change color or dimension | **A** for answers, **V** for correctness, **1**, **2** or **3** for dimension |
+| Inspect a point | Drag to rotate, scroll to zoom, right-drag to pan and click a visible surface. Use **Clip** to expose an interior region |
+| Step precisely | Use the small arrows or ↑ / ↓ in a parameter field. Paste the copied coordinates into `lsm query MAP --point T,P,M` |
+| Return to a previous point | **Alt+←** and **Alt+→** move through selections on the current map |
+| Read long answers | Drag the inspector divider to resize. Select the expand icon for the full text or token IDs. Press **P** to pin a reference |
+| Find specific answers | Press **/**, search for text or an answer ID and filter by verdict. Sort by length or share |
+| See the nearest change | Click the distance to jump, or use the magnifier to inspect both sides of the boundary |
+| See every interval | Choose **1D** and the varying axis. Step between intervals even when one is too narrow to see |
+| Get help | Press **?** for the guide or **F** to focus the map |
 
-The bundled example is a measured Nanbeige4.3-3B response map for a short arithmetic prompt. At (1, 0.95, 0.05), seed 71, the model answered 540. The requested number of additional liters is 54 / 0.30 − 54 = 126. Use **Nearest change** to move to a witness. **Change coordinates** lists the witness and zero-based token position. The example was selected after observing the outputs. It illustrates the interface, not expected model accuracy.
+Changing maps keeps the color choice and camera orientation. A selected point carries over when the new map has identical axes. If the selection is still at the original reference, the new map opens at its own reference. The **Thinking** color mode falls back to **Answers** on maps without thinking and returns on a compatible map. The library stores its search and sorting for the current collection in memory.
 
-- Drag to rotate, scroll to zoom, right-drag to pan and click a visible surface to select a point. Use **Clip** to expose interior regions.
-- **2D** fixes one axis and uses the other two. **1D** lists every contiguous run on the chosen axis, including one-value intervals invisible at the current display resolution.
-- **Numeric** uses the actual parameter values. **Bit index** assigns equal widths to consecutive representable coordinates or grid entries. The exact lookup is independent of the display scale.
-- The share column uses numeric rounding-cell widths for dense axes and uniform point weights for explicit grids. The bottom status shows the exact coordinate count. Unknown regions remain explicit.
-- **Compare** opens a second file with matching axes. Inspect the active sequences and first difference. For meaningful comparisons use the same token vocabulary. **Export** downloads JSON for the current selection.
+Use **Compare** for an external file, or choose another map from the collection. Matching axes are required. The left selector holds the active map. **Display → Compare by** switches between token IDs, final text and verdict. Token comparisons need matching model hashes or two built-in synthetic providers. Verdict comparisons need matching checker metadata. Large comparisons can omit aggregate percentages. For exact fractions use the CLI.
+
+**Numeric** positions axes by actual value. **Bit index** assigns equal widths to consecutive recorded values. Neither changes the lookup. Shares use rounding-cell widths for dense axes and uniform weights on explicit grids. The bottom status shows the exact coordinate count. Unknown regions remain separate from finished answers without a verdict.
+
+**Export JSON** saves a selection with coordinates, lengths, grades and changes. Including full outputs, token IDs, filenames and raw metadata is optional. A standalone HTML export from `lsm export MAP` always contains the entire requested map, including its recorded text. Review files before sharing.
 
 ## Build and install
 
-Use Python 3.10 or later, a C++20 compiler and CMake 3.20 or later. To build the offline viewer from source use Node.js 24 and npm. From the repository root in an activated virtual environment:
+**Release wheels.** In a virtual environment using a matching Python version and platform, install the downloaded wheel with `python -m pip install PATH_TO_WHEEL`. The wheel includes the numerical core, examples and viewer. GGUF inference requires a separate adapter.
+
+**Source checkout.** Use Python 3.10 or later, a C++20 compiler and CMake 3.20 or later. Building the viewer requires Node.js 24 and npm. Run the viewer build **before** installing Python. A checkout installed without the viewer build supports command-line analysis only. If you skipped the build, run all three commands to enable HTML export.
 
 ~~~sh
 npm ci --prefix viewer
 npm run build --prefix viewer
 python -m pip install ".[test]"
-lsm build examples/demo.toml
-lsm inspect out/demo.lsmap
-lsm verify out/demo.lsmap
-lsm query out/demo.lsmap --temperature 1 --top-p 0.95 --min-p 0.05
-lsm query out/demo.lsmap --stability
-lsm export out/demo.lsmap --format html
 ~~~
 
-The viewer build creates `viewer/dist/index.html` and stages a copy for Python packaging. Rebuild before packaging when the frontend changes. Omitting npm produces a headless installation. The standard wheel includes the numerical core and offline tools. The llama.cpp adapter is optional and links to a local shared-library build.
+Check the installation from any directory.
 
-To pack several saved maps into one standalone local file, run `lsm export examples/ratio-71.lsmap --include examples/ratio-42.lsmap --output out/collection.html`. The viewer also accepts a multiple-file selection or drag and drop. Use the arrow keys in a numeric field to step through adjacent recorded values. Embedded files include the full map contents. Review them before sharing.
+~~~sh
+lsm doctor
+lsm examples
+lsm summary demo:power
+lsm query demo:power --stability --brief
+lsm query demo:power --point 0.5995347,0.95,0.014426229 --brief
+lsm view
+~~~
 
-Choose **Library** when several maps are open. Search by model, task, filename or seed. Filter by coverage, arithmetic mode or thinking mode. **Same axes** selects maps with the active coordinate sets. The comparison icon opens an overlay on those coordinates. Check model, prompt, seed and arithmetic metadata before interpreting differences.
+For a synthetic trial, start in a directory where you want to keep results. The configuration and checkpoint are created locally.
 
-The library reads just the header, directory and manifest of each file in a worker. It verifies checksums of the directory and manifest. Opening a map also verifies the answer blocks, regions and geometric coverage. A preview is not a full integrity check. Individual files and grouped HTML exports remain self-contained.
+~~~sh
+lsm init study.toml
+lsm build study.toml --progress
+lsm verify out/study.lsmap
+lsm query out/study.lsmap --stability
+lsm export out/study.lsmap
+~~~
 
-For comparison overlays, use **Display → Compare by** to choose token IDs, final text or verdict. Token comparison in the browser requires a matching model hash or two built-in synthetic providers. Verdict overlays require matching checker metadata. Unknown and ungraded values stay separate from a known change. In the CLI use `lsm compare first.lsmap second.lsmap --field final_text --cross-profile`. The available fields are `token`, `final_text` and `verdict`. Omit `--cross-profile` when you expect otherwise identical run conditions. Use `--numeric` for geometric fractions.
+`lsm init` refuses to overwrite an existing file. Command-line paths resolve against the current directory. Inside TOML, model, checkpoint and output paths resolve against the configuration file. `--output`, `--checkpoint`, `--seed` and `--max-tokens` override configuration fields for a new build, stability query or search.
 
-The synthetic demonstration has 270 points. A small explicit temperature grid avoids the wide-domain exponential scan. Use a single Python process for repeated expensive runs. Each process that needs certified intervals performs its own numerical calibration.
+Use `lsm COMMAND --help` for options. Use `--text` for a terminal report, `--pretty` for indented JSON, or `--json` for machine output. Piped results default to JSON. Progress goes to stderr. `lsm inspect` reads the manifest. `lsm summary` validates the full map and reports verdict counts, numerical shares and the largest answers. See [agent integration](agents.md) for compact queries and the MCP server.
 
-For a Windows checkout with a project virtual environment, `./scripts/lsm.ps1` invokes that environment's CLI. It accepts a preconfigured `LSM_LLAMA_LIB` or the local trusted DLL directory `.local/runtime`. The [small GPU example](../examples/local.toml) offloads 12 layers and uses a 512-token context.
+~~~sh
+lsm compare demo:schedule demo:schedule-plain --field verdict --transitions --cross-profile
+lsm compare demo:ratio-42 demo:ratio-71 --cross-profile --numeric
+lsm export demo:power --include demo:power-fast -o power.html
+~~~
+
+Use `--cross-profile` only when intentionally comparing different seeds or inference conditions. A numeric comparison returns exact fractions in JSON. With `--field verdict --transitions`, a pass on the first map and a failure on the second contributes to `pass_to_fail`.
+
+The viewer build creates `viewer/dist/index.html` and stages a copy for Python packaging. Use `python scripts/pack_viewer.py` from the checkout to build a standalone page and ZIP. The packaging script only accepts the [reviewed example catalog](../examples/catalog.json).
 
 ## Use llama.cpp
+
+Use an activated virtual environment and a checkout of this project. The setup helper prints a plan by default. With `--install` it obtains the pinned llama.cpp revision, builds shared libraries, rebuilds the viewer using npm and installs the adapter. The default is CPU. For CUDA supply the compute architecture of your device, for example 89 on an RTX 4090.
+
+~~~sh
+python scripts/install_llama.py --cuda 89
+python scripts/install_llama.py --cuda 89 --install
+~~~
+
+For CPU use `python scripts/install_llama.py --install`. You can reuse a clean pinned checkout with `--source DIR`, add `--existing-build DIR` to reuse compiled shared libraries, or skip the npm step with `--headless`. Set the runtime directory using the command printed at the end. Use a separate environment for each experimental build. On Windows, `scripts/lsm.ps1` runs the project .venv and uses `LSM_LLAMA_LIB` or the trusted local DLL folder `.local/runtime`.
+
+Create a starter configuration for a compatible GGUF with a working thinking template. Replace its question and checker as needed. The default grid has 18 points, the output limit is 16,384 tokens and the time budget is 300 seconds. A budget stop produces a partial map.
+
+~~~sh
+lsm init reasoning.toml --model models/nanbeige.gguf --gpu-layers 99
+lsm build reasoning.toml --progress
+lsm status out/reasoning.lsmwork
+~~~
+
+Omit `--gpu-layers` for CPU. For the specific Qwen4 and Nanbeige study settings use the [Qwen4 guide](qwen4.md) or [long-run examples](long-runs.md).
+
+### Manual build
 
 Build the pinned shared libraries first. Linux example with an RTX 4090 and CUDA:
 
@@ -90,7 +141,7 @@ TOML relative paths resolve against the configuration file. Use `temperature.ran
 
 For a greedy comparison on a discrete axis, try `temperature.grid = [0.0, 0.125, 0.5, 1.0, 2.0]`. For a wider dense interval use a positive lower bound, such as `temperature.range = [0.03125, 4.0]`. See [arithmetic restrictions](numerics.md).
 
-Choose `mode = "strict"` for one sequence. For experimental multi-sequence execution set `mode = "fast"`, `strategy = "level"` or `"frontier"` and `parallel = 8` in the model section. The adapter reserves an extra sequence for the prompt. Never treat a fast map as a verified substitute for strict inference.
+Choose `mode = "strict"` for one sequence. For experimental multi-sequence execution, set `mode = "fast"` and `strategy = "level"` or `"frontier"` under `[generation]`. Put `parallel = 8` under `[model]`. The adapter reserves an extra sequence for the prompt. Never treat a fast map as a verified substitute for strict inference.
 
 ~~~sh
 lsm build examples/nanbeige.toml --max-nodes 10
@@ -105,7 +156,7 @@ lsm compare examples/ratio-42.lsmap examples/ratio-71.lsmap --cross-profile --nu
 
 Use a fresh checkpoint directory for a fresh run. The two build commands above illustrate separate starts. The node limit is cumulative, and the time limit applies to the current invocation. Interrupting the CLI requests a stop at the next safe scheduler boundary. A terminated process can lose uncommitted work. Only resume a trusted work directory because its local manifest specifies model and output paths. Share a sanitized map instead.
 
-A zero exit status indicates that an operation returned a valid result. Inspect `complete`, `unknown`, the reported reason and individual certificate statuses before using the result. Invalid arguments and failed verification return a nonzero status. Output is JSON, diagnostics go to standard error. For CLI stability and verdict queries with a checkpoint, use a separate config and directory for each goal. Compact certificates are single-invocation queries.
+A zero exit status indicates that an operation returned a valid result. Inspect `complete`, `unknown`, the reported reason and individual certificate statuses before using the result. Invalid arguments and failed verification return a nonzero status. Use `--json` for scripts. Diagnostics go to standard error. For CLI stability and verdict queries with a checkpoint, use a separate config and directory for each goal. Compact certificates are single-invocation queries. A compact stability run skips the configured checkpoint and adds `.stability` before the output extension unless you specify `-o`.
 
 ## Python API
 

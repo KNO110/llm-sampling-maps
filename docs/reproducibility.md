@@ -1,6 +1,6 @@
 # Reproducing the studies
 
-Use a fresh output directory for each run. Keep raw maps private until inputs, output rights and possible sensitive content are reviewed. The artifacts checked into the repository are aggregate numbers, short original arithmetic examples and code. Hardware measurements are observations, not promises.
+Use a fresh output directory for each run. Keep raw maps private until inputs, output rights and possible sensitive content are reviewed. The repository includes code, measurement records and [twelve selected example maps](examples.md). Hardware measurements are specific to their recorded environments.
 
 ## Build and tests
 
@@ -8,6 +8,7 @@ Follow [quickstart](quickstart.md) for the numerical core and optional llama.cpp
 
 ~~~sh
 python -m pytest -q
+python benchmarks/verify_examples.py
 cmake -S . -B build-tests -DLSM_PYTHON=OFF -DLSM_TESTS=ON -DCMAKE_BUILD_TYPE=Release
 cmake --build build-tests --parallel 3
 ctest --test-dir build-tests --output-on-failure
@@ -15,7 +16,7 @@ ctest --test-dir build-tests --output-on-failure
 npm test --prefix viewer
 ~~~
 
-Install Chromium once with `npx playwright install chromium` from the viewer directory, or set `LSM_BROWSER=chrome` for the installed browser. The browser test suite uses a local file with networking disabled. Build the viewer before running it. For sanitizer builds on Linux use a separate Debug build with `-DLSM_SANITIZE=ON`.
+Install Chromium once with `npx playwright install chromium` from the viewer directory, or set `LSM_BROWSER=chrome` for the installed browser. The browser test suite uses local files with networking disabled. Build the viewer first. The [CI workflow](../.github/workflows/test.yml) generates fixtures from the public samples. Six extra browser tests require local study archives and skip when those files are absent. Install the agent extra to include the MCP tests. For sanitizer builds on Linux use a separate Debug build with `-DLSM_SANITIZE=ON`.
 
 The exhaustive executable evaluates 12,582,913 temperatures for each of eight synthetic score lists. It terminates with an error at the first discrepancy. C++ unit tests use Catch2 v3.8.1 when an installed Catch2 3 is unavailable. The Python suite includes randomized Hypothesis checks, corrupted files, explicit unknown regions, restart after forced process exit, exact nearest witnesses and comparisons against direct enumeration.
 

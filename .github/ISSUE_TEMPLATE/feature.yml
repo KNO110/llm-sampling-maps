@@ -1,0 +1,17 @@
+name: Feature request
+description: Suggest an improvement for a specific workflow.
+body:
+  - type: textarea
+    id: task
+    attributes:
+      label: What are you trying to do?
+      description: Describe the task and where the current workflow gets in the way.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would a good result look like?
+      description: A small example or a suggested command is useful.
+    validations:
+      required: true
