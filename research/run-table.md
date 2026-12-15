@@ -54,6 +54,10 @@ See [method and interpretation](throughput-extension.md), [negative results](neg
 | box76 | [fourbox76](data/compute/trials/fourbox76.json) | [refbox76](data/compute/verified/fourbox76.json) | 462,045,257,865,129,840 | 17,404 | 13 | 3,705 | 84.078 | 2.498× | 111.485 | 2.193× | 20.95 |
 | box76 | [pickerboth](data/compute/trials/pickerboth.json) | [refbox76](data/compute/verified/pickerboth.json) | 462,045,257,865,129,840 | 17,404 | 13 | 3,705 | 40.465 | 5.191× | 69.140 | 3.536× | 20.95 |
 | box76 | [pickervec](data/compute/trials/pickervec.json) | [refbox76](data/compute/verified/pickervec.json) | 462,045,257,865,129,840 | 17,404 | 13 | 3,705 | 39.410 | 5.330× | 68.708 | 3.558× | 20.95 |
+| fan129 | [reffan129](data/compute/trials/reffan129.json) | singleton | 20 | 30,771 | 16 | 3,801 | 216.885 | — | 252.575 | — | 19.40 |
+| fan129 | [fastfan129](data/compute/trials/fastfan129.json) | [reffan129](data/compute/verified/fastfan129.json) | 20 | 30,771 | 16 | 3,801 | 53.963 | 4.019× | 80.908 | 3.122× | 21.37 |
+| fan76 | [reffan76](data/compute/trials/reffan76.json) | singleton | 20 | 18,011 | 14 | 3,105 | 139.473 | — | 174.071 | — | 19.40 |
+| fan76 | [fastfan76](data/compute/trials/fastfan76.json) | [reffan76](data/compute/verified/fastfan76.json) | 20 | 18,011 | 14 | 3,105 | 36.244 | 3.848× | 65.232 | 2.668× | 21.37 |
 | grid129 | [q4gridref](data/compute/trials/q4gridref.json) | singleton | 27 | 22,544 | 15 | 3,026 | 175.901 | — | 213.620 | — | 19.40 |
 | grid129 | [all15q129](data/compute/trials/all15q129.json) | different | 27 | 21,734 | 14 | 2,428 | 40.547 | — | 68.778 | — | 21.26 |
 | grid129 | [channelq129](data/compute/trials/channelq129.json) | [q4gridref](data/compute/verified/channelq129.json) | 27 | 22,544 | 15 | 3,026 | 80.994 | 2.172× | 107.854 | 1.981× | 21.26 |

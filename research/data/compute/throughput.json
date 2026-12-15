@@ -5708,6 +5708,34 @@
       "total_ratio": 1.2787866769242575,
       "tree": "44aee64d9c3a2382440b5168944ad16bd11a263bcc50a7ae3be7c1c2f1ec6d48"
     },
+    "fastfan129": {
+      "case": "q4-fan129",
+      "complete": true,
+      "device": 22950641664,
+      "nodes": 30771,
+      "ratio": 4.019119448448771,
+      "reference": "reffan129",
+      "replays": 0,
+      "status": "matched",
+      "time": 53.96343005399103,
+      "total": 80.90824101300677,
+      "total_ratio": 3.1217499782054916,
+      "tree": "51c18cd7cdc797e99682ecd9f5c15c16c47636dad22dd755dab29aab85dd6328"
+    },
+    "fastfan76": {
+      "case": "q4-fan76",
+      "complete": true,
+      "device": 22950641664,
+      "nodes": 18011,
+      "ratio": 3.8481371196995564,
+      "reference": "reffan76",
+      "replays": 0,
+      "status": "matched",
+      "time": 36.24425909097772,
+      "total": 65.23222756001633,
+      "total_ratio": 2.6684873981014827,
+      "tree": "6bf1b6552796e6203f5fd9c4944270f49f5de6456d3955e66d1c962ebe90eebb"
+    },
     "fastledger": {
       "case": "nan-ledger",
       "complete": true,
@@ -6059,6 +6087,26 @@
       "status": "singleton",
       "time": 210.05262584800948,
       "total": 244.46027204199345
+    },
+    "reffan129": {
+      "case": "q4-fan129",
+      "complete": true,
+      "device": 20834615296,
+      "nodes": 30771,
+      "replays": 919.0,
+      "status": "singleton",
+      "time": 216.8854712350003,
+      "total": 252.57529961899854
+    },
+    "reffan76": {
+      "case": "q4-fan76",
+      "complete": true,
+      "device": 20834615296,
+      "nodes": 18011,
+      "replays": 2788.0,
+      "status": "singleton",
+      "time": 139.47287878399948,
+      "total": 174.0713771939918
     },
     "refhe4": {
       "case": "nan-he4",

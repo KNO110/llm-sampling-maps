@@ -37,10 +37,14 @@ All rows use active reasoning. The programming studies use a 16,384-token cap ex
 | Qwen4 HumanEval/76, grid, [12 simultaneous lanes](data/compute/trials/shaped76.json) | 17,440 | 12 | 145.72 → 38.80 | 3.76× | 183.02 → 66.45 | 2.75× |
 | Qwen4 HumanEval/76, enlarged box, [groups of four](data/compute/trials/fourbox76.json) | 17,404 | 13 | 210.05 → 84.08 | 2.50× | 244.46 → 111.49 | 2.19× |
 | Qwen4 HumanEval/76, enlarged box, [12 lanes with the vector indexer](data/compute/trials/pickervec.json) | 17,404 | 13 | 210.05 → 39.41 | 5.33× | 244.46 → 68.71 | 3.56× |
+| Qwen4 HumanEval/129, [20-point grid](data/compute/trials/fastfan129.json) | 30,771 | 16 | 216.89 → 53.96 | 4.02× | 252.58 → 80.91 | 3.12× |
+| Qwen4 HumanEval/76, [20-point grid](data/compute/trials/fastfan76.json) | 18,011 | 14 | 139.47 → 36.24 | 3.85× | 174.07 → 65.23 | 2.67× |
 
 Each Ledger timing is a fresh build of the stated target. The three budgets are different tasks. All answers in both shortened controls reached the limit. In the 16,384-token run, 20 of 21 answers reached the limit. Complete coverage of the defined finite function does not imply completion of a program. No verdict is inherited from the long map into a shortened prefix.
 
 The extended [Qwen4 grid 129](data/compute/extensions/q4gridref.json) and [grid 76](data/compute/extensions/q4grid76.json) yielded 15 and 12 distinct programs. All passed the corresponding HumanEval checks. These grids provide no evidence for a grade change. The local HumanEval/154 box does exhibit one.
+
+The [additional grids](data/compute/fanout.json) used five temperatures from 0.50 to 0.70, two top-p levels (0.95 and 0.98) and two min-p levels (0 and 0.08). The named wide profile allocated 20 lanes with a 45,056-row unified cache. All [16 programs on task 129](data/compute/extensions/reffan129.json) and [14 on task 76](data/compute/extensions/reffan76.json) passed the official tests. The two measured ratios remained below 5×. The selected trials do not support a universal 5× or a complete-map 10× claim.
 
 ## Reversing the execution order
 
@@ -91,6 +95,8 @@ The [PTX inspection](data/compute/reduction.json) distinguishes two possible ope
 The [controlled tensor experiment](../experiments/cuda/attention_bench.cpp) uses finite signed q4_0 scales, 48 query heads, eight KV heads and 21 histories. At length 641 the [abbreviated loop](data/compute/attention/key60order.jsonl) changed 1,246 of 129,024 words. At length 8,561 it changed 70,016. Restoring the [first contraction explicitly](../experiments/cuda/rescale.py) preserved all tested output words across [six variants](data/compute/attention/key60round.jsonl). The synthetic input comparison cannot replace the independent verification of a complete prefix tree.
 
 The final long-context trial moved the first four updates outside the main value loop, used a seven-iteration unroll of the remainder, staged query fragments in shared memory, and processed six query heads per KV head. It requested four resident blocks per multiprocessor in the specialized kernels. For the [16,441-position synthetic tensor](data/compute/attention/key63occupy.jsonl), flag 33603643 took 552.1 microseconds against [764.1](data/compute/attention/key63select.jsonl) for the earlier three-head implementation. The complete Ledger construction fell from 631.76 to 525.33 seconds. The latter comparison includes a change to the Python history representation. It cannot attribute all the savings to attention.
+
+In the subsequent [fixed-shape projection test](data/compute/proj69.jsonl), all 384,783,360 experimental output words matched the single-column comparator. At 21 active columns and inner dimension 3,072, the fastest tested Q4_K tile took 0.5134 ms against 0.5798 ms in the adaptive control. This is an isolated comparison. No whole-map improvement is attributed to that tile.
 
 ## Verification
 

@@ -106,3 +106,17 @@ python experiments/temperature_control.py PATH_TO_THREE runs/temperature-control
 Omit `--replay` to validate stored coverage, checksums, point controls and the independent T=1 slice without recomputing binary floating-point decisions. Use `--save DIRECTORY` on the certificates script to convert the original raw answers to local maps. Do not publish these converted files.
 
 For the independent sampler check, unpack `reproduction.zip` in a private directory with its `repro-short` and `repro-long` folders. Run `python experiments/boundaries.py PATH_TO_UNPACKED runs/challenges.bin`. Compile `tests/native_control.cpp` as C++20 with the pinned llama.cpp and ggml include paths and libraries. It intentionally has no link to this project's sampler. Pass the binary challenge file as its only argument.
+
+## Private comparison gallery
+
+The [timing register](../research/run-table.md) can be checked from the text-free records in this repository. Local viewer exports additionally require the corresponding measured maps, graded copies and the built viewer. Keep the private collection outside the source distribution. From a checkout with the private studies available, use
+
+~~~sh
+python experiments/gallery.py
+python experiments/compare_runs.py
+python experiments/package_results.py
+~~~
+
+Open `out/collections/results.html` to switch timing scopes and follow a link to the exact pair. The report checks both embedded maps against the selected files and their recorded digests. The optional private archive contains a snapshot of the committed source, the map library and reviewed maps. Its internal digest list is checked before the archive is installed. It contains generated text and must be kept separate from the distributable preview.
+
+For private inventories, `python benchmarks/verify_inventory.py ROOT INVENTORY --deep` compares the recorded file lengths and SHA-256 digests, parses each map, checks partition counts, runs the SQLite page check and verifies checkpoint node and score digests. The manifest is a JSON object mapping paths relative to `ROOT` to lists that begin with byte count and SHA-256. Use a trusted copy of the manifest.

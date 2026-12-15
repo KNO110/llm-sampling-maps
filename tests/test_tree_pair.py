@@ -1,12 +1,46 @@
 from __future__ import annotations
 
+import random
 import sqlite3
 
 import pytest
 from sampling_maps import Domain, MapBuilder, Synthetic
 from sampling_maps.checkpoint import head_checksum
 
+from benchmarks.large_extension import overlap_counts
 from benchmarks.verify_tree_pair import pair
+
+
+def test_partial_tree_intersection_keeps_equal_tokens_under_distinct_parents_separate():
+    gen = random.Random(7119)
+
+    def generate():
+        pending = [()]
+        visited = {}
+        while pending:
+            path = pending.pop()
+            used = len(path) < 7 and gen.random() < 0.79
+            visited[path] = gen.randrange(3).to_bytes(8, "little") if used else b""
+            if used:
+                pending.extend((*path, i) for i in gen.sample(range(3), gen.randint(1, 3)))
+        return visited
+
+    def edges(tree):
+        for path, data in sorted(tree.items()):
+            yield len(path), path[-1] if path else -1, data
+
+    for _ in range(120):
+        left, right = generate(), generate()
+        a = {p for p, d in left.items() if d}
+        b = {p for p, d in right.items() if d}
+        mismatch = sum(left[k] != right[k] for k in a & b)
+        assert overlap_counts(edges(left), edges(right)) == {
+            "prefixes": len(a & b),
+            "reference_only": len(a - b),
+            "trial_only": len(b - a),
+            "different_heads": mismatch,
+            "different_candidate_lists": mismatch,
+        }
 
 
 def test_independent_comparison_is_order_free_and_checks_score_bytes(tmp_path):
