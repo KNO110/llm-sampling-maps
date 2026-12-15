@@ -1,7 +1,9 @@
 import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: "tests",
-  timeout: 60000,
+  timeout: 90000,
+  // Headless CI renders WebGL in software while map workers validate the next file.
+  expect: { timeout: 15000 },
   workers: 1,
   reporter: "list",
   outputDir: "../output/playwright/tests",

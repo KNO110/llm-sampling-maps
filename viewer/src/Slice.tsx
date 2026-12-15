@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import {
   type Point,
   at,
@@ -28,6 +28,10 @@ export function Slice({
 }) {
   const element = useRef<HTMLCanvasElement>(null);
   const tooltip = useRef<HTMLDivElement>(null);
+  const select = useRef(onSelect);
+  useLayoutEffect(() => {
+    select.current = onSelect;
+  }, [onSelect]);
   useEffect(() => {
     const canvas = element.current!;
     const tip = tooltip.current!;
@@ -180,7 +184,7 @@ export function Slice({
       next[x] = start[x] + indexAt(a, nx, ordinal);
       next[y] = start[y] + indexAt(b, ny, ordinal);
       if (e.type === "pointerdown") {
-        if (e.button === 0) onSelect(next);
+        if (e.button === 0) select.current(next);
         return hide();
       }
       tip.textContent = pointTip(plot, next);
@@ -211,7 +215,7 @@ export function Slice({
       canvas.removeEventListener("pointermove", pick);
       canvas.removeEventListener("pointerleave", hide);
     };
-  }, [plot, boxes, fixed, onSelect, boundary]);
+  }, [plot, boxes, fixed, boundary]);
   return (
     <>
       <canvas

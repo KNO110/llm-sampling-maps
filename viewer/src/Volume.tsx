@@ -156,6 +156,17 @@ class Stage {
   update(p: Props) {
     const was = this.props;
     this.props = p;
+    // File previews, search and dialogs update React state without changing the scene.
+    // A point move within unchanged geometry only needs a DOM marker update.
+    if (
+      this.surface &&
+      was.boxes === p.boxes &&
+      was.opacity === p.opacity &&
+      was.reset === p.reset
+    ) {
+      if (was.plot.q !== p.plot.q) this.placeGuide();
+      return;
+    }
     if (!this.surface || was.boxes !== p.boxes || was.opacity !== p.opacity) {
       this.clear();
       const m = new THREE.Matrix4();
@@ -207,22 +218,26 @@ class Stage {
       this.scene.add(this.lines);
     }
     if (was.reset !== p.reset) this.home();
-    this.draw();
+    else this.draw();
   }
   project(v: THREE.Vector3) {
     const c = v.project(this.camera);
     return [((1 + c.x) * this.width) / 2, ((1 - c.y) * this.height) / 2];
   }
-  draw = () => {
-    if (!this.width || !this.height) return;
-    this.renderer.render(this.scene, this.camera);
+  placeGuide() {
     const p = this.props.plot;
-    const cam = this.camera.position.clone().sub(this.controls.target);
     const point = p.q.map((x, i) =>
       ratio(p.map.axes[i], x, p.ordinal),
     ) as Point;
     const [px, py] = this.project(vec(...point));
     this.guide.style.transform = `translate(${px}px,${py}px)`;
+  }
+  draw = () => {
+    if (!this.width || !this.height) return;
+    this.renderer.render(this.scene, this.camera);
+    this.placeGuide();
+    const p = this.props.plot;
+    const cam = this.camera.position.clone().sub(this.controls.target);
     const center = this.project(new THREE.Vector3());
     const labels: HTMLSpanElement[] = [];
     for (const d of dims) {

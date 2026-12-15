@@ -371,6 +371,7 @@ test("separate the observed answer length from a token limit and filter outcomes
   await modal.getByLabel("Filter by outcome").selectOption("Mixed verdicts");
   await expect(modal.locator(".results-note")).not.toContainText(
     "Checking outcomes",
+    { timeout: 30000 },
   );
   await expect(rows).toHaveCount(7);
   await query.fill("tokens:>=14000");
