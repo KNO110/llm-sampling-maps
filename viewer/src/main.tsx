@@ -28,7 +28,6 @@ import {
   Move3d,
   Search,
   X,
-  Columns2,
   SquareStack,
   ScanLine,
   Info,
@@ -95,7 +94,9 @@ import {
 } from "./plot";
 import { Volume } from "./Volume";
 import { Slice } from "./Slice";
-import { Library, displayName, useCatalog } from "./Library";
+import { Library } from "./Library";
+import { useCatalog } from "./useCatalog";
+import { displayName } from "./catalog";
 import { Dialog, Guide, Splitter, useSelection } from "./Navigation";
 import {
   type Boundary,
@@ -110,6 +111,7 @@ import { Examples, type Story } from "./Examples";
 import "./style.css";
 import "./controls.css";
 import "./examples.css";
+import "./library.css";
 
 const fromBase64 = (encoded: string) =>
   Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0)).buffer;
@@ -164,7 +166,11 @@ const catalogData = document
   .getElementById("lsm-examples")
   ?.textContent?.trim();
 const sampleFiles = catalogData ? collectionFiles(catalogData) : [];
-const readFile = async (f: File) => read(await f.arrayBuffer(), f.name);
+async function readFile(f: File) {
+  if (f.size > 536870912)
+    throw Error("Browser limit is 512 MiB. Use lsm inspect for larger maps.");
+  return read(await f.arrayBuffer(), f.name);
+}
 function App() {
   const [collection, setCollection] = useState<File[]>([]);
   const [library, openLibrary] = useState(false);
@@ -234,7 +240,6 @@ function App() {
   const [webgl, setWebgl] = useState(true);
   const [limit, more] = useState(50);
   const file = useRef<HTMLInputElement>(null);
-  const second = useRef<HTMLInputElement>(null);
   const main = useRef<HTMLElement>(null);
   const selected = map ? labelOf(map, q) : 0;
   const weights = useMemo(() => (map ? labelWeights(map) : null), [map]);
@@ -438,72 +443,61 @@ function App() {
     setCompared(-1);
     showOverlay(false);
   }
-  async function load(
-    source: ArrayBuffer | File,
-    name: string,
-    comparison = false,
-  ) {
+  // Read both maps before changing selection so a failed load cannot leave a mixed pair.
+  async function open(mainFile: File, otherFile?: File) {
     const request = ++ticket.current;
     setError("");
     setLoading(true);
+    function acquire(source: File) {
+      if (source === collection[active] && map) return map;
+      if (source === collection[compared] && other) return other;
+      return readFile(source);
+    }
     try {
-      if (source instanceof File && source.size > 536870912)
+      const data = await acquire(mainFile);
+      if (request !== ticket.current) return false;
+      const comparison = otherFile ? await acquire(otherFile) : undefined;
+      if (request !== ticket.current) return false;
+      if (comparison && !compatible(data, comparison))
         throw Error(
-          "Browser limit is 512 MiB. Use lsm inspect for larger maps.",
+          "Comparison requires identical temperature, top-p and min-p axes.",
         );
-      const buf = source instanceof File ? await source.arrayBuffer() : source;
-      if (request !== ticket.current) return false;
-      const data = await read(buf, name);
-      if (request !== ticket.current) return false;
-      if (comparison && map) {
-        if (!compatible(map, data))
-          throw Error(
-            "These maps have different axes. Choose a map with the same temperature, top-p and min-p values.",
-          );
-        pin(undefined);
-        setBoundary(undefined);
-        compare(data);
-        setCompared(-1);
-        showOverlay(true);
-      } else {
-        pin(undefined);
-        setBoundary(undefined);
-        removeComparison();
-        const aligned = map && compatible(map, data);
-        const keepPoint =
-          aligned && !samePoint(q, anchor(map.axes, map.metadata.anchor));
-        setMap(data);
-        const origin = keepPoint ? q : anchor(data.axes, data.metadata.anchor);
-        selection.start(origin);
-        if (!aligned) setClip([false, false, false]);
-        isolate(false);
-        if (
-          !userView.current &&
-          !keepPoint &&
-          data.counts[0] * 100n > 99n * data.total &&
-          labelOf(data, origin)
-        ) {
-          const grade = nearest(data, origin, true);
-          if (grade?.best?.label) inspectBoundary(data, origin, 1, grade);
-          else inspectBoundary(data, origin, 0, nearest(data, origin));
-        }
+      pin(undefined);
+      setBoundary(undefined);
+      compare(comparison);
+      showOverlay(!!comparison);
+      const aligned = map && compatible(map, data);
+      const keepPoint =
+        aligned && !samePoint(q, anchor(map.axes, map.metadata.anchor));
+      setMap(data);
+      const origin = keepPoint ? q : anchor(data.axes, data.metadata.anchor);
+      if (map !== data) selection.start(origin);
+      if (!aligned) setClip([false, false, false]);
+      isolate(false);
+      if (
+        !userView.current &&
+        !keepPoint &&
+        !comparison &&
+        data.counts[0] * 100n > 99n * data.total &&
+        labelOf(data, origin)
+      ) {
+        const grade = nearest(data, origin, true);
+        if (grade?.best?.label) inspectBoundary(data, origin, 1, grade);
+        else inspectBoundary(data, origin, 0, nearest(data, origin));
       }
       return true;
     } catch (e) {
-      if (request === ticket.current) setError(String((e as Error).message));
+      if (request === ticket.current) setError((e as Error).message);
       return false;
     } finally {
       if (request === ticket.current) setLoading(false);
     }
   }
-  async function open(f?: File, comparison = false) {
-    if (!f) return;
-    return load(f, f.name, comparison);
-  }
   async function pickFiles(files: File[]) {
     if (files.length && (await open(files[0]))) {
       setCollection(files);
       setActive(0);
+      setCompared(-1);
       saveReturn(undefined);
       filter("");
       showList(false);
@@ -539,13 +533,9 @@ function App() {
     const data = maps[0];
     showList(false);
     const origin = anchor(data.axes, data.metadata.anchor);
-    const files =
-      story.view === "all"
-        ? sampleFiles
-        : story.files.map((n) =>
-            sampleFiles.find((f) => f.name === n + ".lsmap")!,
-          );
+    const files = sampleFiles;
     setCollection(files);
+    catalog.reset();
     setActive(files.findIndex((f) => f.name === data.name));
     setMap(data);
     removeComparison();
@@ -590,25 +580,31 @@ function App() {
       showInfo(true);
     } else if (story.view === "compare" || story.view === "thinking") {
       compare(maps[1]);
-      setCompared(1);
+      setCompared(files.findIndex((f) => f.name === maps[1].name));
       showOverlay(true);
       setField("Verdict");
     } else if (story.view === "all") openLibrary(true);
     showExamples(false);
   }
-  async function switchMap(index: number, comparison = false) {
-    if (comparison && index === -1) {
-      removeComparison();
-      return;
+  async function switchMap(index: number, second = -1) {
+    if (loading || !collection[index] || index === second) return;
+    if (await open(collection[index], collection[second])) {
+      setActive(index);
+      setCompared(second);
+      openLibrary(false);
     }
-    if (
-      index >= 0 &&
-      index < collection.length &&
-      (await open(collection[index], comparison))
-    ) {
-      if (comparison) setCompared(index);
-      else setActive(index);
+  }
+  function browse() {
+    setError("");
+    openLibrary(true);
+  }
+  function closeLibrary() {
+    if (loading) {
+      ticket.current++;
+      setLoading(false);
     }
+    setError("");
+    openLibrary(false);
   }
   useEffect(() => {
     const bundle = document
@@ -626,7 +622,7 @@ function App() {
       }
     } else if (embedded)
       pickFiles([new File([fromBase64(embedded)], "Embedded map")]);
-    else if (sampleFiles.length) pickFiles([sampleFiles[0]]);
+    else if (sampleFiles.length) pickFiles(sampleFiles);
     else {
       setError("No map attached. Open a local .lsmap file.");
       setLoading(false);
@@ -645,6 +641,16 @@ function App() {
   // Once the first map is visible its shortcuts must already use the current selection.
   useLayoutEffect(() => {
     function key(e: KeyboardEvent) {
+      if (
+        !document.querySelector("dialog[open]") &&
+        !loading &&
+        (e.ctrlKey || e.metaKey) &&
+        e.key.toLowerCase() === "o"
+      ) {
+        e.preventDefault();
+        file.current?.click();
+        return;
+      }
       if (
         e.defaultPrevented ||
         e.ctrlKey ||
@@ -684,7 +690,7 @@ function App() {
         travel(k === "arrowright");
       } else if (k === "?") showGuide(true);
       else if (k === "e" && sampleFiles.length) showExamples(true);
-      else if (k === "l" && collection.length > 1) openLibrary(true);
+      else if (k === "l" && collection.length) browse();
       else if (k === "[") navigate(-1);
       else if (k === "]") navigate(1);
       else if (k === "a") setMode("Answers");
@@ -813,17 +819,6 @@ function App() {
           e.target.value = "";
         }}
       />
-      <input
-        hidden
-        type="file"
-        ref={second}
-        aria-label="Select comparison file"
-        accept=".lsmap"
-        onChange={(e) => {
-          open(e.target.files?.[0], true);
-          e.target.value = "";
-        }}
-      />
       <header>
         <div className="brand">
           <div className="logo">
@@ -833,6 +828,63 @@ function App() {
             <span>LLM </span>Sampling Maps
           </h1>
         </div>
+        {collection.length > 0 && (
+          <>
+            <button
+              className="library-trigger"
+              title="Library · Open or compare maps (L)"
+              aria-label="Browse maps"
+              disabled={loading}
+              onClick={browse}
+            >
+              <LibraryBig size={16} /> <span>Library</span>
+              <kbd>L</kbd>
+            </button>
+            {collection.length > 1 && (
+              <div className="map-stepper">
+                <button
+                  className="icon"
+                  title="Previous map"
+                  disabled={loading || catalog.position <= 0}
+                  onClick={() => navigate(-1)}
+                >
+                  <ChevronLeft />
+                </button>
+                <span className="position" aria-live="polite">
+                  {catalog.position < 0 ? (
+                    "Outside filter"
+                  ) : (
+                    <>
+                      {format(catalog.position + 1)} <small>of</small>{" "}
+                      {format(catalog.results.length)}
+                    </>
+                  )}
+                </span>
+                <button
+                  className="icon"
+                  title="Next map"
+                  disabled={
+                    loading || catalog.position + 1 >= catalog.results.length
+                  }
+                  onClick={() => navigate(1)}
+                >
+                  <ChevronRight />
+                </button>
+                {catalog.filtered && (
+                  <button
+                    className="filtered"
+                    onClick={catalog.reset}
+                    title="Reset library filters"
+                    aria-label="Reset library filters"
+                  >
+                    <ListFilter size={14} />
+                    <X size={12} />
+                  </button>
+                )}
+              </div>
+            )}
+          </>
+        )}
         {map && (
           <button
             className="filename"
@@ -879,18 +931,6 @@ function App() {
           {map && (
             <>
               <button
-                className={"action compare" + (other ? " on" : "")}
-                onClick={() => {
-                  if (other) {
-                    removeComparison();
-                  } else second.current?.click();
-                }}
-                title={other ? "Remove comparison" : "Compare maps"}
-              >
-                {other ? <X /> : <Columns2 />}
-                <span>{other ? "End comparison" : "Compare"}</span>
-              </button>
-              <button
                 className="action"
                 onClick={exportMenu}
                 title="Export selection as JSON"
@@ -900,9 +940,14 @@ function App() {
               </button>
             </>
           )}
-          <button className="primary" onClick={() => file.current?.click()}>
+          <button
+            aria-label="Open map"
+            title="Open local files as a new collection (Ctrl+O)"
+            className={map ? "action open-files" : "primary"}
+            onClick={() => file.current?.click()}
+          >
             <FolderOpen size={16} />
-            Open map
+            <span>Open files</span>
           </button>
         </div>
       </header>
@@ -945,124 +990,51 @@ function App() {
           close={() => showExamples(false)}
         />
       )}
-      {collection.length > 1 && (
-        <div className="collection">
-          <button
-            className="library-trigger"
-            title="Browse maps"
-            aria-label="Browse maps"
-            disabled={loading}
-            onClick={() => openLibrary(true)}
-          >
-            <LibraryBig size={15} />
-            <span>Library</span>
-          </button>
-          <button
-            className="icon"
-            title="Previous map"
-            disabled={loading || catalog.position <= 0}
-            onClick={() => navigate(-1)}
-          >
-            <ChevronLeft />
-          </button>
-          <span className="position">
-            {catalog.position < 0 ? "–" : catalog.position + 1} /{" "}
-            {catalog.results.length}
+      {other && map && (
+        <div className="comparison-strip" aria-label="Compared maps">
+          <span title={map.name}>
+            <b>A</b>
+            <strong>{map.name}</strong>
+            <small>Seed {map.metadata.seed}</small>
           </span>
           <button
             className="icon"
-            title="Next map"
-            disabled={loading || catalog.position + 1 >= catalog.results.length}
-            onClick={() => navigate(1)}
+            title="Swap active and comparison maps"
+            onClick={() => {
+              setMap(other);
+              compare(map);
+              setActive(compared);
+              setCompared(active);
+              setBoundary(undefined);
+              pin(undefined);
+            }}
           >
-            <ChevronRight />
+            <ArrowLeftRight size={16} />
           </button>
-          <select
-            aria-label="Active map"
-            disabled={loading}
-            value={active}
-            onChange={(e) => switchMap(+e.target.value)}
+          <span title={other.name}>
+            <b>B</b>
+            <strong>{other.name}</strong>
+            <small>Seed {other.metadata.seed}</small>
+          </span>
+          <button
+            className="icon"
+            title="Remove comparison"
+            onClick={removeComparison}
           >
-            {catalog.position < 0 && (
-              <option value={active}>
-                {collection[active]?.name} (outside filter)
-              </option>
-            )}
-            {catalog.results.map(({ i }) => (
-              <option key={i} value={i}>
-                {collection[i].name}
-              </option>
-            ))}
-          </select>
-          {catalog.filtered && (
-            <button
-              className="filtered"
-              onClick={catalog.reset}
-              title="Show all maps in original order"
-              aria-label="Reset library filters"
-            >
-              <ListFilter size={14} />
-              <span>Filtered</span>
-              <X size={12} />
-            </button>
-          )}
-          {other && compared >= 0 && map && (
-            <button
-              className="icon swap"
-              title="Swap active and comparison maps"
-              onClick={() => {
-                setMap(other);
-                compare(map);
-                setActive(compared);
-                setCompared(active);
-                setBoundary(undefined);
-                pin(undefined);
-              }}
-            >
-              <ArrowLeftRight size={16} />
-            </button>
-          )}
-          <select
-            aria-label="Compare with another map"
-            disabled={loading}
-            value={compared}
-            onChange={(e) => switchMap(+e.target.value, true)}
-          >
-            <option value={-1}>
-              {other && compared < 0 ? other.name : "Compare with…"}
-            </option>
-            {collection.map((f, i) => (
-              <option
-                key={i}
-                disabled={
-                  i === active ||
-                  (!!catalog.original &&
-                    !!catalog.items[i]?.summary &&
-                    catalog.original.axes !== catalog.items[i].summary?.axes)
-                }
-                value={i}
-              >
-                {f.name}
-                {i !== active &&
-                catalog.original &&
-                catalog.items[i]?.summary &&
-                catalog.original.axes !== catalog.items[i].summary?.axes
-                  ? " · Different axes"
-                  : ""}
-              </option>
-            ))}
-          </select>
+            <X size={15} />
+          </button>
         </div>
       )}
       {library && (
         <Library
           catalog={catalog}
           active={active}
-          close={() => openLibrary(false)}
-          select={(index, comparison) => {
-            openLibrary(false);
-            switchMap(index, comparison);
-          }}
+          compared={compared}
+          select={switchMap}
+          close={closeLibrary}
+          add={(files) => setCollection((previous) => [...previous, ...files])}
+          loading={loading}
+          error={error}
         />
       )}
       {loading && (
@@ -1070,7 +1042,7 @@ function App() {
           Reading map…
         </div>
       )}
-      {error && (
+      {error && !library && (
         <div className="error" role="alert">
           <AlertCircle size={16} />
           {error}

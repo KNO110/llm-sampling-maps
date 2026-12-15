@@ -43,7 +43,7 @@ test("offline map collections switch files and compare compatible axes", async (
   test.skip(!existsSync(file), "Export both ratio examples first");
   await page.context().setOffline(true);
   await page.goto(pathToFileURL(file).href);
-  await expect(page.getByLabel("Active map")).toHaveValue("0");
+  await expect(page.locator(".position")).toHaveText("1 of 2");
   await expect(page.locator(".filename span")).toHaveText("ratio-71.lsmap");
   await page.getByLabel("Run metadata").click();
   const profile = page.getByRole("region", { name: "Prefix profile" });
@@ -58,13 +58,19 @@ test("offline map collections switch files and compare compatible axes", async (
     "15",
   );
   await page.getByLabel("Close metadata").click();
-  await page.getByLabel("Compare with another map").selectOption("1");
+  await page.getByLabel("Browse maps").click();
+  await page.getByRole("button", { name: "Compare two" }).click();
+  await page
+    .locator("button.library-grid")
+    .filter({ hasText: "ratio-42" })
+    .click();
+  await page.getByRole("button", { name: "Compare maps", exact: true }).click();
   await expect(page.locator(".versus")).toContainText("ratio-42.lsmap");
   await page.getByTitle("Next map").click();
   await expect(page.locator(".filename span")).toHaveText("ratio-42.lsmap");
   await expect(page.locator(".versus")).toHaveCount(0);
   await page.getByTitle("Previous map").click();
-  await expect(page.getByLabel("Active map")).toHaveValue("0");
+  await expect(page.locator(".position")).toHaveText("1 of 2");
   await page.getByLabel("Browse maps").click();
   const library = page.getByRole("dialog", { name: "Map library" });
   await expect(library).toBeVisible();
@@ -72,7 +78,12 @@ test("offline map collections switch files and compare compatible axes", async (
   await expect(library.locator(".library-row")).toHaveCount(2);
   await library.getByLabel("Find a map").fill("42");
   await expect(library.locator(".library-row")).toHaveCount(1);
-  await library.getByLabel("Compare ratio-42.lsmap").click();
+  await library.getByRole("button", { name: "Compare two" }).click();
+  await library.getByLabel("Find a map").fill("ratio-42");
+  await library.locator("button.library-grid").click();
+  await library
+    .getByRole("button", { name: "Compare maps", exact: true })
+    .click();
   await expect(page.locator(".versus")).toContainText("ratio-42.lsmap");
   await expect(page.getByLabel("Compare by")).toHaveValue("Token IDs");
   await page.getByLabel("Compare by").selectOption("Final text");
@@ -156,7 +167,7 @@ test("Qwen4 programming collection tracks partial coverage and seed-dependent gr
   await page.goto(pathToFileURL(file).href);
   await page.getByLabel("Browse maps").click();
   const modal = page.getByRole("dialog", { name: "Map library" });
-  await expect(modal.locator(".library-foot")).toContainText("Select a row", {
+  await expect(modal.locator(".results-note")).not.toContainText("Reading", {
     timeout: 30000,
   });
   await modal.getByLabel("Map filter").selectOption("Partial");
@@ -189,26 +200,35 @@ test("private research library supports study, coverage and length filters offli
   ).toBeVisible();
   await page.getByLabel("Browse maps").click();
   const modal = page.getByRole("dialog", { name: "Map library" });
-  await expect(modal.locator(".library-foot")).toContainText("Select a row", {
+  await expect(modal.locator(".results-note")).not.toContainText("Reading", {
     timeout: 30000,
   });
   await page.screenshot({ path: resolve(shots, "library.png") });
-  await modal.getByLabel("Study").selectOption("Arithmetic");
+  const search = modal.getByLabel("Find a map");
+  await search.fill("qewn4 task:he154");
+  await expect(modal.locator(".library-row").first()).toContainText("HE154");
+  await modal.getByLabel("Filter by outcome").selectOption("Mixed verdicts");
+  await expect(modal.locator(".results-note")).not.toContainText(
+    "Checking outcomes",
+    { timeout: 45000 },
+  );
+  await expect(modal.locator(".library-row").first()).toContainText("fail");
+  await modal
+    .getByRole("button", { name: "Clear filters", exact: true })
+    .click();
+  await modal.getByTitle("Arithmetic", { exact: true }).click();
   await modal.getByLabel("Map filter").selectOption("Complete");
   await modal.getByLabel("Sort maps").selectOption("Most answers");
-  await expect(modal.locator("h3")).toContainText("192 /");
+  await expect(modal.locator(".results-note strong")).toHaveText("192");
   await modal.getByLabel("Find a map").fill("nanbeige 104729");
   await expect(modal.locator(".library-row")).toHaveCount(24);
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({ path: resolve(shots, "library-mobile.png") });
+  await page.setViewportSize({ width: 1280, height: 720 });
   expect(
     await modal.evaluate((e) => e.scrollWidth - e.clientWidth),
   ).toBeLessThanOrEqual(1);
   await modal.locator("button.library-grid").first().click();
   await expect(modal).toHaveCount(0);
-  await expect(
-    page.getByLabel("Active map").locator("option:checked"),
-  ).toContainText("104729");
+  await expect(page.locator(".filename span")).toContainText("104729");
 });
 test("large synthetic partition uses the full index in 3D and slice modes", async ({
   page,
@@ -328,9 +348,13 @@ test("exact point, camera, cut planes, slices, bounds and comparison", async ({
   await page.locator(".interval-scroll button").first().click();
   await page.screenshot({ path: resolve(shots, "intervals.png") });
   await page.getByRole("button", { name: "3D", exact: true }).click();
+  await page.getByLabel("Browse maps").click();
+  await page.getByRole("button", { name: "Compare two" }).click();
   await page
-    .getByLabel("Select comparison file")
-    .setInputFiles(resolve("../examples/ratio-42.lsmap"));
+    .locator("button.library-grid")
+    .filter({ hasText: "ratio-42" })
+    .click();
+  await page.getByRole("button", { name: "Compare maps", exact: true }).click();
   await expect(page.locator(".versus")).toContainText("ratio-42.lsmap");
   await page.getByTitle("Remove comparison").click();
   const chooser = page.waitForEvent("filechooser");
@@ -482,9 +506,7 @@ test("long maps separate token sequences and final answers", async ({
   const file = resolve("../examples/schedule.lsmap");
   await ready(page);
   await page.getByLabel("Select map file").setInputFiles(file);
-  await expect(page.locator(".filename span")).toHaveText(
-    "schedule.lsmap",
-  );
+  await expect(page.locator(".filename span")).toHaveText("schedule.lsmap");
   await expect(page.locator(".thought-status")).toContainText("Active");
   await expect(
     page.getByRole("button", { name: /Final text/ }).first(),

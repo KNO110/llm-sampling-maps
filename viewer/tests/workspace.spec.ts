@@ -19,7 +19,7 @@ test("retain color, viewpoint and answer filters across maps and comparison", as
   await page
     .getByLabel("Select map file")
     .setInputFiles(maps("ratio-71", "ratio-42", "power"));
-  await expect(page.getByLabel("Active map")).toBeVisible();
+  await expect(page.locator(".position")).toHaveText("1 of 3");
   await color.selectOption("Correctness");
   await page.getByRole("button", { name: "2D", exact: true }).click();
   await temperature.fill("0.8");
@@ -38,7 +38,13 @@ test("retain color, viewpoint and answer filters across maps and comparison", as
       .getByRole("button", { name: /Pass/ }),
   ).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("canvas.slice")).toBeVisible();
-  await page.getByLabel("Compare with another map").selectOption("0");
+  await page.getByLabel("Browse maps").click();
+  await page.getByRole("button", { name: "Compare two" }).click();
+  await page
+    .locator("button.library-grid")
+    .filter({ hasText: "ratio-71" })
+    .click();
+  await page.getByRole("button", { name: "Compare maps", exact: true }).click();
   await expect(color).toHaveValue("Comparison");
   await page.getByLabel("Compare by").selectOption("Verdict");
   await page.getByTitle("Remove comparison").click();
@@ -60,6 +66,7 @@ test("the library keeps its search and sort, and navigation follows those result
   await page
     .getByLabel("Select map file")
     .setInputFiles(maps("ratio-71", "power", "ratio-42", "ledger"));
+  await expect(page.locator(".position")).toHaveText("1 of 4");
   await page.getByLabel("Browse maps").click();
   const search = page.getByLabel("Find a map");
   await search.fill("ratio");
@@ -213,4 +220,186 @@ test("one-dimensional navigation stays on the selected interval", async ({
   await expect(rows.nth(1)).toHaveAttribute("aria-current", "true");
   await page.getByTitle("Previous interval").click();
   await expect(rows.first()).toHaveAttribute("aria-current", "true");
+});
+
+test("find typos, keyboard layout, task IDs and exact seeds without loading answer text", async ({
+  page,
+}) => {
+  await page.keyboard.press("l");
+  const modal = page.getByRole("dialog", { name: "Map library" });
+  const query = modal.getByLabel("Find a map");
+  const rows = modal.locator("button.library-grid");
+  await expect(query).toBeFocused();
+  await query.fill("qewn4 humaneval 154");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("rotation");
+  await expect(modal.locator(".results-note")).toContainText("1 close match");
+  await query.fill("йцут4 154");
+  await expect(rows).toHaveCount(1);
+  await query.fill("nanbegie task:he76 seed:71");
+  await expect(rows).toHaveCount(2);
+  await query.fill("nanbeige he76 seed:72");
+  await expect(rows).toHaveCount(0);
+  await query.fill("seed:71 answers:>10 limit:>=16k");
+  await expect(rows).toHaveCount(2);
+  await modal.getByLabel("Map filter").selectOption("Strict");
+  await expect(rows).toHaveCount(1);
+  await modal
+    .getByRole("button", { name: "Star power.lsmap", exact: true })
+    .click();
+  await modal.getByText("Clear filters").click();
+  await modal.getByTitle("Starred", { exact: true }).click();
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText("power");
+  await rows.click();
+  await expect(page.locator(".filename span")).toHaveText("power.lsmap");
+  await page.keyboard.press("l");
+  await expect(modal.getByTitle("Starred", { exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await modal.getByTitle("Recent", { exact: true }).click();
+  await expect(rows.first()).toContainText("power");
+});
+
+test("pick both sides of a comparison without leaving the library and cancel safely", async ({
+  page,
+}) => {
+  await page.getByLabel("Browse maps").click();
+  const modal = page.getByRole("dialog", { name: "Map library" });
+  const input = modal.getByLabel("Find a map");
+  const rows = modal.locator("button.library-grid");
+  await modal.getByText("Compare two").click();
+  await modal.getByLabel("Choose map A").click();
+  await input.fill("primes seed:71");
+  await expect(rows).toHaveCount(1);
+  await input.press("Enter");
+  await expect(modal.getByLabel("Choose map A")).toContainText("primes-71");
+  await expect(input).toHaveValue("");
+  await expect(rows.filter({ hasText: "ledger" })).toHaveCount(0);
+  await input.fill("primes seed:137");
+  await expect(rows).toHaveCount(1);
+  await input.press("Enter");
+  await expect(modal.getByLabel("Choose map B")).toContainText("primes-137");
+  await modal.getByTitle("Swap selected maps").click();
+  await expect(modal.getByLabel("Choose map A")).toContainText("primes-137");
+  await input.press("Control+Enter");
+  await expect(modal).toHaveCount(0);
+  await expect(page.locator(".filename span")).toContainText("primes-137");
+  await expect(page.locator(".versus")).toContainText("primes-71");
+  await page.getByLabel("Compare by").selectOption("Verdict");
+  await expect(page.locator(".legend")).toContainText("Pass → Fail100%");
+  await page.getByLabel("Browse maps").click();
+  await modal.getByLabel("Choose map A").click();
+  await input.fill("ledger");
+  await rows.click();
+  await expect(modal.getByText("Compare maps", { exact: true })).toBeDisabled();
+  await expect(modal.locator(".empty-library")).toContainText("matching axes");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".filename span")).toContainText("primes-137");
+  await expect(page.locator(".versus")).toContainText("primes-71");
+});
+
+test("add files to a single map without replacing the open file", async ({
+  page,
+}) => {
+  await page.getByLabel("Select map file").setInputFiles(maps("primes-71"));
+  await expect(page.locator(".filename span")).toHaveText("primes-71.lsmap");
+  await page.getByLabel("Browse maps").click();
+  await page
+    .getByLabel("Add local maps")
+    .setInputFiles(maps("primes-137", "rotation"));
+  await expect(page.locator(".library-row")).toHaveCount(3);
+  await page.getByText("Compare two").click();
+  await expect(page.locator("button.library-grid")).toHaveCount(2);
+  await page
+    .locator("button.library-grid")
+    .filter({ hasText: "primes-137" })
+    .click();
+  await page.getByRole("button", { name: "Compare maps", exact: true }).click();
+  await expect(page.locator(".filename span")).toHaveText("primes-71.lsmap");
+  await expect(page.locator(".versus")).toContainText("primes-137");
+});
+
+test("a 1,500-entry collection renders a bounded list and searches beyond the first page", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const buffer = await readFile(maps("primes-71")[0]);
+  const files = Array.from({ length: 1500 }, (_, i) => ({
+    name: "Study " + (i % 16) + " · batch-" + i + ".lsmap",
+    mimeType: "application/octet-stream",
+    buffer,
+  }));
+  await page.getByLabel("Select map file").setInputFiles(files);
+  await expect(page.locator(".position")).toHaveText("1 of 1,500", {
+    timeout: 30000,
+  });
+  await page.getByLabel("Browse maps").click();
+  const modal = page.getByRole("dialog", { name: "Map library" });
+  await expect(modal.locator(".results-note")).not.toContainText("Reading", {
+    timeout: 30000,
+  });
+  const rows = modal.locator("button.library-grid");
+  expect(await rows.count()).toBeLessThan(35);
+  await modal.getByLabel("Find a map").press("ArrowUp");
+  await expect(rows.last()).toContainText("batch-1499");
+  await modal.getByLabel("Find a map").fill("bacth 1497 qewn4");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("batch-1497");
+  await modal.getByLabel("Find a map").press("Enter");
+  await expect(page.locator(".filename span")).toContainText("batch-1497");
+  await page.getByLabel("Reset library filters").click();
+  await expect(page.locator(".position")).toHaveText("1,498 of 1,500");
+  await page.keyboard.press("l");
+  await expect(modal.locator(".library-row.current")).toContainText(
+    "batch-1497",
+  );
+  expect(
+    await modal.evaluate((e) => e.scrollWidth - e.clientWidth),
+  ).toBeLessThanOrEqual(1);
+});
+
+test("separate the observed answer length from a token limit and filter outcomes", async ({
+  page,
+}) => {
+  await page.keyboard.press("l");
+  const modal = page.getByRole("dialog", { name: "Map library" });
+  const query = modal.getByLabel("Find a map");
+  const rows = modal.locator("button.library-grid");
+  await modal.getByLabel("Filter by outcome").selectOption("Mixed verdicts");
+  await expect(modal.locator(".results-note")).not.toContainText(
+    "Checking outcomes",
+  );
+  await expect(rows).toHaveCount(7);
+  await query.fill("tokens:>=14000");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText("rotation");
+  await modal.getByLabel("Sort maps").selectOption("Longest answer");
+  await expect(rows.first()).toContainText("schedule");
+  await modal.getByLabel("Filter by outcome").selectOption("Hit token limit");
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText("1 unrated");
+  await modal.getByText("Clear filters").click();
+  await modal.getByLabel("Sort maps").selectOption("Longest answer");
+  await expect(rows.first()).toContainText("28,162");
+  await expect(rows.first()).toContainText("ledger");
+});
+
+test("matching prompts take priority when choosing a comparison", async ({
+  page,
+}) => {
+  await page.keyboard.press("l");
+  await page.getByText("Compare two").click();
+  await page.getByLabel("Choose map A").click();
+  await page.getByLabel("Find a map").fill("task:he76 strict");
+  await page.getByLabel("Find a map").press("Enter");
+  const match = page.locator("button.library-grid").first();
+  await expect(match).toContainText("power-fast");
+  await expect(match).toContainText("Same prompt");
+  await match.click();
+  await page.getByText("Compare maps", { exact: true }).click();
+  await expect(page.locator(".legend")).toContainText("Same tokens100%");
+  await expect(page.locator(".filename span")).toContainText("power.lsmap");
 });

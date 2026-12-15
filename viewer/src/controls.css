@@ -40,13 +40,6 @@
 .strip button:hover {
   filter: brightness(0.91);
 }
-.collection .swap {
-  margin-left: auto;
-  color: var(--blue);
-}
-.collection button.swap + select[aria-label="Compare with another map"] {
-  margin-left: 0;
-}
 .splitter {
   display: none;
 }
@@ -148,17 +141,6 @@
   padding: 6px 9px;
   gap: 6px;
   background: #e9f2ff;
-}
-.collection select[aria-label="Active map"] {
-  flex: 1;
-  max-width: initial;
-}
-.collection select[aria-label="Compare with another map"] {
-  margin-left: auto;
-  max-width: 30%;
-}
-.collection .icon {
-  flex: none;
 }
 .library-trigger {
   white-space: nowrap;
@@ -453,9 +435,6 @@ kbd {
   .actions {
     gap: 5px;
   }
-  .collection .filtered {
-    padding: 4px;
-  }
   .filtered svg:first-child {
     display: none;
   }
@@ -480,9 +459,6 @@ kbd {
   }
   .toolbar .tool-rule {
     display: none;
-  }
-  .collection .position {
-    font-size: 10px;
   }
   .legend {
     padding: 6px 4px;

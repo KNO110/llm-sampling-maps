@@ -27,8 +27,8 @@ No network connection, model files or server are required.
    value at a time. Use the scan icon next to Verdict to inspect a boundary.
 3. Switch between 3D, 2D and 1D. A browser without WebGL2 can use the slice
    and interval views. Distances use the displayed map's original axis spans.
-4. Choose Open map to inspect your own .lsmap files. Shift-select multiple
-   files to open them in the library.
+4. Choose Open files to start a new collection. Press L for Library, then
+   choose Open one or Compare two. Try a search such as seed:71 or tokens:>8000.
 
 Use [ and ] to switch maps, A or V for answers or correctness, and ? for
 the full keyboard guide. Drag the divider to widen the inspector.

@@ -6,7 +6,7 @@ import {
   ChevronRight,
   Layers,
 } from "lucide-react";
-import { displayName } from "./Library";
+import { displayName } from "./catalog";
 import { Dialog } from "./Navigation";
 import { type MapData, type Answer, anchor, labelOf } from "./data";
 import { valid, bad, grey, id } from "./plot";

@@ -1,51 +1,32 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowDownUp,
+  ArrowLeftRight,
+  ArrowUpDown,
   Check,
+  ChevronRight,
+  Clock3,
   Columns2,
+  FilePlus2,
+  Folder,
+  Layers3,
   LibraryBig,
+  ListFilter,
   Search,
+  Star,
   X,
 } from "lucide-react";
-import Reader from "./reader.worker?worker&inline";
+import {
+  initialFilters,
+  relation,
+  searchRows,
+  type Filters,
+  type Row,
+} from "./catalog";
+import { type Catalog, isFiltered } from "./useCatalog";
 
-type Preview = {
-  model: string;
-  task: string;
-  seed?: number;
-  limit?: number;
-  mode: "strict" | "fast";
-  thinking: boolean | null;
-  complete: boolean;
-  answers: number;
-  regions: number;
-  axes: string;
-  points: string;
-};
-const aliases = new Map(
-  Object.entries({
-    nanbeige: "Nanbeige4.3-3B",
-    nanbeigeq6: "Nanbeige4.3-3B · Q6_K",
-    nanbeigeq8: "Nanbeige4.3-3B · Q8_0",
-    nanbeigebf16: "Nanbeige4.3-3B · BF16",
-    qwen06: "Qwen3-0.6B",
-    qwen06q8: "Qwen3-0.6B · Q8_0",
-    qwen17: "Qwen3-1.7B",
-    qwen4: "Qwen3-4B",
-    qwen8: "Qwen3-8B",
-    qwen30moe: "Qwen3-30B-A3B",
-    qwen4_35b: "Qwen4-35B-A3B",
-    qwen35hybrid: "Qwen3.5-2B",
-    smol: "SmolLM2-360M",
-    phi: "Phi-3.5 Mini",
-    mistral: "Mistral-7B",
-  }),
-);
-export const displayName = (alias: string) => aliases.get(alias) ?? alias;
-const summaries = new WeakMap<File, Preview | null>();
-const number = (n?: number) => (n === undefined ? "—" : n.toLocaleString("en"));
-
-const filters = [
+const format = (n?: number) => (n === undefined ? "—" : n.toLocaleString("en"));
+const title = (r: Row) => r.name.replace(/\.lsmap$/i, "");
+const views = [
   "All maps",
   "Same axes",
   "Complete",
@@ -55,428 +36,763 @@ const filters = [
   "Strict",
   "Fast",
 ];
-function matches(
-  info: Preview | null | undefined,
-  filter: string,
-  original?: Preview | null,
-) {
-  switch (filter) {
-    case "Same axes":
-      return !!info && info.axes === original?.axes;
-    case "Complete":
-      return info?.complete;
-    case "Partial":
-      return info?.complete === false;
-    case "Thinking on":
-      return info?.thinking === true;
-    case "Thinking off":
-      return info?.thinking === false;
-    case "Strict":
-      return info?.mode === "strict";
-    case "Fast":
-      return info?.mode === "fast";
-    default:
-      return true;
-  }
-}
-
-// The collection owns the query and order, even while the dialog is closed.
-export function useCatalog(files: File[], active: number) {
-  const [search, query] = useState("");
-  const [filter, apply] = useState("All maps");
-  const [order, sort] = useState("Original order");
-  const [group, change] = useState("");
-  const [revision, refresh] = useState(0);
-  const [failed, fail] = useState(false);
-  const reset = () => {
-    query("");
-    apply("All maps");
-    sort("Original order");
-    change("");
-  };
-  useEffect(() => {
-    reset();
-    fail(false);
-    if (files.length < 2) return;
-    const rest = files.filter((f) => !summaries.has(f));
-    if (!rest.length) return;
-    const worker = new Reader();
-    worker.onmessage = ({ data }) => {
-      if (data.error) fail(true);
-      if (data.batch) {
-        data.batch.forEach((v: Preview | null, i: number) =>
-          summaries.set(rest[i + data.offset], v),
-        );
-        refresh((x) => x + 1);
-      }
-      if (data.complete) worker.terminate();
-    };
-    worker.onerror = () => fail(true);
-    worker.postMessage({ catalog: rest });
-    return () => {
-      worker.terminate();
-    };
-  }, [files]);
-  const items = useMemo(
-    () =>
-      files.map((f, i) => {
-        const split = f.name.indexOf(" · ");
-        const category = split >= 0 ? f.name.slice(0, split) : "";
-        const name = split >= 0 ? f.name.slice(split + 3) : f.name;
-        return { i, name, category, summary: summaries.get(f) };
-      }),
-    [files, revision],
-  );
-  const groups = [...new Set(items.map((r) => r.category).filter(Boolean))];
-  const original = items[active]?.summary;
-  const remaining = items.filter((r) => r.summary === undefined).length;
-  const results = useMemo(() => {
-    const keys = search.trim().toLowerCase().split(/\s+/);
-    const filtered = items.filter(({ name, category, summary: v }) => {
-      if (group && category !== group) return false;
-      if (!matches(v, filter, original)) return false;
-      const text = [
-        name,
-        category,
-        v?.task,
-        v?.model,
-        v && displayName(v.model),
-        v?.seed,
-        v?.limit,
-        v?.mode,
-      ]
-        .join(" ")
-        .toLowerCase();
-      return keys.every((k) => text.includes(k));
-    });
-    if (order === "Name")
-      filtered.sort((a, b) =>
-        a.name.localeCompare(b.name, "en", { numeric: true }),
-      );
-    if (order === "Most answers")
-      filtered.sort(
-        (a, b) => (b.summary?.answers ?? 0) - (a.summary?.answers ?? 0),
-      );
-    if (order === "Longest limit")
-      filtered.sort(
-        (a, b) => (b.summary?.limit ?? 0) - (a.summary?.limit ?? 0),
-      );
-    if (order === "Seed")
-      filtered.sort((a, b) => (a.summary?.seed ?? 0) - (b.summary?.seed ?? 0));
-    return filtered;
-  }, [items, order, search, group, filter, original]);
-  return {
-    items,
-    groups,
-    results,
-    original,
-    remaining,
-    failed,
-    search,
-    query,
-    filter,
-    apply,
-    order,
-    sort,
-    group,
-    change,
-    reset,
-    filtered:
-      !!search.trim() ||
-      !!group ||
-      filter !== "All maps" ||
-      order !== "Original order",
-    position: results.findIndex((r) => r.i === active),
-  };
-}
+const sorts = [
+  "Original order",
+  "Recently added",
+  "Name",
+  "Seed",
+  "Most answers",
+  "Longest limit",
+  "Longest answer",
+];
+const height = 62;
 
 export function Library({
   catalog,
   active,
+  compared,
   select,
   close,
+  add,
+  loading,
+  error,
 }: {
-  catalog: ReturnType<typeof useCatalog>;
+  catalog: Catalog;
   active: number;
-  select: (index: number, comparison: boolean) => void;
+  compared: number;
+  select: (main: number, second?: number) => void;
   close: () => void;
+  add: (files: File[]) => void;
+  loading: boolean;
+  error: string;
 }) {
   const {
     items,
+    models,
     groups,
-    results,
-    original,
+    seeds,
     remaining,
+    stars,
+    toggle,
+    recent,
+    starCount,
     failed,
-    filtered,
-    reset,
-    search,
-    query,
-    filter,
-    apply,
-    order,
-    sort,
-    group,
-    change,
-    position,
   } = catalog;
   const dialog = useRef<HTMLDialogElement>(null);
-  const body = useRef<HTMLDivElement>(null);
-  const [limit, more] = useState(Math.max(80, position + 40));
+  const search = useRef<HTMLInputElement>(null);
+  const scroll = useRef<HTMLDivElement>(null);
+  const extra = useRef<HTMLInputElement>(null);
+  const [pair, pairing] = useState(compared >= 0);
+  const [first, primary] = useState(active);
+  const [second, secondary] = useState(compared);
+  const [slot, target] = useState<"A" | "B">("B");
+  const [queries, update] = useState([initialFilters, initialFilters]);
+  // Keep the 3D scene out of per-keystroke renders while the native dialog is open.
+  const [browseFilters, edit] = useState(catalog.filters);
+  const [cursor, highlight] = useState(-1);
+  const [offset, setOffset] = useState(0);
+  const [pageSize, setPageSize] = useState(8);
+  const [notice, explain] = useState("");
+  const qIndex = slot === "A" ? 0 : 1;
+  const options = pair ? queries[qIndex] : browseFilters;
+  const pairedWith = pair && slot === "B" ? items[first] : undefined;
+  const filtered = isFiltered(options);
+  const detailed =
+    !!options.outcome ||
+    options.order === "Longest answer" ||
+    /\btokens:/i.test(options.search);
+  const { setScan, scan, waiting, unavailable } = catalog;
   useEffect(() => {
-    const el = dialog.current!;
-    el.showModal();
-    const input = el.querySelector("input");
-    input?.focus();
-    input?.select();
-    body.current
-      ?.querySelector(".current")
-      ?.scrollIntoView({ block: "nearest" });
-    return () => el.close();
-  }, []);
-  function start() {
-    more(80);
-    body.current?.scrollTo(0, 0);
+    if (detailed && !scan) setScan(true);
+  }, [detailed, scan, setScan]);
+  const compatible = (i: number, j: number) =>
+    i !== j &&
+    !!items[i]?.summary &&
+    items[i].summary?.axes === items[j]?.summary?.axes;
+  const valid = second >= 0 && compatible(first, second);
+  const filteredRows = useMemo(() => {
+    return searchRows(
+      items,
+      options,
+      items[first]?.summary,
+      stars,
+      recent,
+      pairedWith,
+    );
+  }, [items, pair, options, first, stars, recent, pairedWith]);
+  const { results, approximate } = filteredRows;
+  const available = useMemo(() => {
+    if (!pairedWith) return null;
+    const matches = items.filter(
+      (row) =>
+        row.i !== first &&
+        row.summary &&
+        row.summary.axes === pairedWith.summary?.axes,
+    );
+    const counts = new Map<string, number>();
+    for (const row of matches)
+      counts.set(row.category, (counts.get(row.category) ?? 0) + 1);
+    return {
+      length: matches.length,
+      stars: matches.filter((r) => stars.has(r.file)).length,
+      recent: matches.filter((r) => recent.includes(r.file)).length,
+      counts,
+    };
+  }, [pairedWith, first, items, stars, recent]);
+  const eligible = available?.length ?? items.length;
+  const virtual = results.length > 80;
+  const begin = virtual ? Math.max(0, Math.floor(offset / height) - 6) : 0;
+  const end = virtual
+    ? Math.min(results.length, begin + pageSize + 14)
+    : results.length;
+  const current = pair ? (slot === "A" ? first : second) : active;
+  function toTop() {
+    highlight(-1);
+    setOffset(0);
+    scroll.current?.scrollTo(0, 0);
   }
+  function focusSearch() {
+    search.current?.focus();
+    search.current?.select();
+  }
+  function change(patch: Partial<Filters>) {
+    const value = { ...options, ...patch };
+    if (pair) update((old) => old.map((v, i) => (i === qIndex ? value : v)));
+    else edit(value);
+    toTop();
+    explain("");
+  }
+  function clear() {
+    change(initialFilters);
+    focusSearch();
+  }
+  function chooseSlot(value: "A" | "B") {
+    target(value);
+    toTop();
+    focusSearch();
+  }
+  function switchTab(comparison: boolean) {
+    pairing(comparison);
+    target("B");
+    explain("");
+    toTop();
+    focusSearch();
+  }
+  function apply() {
+    if (valid && !loading) {
+      if (!catalog.results.some((row) => row.i === first)) catalog.reset();
+      select(first, second);
+    }
+  }
+  function dismiss() {
+    if (!pair) catalog.setFilters(browseFilters);
+    close();
+  }
+  function pick(i: number) {
+    if (loading || i < 0 || !items[i]) return;
+    if (!pair) {
+      catalog.setFilters(browseFilters);
+      select(i);
+      return;
+    }
+    if (slot === "A") {
+      if (i !== first) update((old) => [old[0], initialFilters]);
+      primary(i);
+      if (second >= 0 && !compatible(i, second)) {
+        secondary(-1);
+        explain(
+          "Map B was cleared. Select a different map with the same axes.",
+        );
+      } else explain("");
+      chooseSlot("B");
+    } else if (compatible(first, i)) {
+      secondary(i);
+      explain("");
+      highlight(results.findIndex((r) => r.i === i));
+      search.current?.focus();
+    }
+  }
+  function move(index: number) {
+    const next = Math.max(0, Math.min(index, results.length - 1));
+    highlight(next);
+    const el = scroll.current;
+    if (el) {
+      const y = next * height;
+      if (y < el.scrollTop) el.scrollTop = y;
+      else if (y + height > el.scrollTop + el.clientHeight)
+        el.scrollTop = y + height - el.clientHeight;
+      setOffset(el.scrollTop);
+    }
+  }
+  useLayoutEffect(() => {
+    const el = dialog.current!,
+      body = scroll.current!;
+    el.showModal();
+    focusSearch();
+    const resize = () =>
+      setPageSize(Math.max(1, Math.floor(body.clientHeight / height)));
+    const observer = new ResizeObserver(resize);
+    observer.observe(body);
+    resize();
+    const selected = results.findIndex((r) => r.i === current);
+    if (selected >= 0 && (selected + 1) * height > body.clientHeight) {
+      body.scrollTop = Math.max(0, selected * height - 2 * height);
+      setOffset(body.scrollTop);
+    }
+    return () => {
+      observer.disconnect();
+      el.close();
+    };
+  }, []);
+  useEffect(() => {
+    if (offset > 0 && scroll.current && offset !== scroll.current.scrollTop)
+      setOffset(scroll.current.scrollTop);
+  }, [results.length, offset]);
+  function keyboard(e: React.KeyboardEvent<HTMLDialogElement>) {
+    if (e.nativeEvent.isComposing || loading) return;
+    const input = e.target === search.current;
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && pair) {
+      e.preventDefault();
+      apply();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
+      e.preventDefault();
+      focusSearch();
+      return;
+    }
+    if (!input && !(e.target as HTMLElement).matches(".library-grid")) return;
+    if (e.key === "Enter") {
+      if (!input) return;
+      e.preventDefault();
+      const entry = results[cursor < 0 ? 0 : cursor];
+      if (pair && slot === "B" && entry && entry.i === second && valid) apply();
+      else if (entry) pick(entry.i);
+      return;
+    }
+    if (
+      (e.ctrlKey || e.metaKey) &&
+      e.key.toLowerCase() === "d" &&
+      results[cursor]
+    ) {
+      e.preventDefault();
+      toggle(results[cursor].file);
+      return;
+    }
+    const keys: Record<string, number> = {
+      ArrowDown: cursor + 1,
+      ArrowUp: cursor < 0 ? results.length - 1 : cursor - 1,
+      PageDown: cursor + pageSize,
+      PageUp: cursor - pageSize,
+    };
+    if (!Object.hasOwn(keys, e.key) || !results.length) return;
+    e.preventDefault();
+    search.current?.focus();
+    move(keys[e.key]);
+  }
+  const scope = (
+    name: string,
+    count: number,
+    icon: React.ReactNode,
+    active: boolean,
+    choose: () => void,
+  ) => (
+    <button
+      key={name}
+      onClick={choose}
+      className="scope"
+      aria-pressed={active}
+      title={name}
+    >
+      {icon}
+      <span>{name}</span>
+      <b>{format(count)}</b>
+    </button>
+  );
+  const slotButton = (key: "A" | "B", index: number) => {
+    const row = items[index];
+    return (
+      <button
+        className="slot"
+        aria-label={"Choose map " + key}
+        aria-pressed={slot === key}
+        onClick={() => chooseSlot(key)}
+      >
+        <b>{key}</b>
+        <span>
+          <strong>{row ? title(row) : "Choose a second map"}</strong>
+          <small>
+            {row
+              ? [
+                  row.category,
+                  row.model,
+                  row.summary?.seed !== undefined
+                    ? "Seed " + row.summary.seed
+                    : "",
+                ]
+                  .filter(Boolean)
+                  .join(" · ")
+              : "Only matching axes are shown"}
+          </small>
+        </span>
+        <ChevronRight size={15} />
+      </button>
+    );
+  };
   return (
     <dialog
-      className="library"
       ref={dialog}
+      className="library"
       aria-label="Map library"
+      onKeyDown={keyboard}
       onCancel={(e) => {
         e.preventDefault();
-        close();
+        dismiss();
       }}
       onClick={(e) => {
-        if (e.target === dialog.current) close();
+        if (e.target === dialog.current) dismiss();
       }}
     >
       <section>
-        <div className="between library-head">
+        <header className="chooser-header">
           <h3>
-            <LibraryBig size={19} /> Map library{" "}
-            <span>
-              {results.length} / {items.length}
-            </span>
+            <LibraryBig size={20} />
+            Library <b>{format(items.length)}</b>
           </h3>
-          <div className="flex">
-            {filtered && (
-              <button
-                className="text-button"
-                onClick={() => {
-                  start();
-                  reset();
-                }}
-              >
-                Clear filters
-              </button>
-            )}
-            <button className="icon" aria-label="Close library" onClick={close}>
-              <X size={18} />
+          <div className="segmented" role="group" aria-label="Library task">
+            <button aria-pressed={!pair} onClick={() => switchTab(false)}>
+              <Layers3 size={15} />
+              Open one
+            </button>
+            <button aria-pressed={pair} onClick={() => switchTab(true)}>
+              <Columns2 size={15} />
+              Compare two
             </button>
           </div>
-        </div>
-        <div className="library-filters">
-          <label className="search">
-            <Search size={16} />
-            <input
-              autoFocus
-              aria-label="Find a map"
-              placeholder="Find a map, model or seed"
-              value={search}
-              onChange={(e) => {
-                start();
-                query(e.target.value);
-              }}
-              onKeyDown={(e) => {
-                if (
-                  e.key === "Enter" &&
-                  results.length &&
-                  !e.nativeEvent.isComposing
-                )
-                  select(results[0].i, false);
-                if (e.key === "ArrowDown") {
-                  e.preventDefault();
-                  body.current
-                    ?.querySelector<HTMLButtonElement>(".library-grid")
-                    ?.focus();
-                }
-              }}
-            />
-            {search && (
-              <button
-                aria-label="Clear map search"
-                onClick={() => {
-                  start();
-                  query("");
-                  dialog.current?.querySelector("input")?.focus();
-                }}
-              >
-                <X size={14} />
-              </button>
-            )}
-          </label>
-          {!!groups.length && (
-            <select
-              value={group}
-              aria-label="Study"
-              onChange={(e) => {
-                start();
-                change(e.target.value);
-              }}
-            >
-              <option value="">All studies</option>
-              {groups.map((n) => (
-                <option key={n}>{n}</option>
-              ))}
-            </select>
-          )}
-          <select
-            value={filter}
-            aria-label="Map filter"
+          <input
+            hidden
+            ref={extra}
+            type="file"
+            accept=".lsmap"
+            multiple
+            aria-label="Add local maps"
             onChange={(e) => {
-              start();
-              apply(e.target.value);
+              const incoming = Array.from(e.target.files ?? []);
+              if (incoming.length) {
+                add(incoming);
+                change({ ...initialFilters, order: "Recently added" });
+                explain("Added " + incoming.length + " files. Newest first.");
+              }
+              e.target.value = "";
             }}
+          />
+          <button
+            className="action add-files"
+            onClick={() => extra.current?.click()}
           >
-            {filters.map((f) => (
-              <option key={f}>{f}</option>
-            ))}
-          </select>
-          <label className="library-sort">
-            <ArrowDownUp size={13} />
-            <select
-              aria-label="Sort maps"
-              value={order}
-              onChange={(e) => {
-                start();
-                sort(e.target.value);
+            <FilePlus2 size={16} />
+            Add files
+          </button>
+          <button className="icon" aria-label="Close library" onClick={dismiss}>
+            <X size={18} />
+          </button>
+        </header>
+        {pair && (
+          <div className="pair-slots">
+            {slotButton("A", first)}
+            <button
+              className="icon"
+              title="Swap selected maps"
+              disabled={!valid}
+              onClick={() => {
+                primary(second);
+                secondary(first);
+                update(([a, b]) => [b, a]);
+                toTop();
+                focusSearch();
               }}
             >
-              {[
-                "Original order",
-                "Name",
-                "Seed",
-                "Most answers",
-                "Longest limit",
-              ].map((f) => (
-                <option key={f}>{f}</option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <div className="library-grid table-header">
-          <span>Map</span>
-          <span>Seed</span>
-          <span>Limit</span>
-          <span>Answers</span>
-          <span>Coverage</span>
-          <span></span>
-        </div>
-        <div
-          className="library-body"
-          ref={body}
-          onKeyDown={(e) => {
-            if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-            const row = (e.target as HTMLElement).closest(".library-row");
-            if (!row) return;
-            e.preventDefault();
-            const next =
-              e.key === "ArrowDown"
-                ? row.nextElementSibling
-                : row.previousElementSibling;
-            if (next?.matches(".show-more"))
-              (next as HTMLButtonElement).focus();
-            else if (next)
-              next.querySelector<HTMLButtonElement>(".library-grid")?.focus();
-            else if (e.key === "ArrowUp")
-              dialog.current?.querySelector("input")?.focus();
-          }}
-        >
-          {results.slice(0, limit).map(({ i, name, category, summary: s }) => {
-            const comparable = s && s.axes === original?.axes && active !== i;
-            return (
-              <div
-                key={i}
-                className={"library-row" + (active === i ? " current" : "")}
-              >
-                <button
-                  className="library-grid"
-                  onClick={() => select(i, false)}
-                  aria-current={active === i ? "true" : undefined}
-                >
-                  <span className="library-title">
-                    <strong title={name}>
-                      {active === i && <Check size={14} />}
-                      {name.replace(/\.lsmap$/i, "")}
-                    </strong>
-                    <small>
-                      {[
-                        category,
-                        s && displayName(s.model),
-                        s?.mode,
-                        s?.thinking === true
-                          ? "Thinking"
-                          : s?.thinking === false
-                            ? "Thinking off"
-                            : "",
-                        s === null ? "Preview unavailable" : "",
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </small>
-                  </span>
-                  <span>{number(s?.seed)}</span>
-                  <span>{number(s?.limit)}</span>
-                  <span title={s ? number(s.regions) + " regions" : ""}>
-                    {number(s?.answers)}
-                  </span>
-                  <span
-                    className="library-state"
-                    title={s ? s.points + " parameter triples" : ""}
+              <ArrowLeftRight size={16} />
+            </button>
+            {slotButton("B", second)}
+            <button
+              className="primary"
+              disabled={!valid || loading}
+              onClick={apply}
+              title="Open comparison (Ctrl + Enter)"
+            >
+              Compare maps
+              <ArrowLeftRight size={15} />
+            </button>
+          </div>
+        )}
+        <div className="chooser-work">
+          <nav className="chooser-nav" aria-label="Collections">
+            {scope(
+              pairedWith ? "Compatible" : "All maps",
+              eligible,
+              <Layers3 size={15} />,
+              !options.group && options.scope === "all",
+              () => change({ scope: "all", group: "" }),
+            )}
+            {scope(
+              "Starred",
+              available?.stars ?? starCount,
+              <Star size={15} />,
+              options.scope === "stars",
+              () => change({ scope: "stars", group: "" }),
+            )}
+            {scope(
+              "Recent",
+              available?.recent ??
+                recent.filter((f) => items.some((r) => r.file === f)).length,
+              <Clock3 size={15} />,
+              options.scope === "recent",
+              () => change({ scope: "recent", group: "" }),
+            )}
+            {!!groups.length && eligible > 0 && (
+              <>
+                <h4>Studies</h4>
+                {groups
+                  .filter(
+                    ([group]) => !available || available.counts.has(group),
+                  )
+                  .map(([group, n]) =>
+                    scope(
+                      group,
+                      available?.counts.get(group) ?? n,
+                      <Folder size={14} />,
+                      options.group === group,
+                      () => change({ scope: "all", group }),
+                    ),
+                  )}
+              </>
+            )}
+          </nav>
+          <section className="chooser-list">
+            <div className="chooser-controls">
+              <label className="search library-query">
+                <Search size={17} />
+                <input
+                  ref={search}
+                  aria-label="Find a map"
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="Search task, model, study or seed…"
+                  value={options.search}
+                  onChange={(e) => change({ search: e.target.value })}
+                />
+                {options.search ? (
+                  <button
+                    aria-label="Clear map search"
+                    onClick={() => {
+                      change({ search: "" });
+                      focusSearch();
+                    }}
                   >
-                    {s ? (
-                      <>
-                        <i className={s.complete ? "ok" : "partial"} />
-                        {s.complete ? "Complete" : "Partial"}
-                      </>
-                    ) : (
-                      "—"
-                    )}
-                  </span>
-                </button>
-                <button
-                  className="icon overlay-map"
-                  aria-label={"Compare " + name}
-                  title={
-                    comparable
-                      ? "Compare these maps"
-                      : active === i
-                        ? "Active map"
-                        : "Identical axes required"
-                  }
-                  disabled={!comparable}
-                  onClick={() => select(i, true)}
+                    <X size={15} />
+                  </button>
+                ) : (
+                  <kbd>Ctrl F</kbd>
+                )}
+              </label>
+              <div className="library-filters">
+                <select
+                  aria-label="Filter by model"
+                  value={options.model}
+                  onChange={(e) => change({ model: e.target.value })}
                 >
-                  <Columns2 size={16} />
+                  <option value="">All models</option>
+                  {models.map((m) => (
+                    <option key={m}>{m}</option>
+                  ))}
+                </select>
+                <select
+                  aria-label="Filter by seed"
+                  value={options.seed}
+                  onChange={(e) => change({ seed: e.target.value })}
+                >
+                  <option value="">All seeds</option>
+                  {seeds.map((seed) => (
+                    <option key={seed} value={seed}>
+                      Seed {seed}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  aria-label="Map filter"
+                  value={options.filter}
+                  onChange={(e) => change({ filter: e.target.value })}
+                >
+                  {views.map((v) => (
+                    <option key={v} value={v}>
+                      {v === "All maps" ? "All runs" : v}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  aria-label="Filter by outcome"
+                  title="Index outcomes locally when selected"
+                  value={options.outcome}
+                  onChange={(e) => change({ outcome: e.target.value })}
+                >
+                  <option value="">All outcomes</option>
+                  {[
+                    "Mixed verdicts",
+                    "Has a failure",
+                    "All pass",
+                    "Has unrated",
+                    "Hit token limit",
+                  ].map((v) => (
+                    <option key={v}>{v}</option>
+                  ))}
+                </select>
+                <label className="library-sort">
+                  <ArrowUpDown size={14} />
+                  <select
+                    aria-label="Sort maps"
+                    value={options.order}
+                    onChange={(e) => change({ order: e.target.value })}
+                  >
+                    {sorts.map((s) => (
+                      <option key={s}>{s}</option>
+                    ))}
+                  </select>
+                </label>
+                <button
+                  className="text-button"
+                  disabled={!filtered}
+                  onClick={clear}
+                  title="Reset search, filters and order"
+                >
+                  Clear filters
                 </button>
               </div>
-            );
-          })}
-          {results.length > limit && (
-            <button className="show-more" onClick={() => more((n) => n + 80)}>
-              Show more maps
-            </button>
+              <div className="results-note" aria-live="polite">
+                <span>
+                  <strong>{format(results.length)}</strong>{" "}
+                  {pair && slot === "B" ? "compatible " : ""}
+                  {results.length === 1 ? "map" : "maps"}
+                  {approximate.size > 0 && (
+                    <em>
+                      {" "}
+                      · {format(approximate.size)} close{" "}
+                      {approximate.size === 1 ? "match" : "matches"}
+                    </em>
+                  )}
+                </span>
+                {detailed && waiting > 0 && !failed ? (
+                  <span>Checking outcomes · {format(waiting)} left</span>
+                ) : detailed && unavailable ? (
+                  <span>
+                    {format(unavailable)} outcome previews unavailable
+                  </span>
+                ) : remaining > 0 && !failed ? (
+                  <span>Reading {format(remaining)} summaries…</span>
+                ) : (
+                  <span>
+                    {pair
+                      ? slot === "A"
+                        ? "Choose the reference map"
+                        : valid
+                          ? relation(items[first], items[second]) ||
+                            "Matching axes"
+                          : "Select B to compare with A"
+                      : "Try seed:71, task:he76 or limit:>=16k"}
+                  </span>
+                )}
+              </div>
+            </div>
+            {(error || notice || failed) && (
+              <div className="library-message" role="status">
+                {error || notice || "Some previews are unavailable."}
+              </div>
+            )}
+            <div className="table-header library-grid">
+              <span>Map and model</span>
+              <span>Seed</span>
+              <span title="Longest recorded answer or configured token limit">
+                {detailed ? "Longest" : "Limit"}
+              </span>
+              <span>Answers</span>
+              <span>Coverage</span>
+            </div>
+            <div
+              className="library-body"
+              ref={scroll}
+              onScroll={(e) => setOffset(e.currentTarget.scrollTop)}
+            >
+              {begin > 0 && (
+                <div aria-hidden="true" style={{ height: height * begin }} />
+              )}
+              {results.slice(begin, end).map((row, idx) => {
+                const { file, i, name, category, summary: s, model } = row;
+                const selected = pair
+                  ? first === i
+                    ? "A"
+                    : second === i
+                      ? "B"
+                      : ""
+                  : active === i
+                    ? "open"
+                    : "";
+                const star = stars.has(file);
+                return (
+                  <div
+                    key={i}
+                    style={{ height }}
+                    className={
+                      "library-row" +
+                      (selected ? " current" : "") +
+                      (cursor === begin + idx ? " cursor" : "")
+                    }
+                  >
+                    <button
+                      className="library-grid"
+                      type="button"
+                      aria-current={selected ? "true" : undefined}
+                      title={name + (s?.question ? "\n" + s.question : "")}
+                      disabled={loading || (pair && !s)}
+                      onFocus={() => highlight(begin + idx)}
+                      onClick={() => pick(i)}
+                    >
+                      <span className="library-title">
+                        <strong>
+                          {selected === "open" ? (
+                            <Check size={14} />
+                          ) : selected ? (
+                            <b data-slot={selected}>{selected}</b>
+                          ) : null}
+                          {title(row)}
+                          {pairedWith &&
+                            relation(pairedWith, row).startsWith("Same") && (
+                              <span className="related-label">
+                                {relation(pairedWith, row)}
+                              </span>
+                            )}
+                          {approximate.has(i) && <i title="Close match">≈</i>}
+                        </strong>
+                        <small>
+                          {[
+                            category,
+                            s?.task && /^he\d+$/i.test(s.task)
+                              ? s.task.toUpperCase()
+                              : "",
+                            model,
+                            s?.mode,
+                            s?.thinking === true
+                              ? "Thinking"
+                              : s?.thinking === false
+                                ? "Thinking off"
+                                : "",
+                            detailed && row.outcomes
+                              ? row.outcomes.pass +
+                                " pass · " +
+                                row.outcomes.fail +
+                                " fail" +
+                                (row.outcomes.unrated
+                                  ? " · " + row.outcomes.unrated + " unrated"
+                                  : "")
+                              : "",
+                            s === null ? "Preview unavailable" : "",
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </small>
+                      </span>
+                      <span>{format(s?.seed)}</span>
+                      <span>
+                        {format(detailed ? row.outcomes?.longest : s?.limit)}
+                      </span>
+                      <span title={s ? format(s.regions) + " regions" : ""}>
+                        {format(s?.answers)}
+                      </span>
+                      <span
+                        className="library-state"
+                        title={s ? s.points + " parameter triples" : ""}
+                      >
+                        {s ? (
+                          <>
+                            <i className={s.complete ? "ok" : "partial"} />
+                            {s.complete ? "Complete" : "Partial"}
+                          </>
+                        ) : (
+                          "—"
+                        )}
+                      </span>
+                    </button>
+                    <button
+                      className="star-toggle icon"
+                      aria-label={"Star " + name}
+                      title={star ? "Remove from starred" : "Add to starred"}
+                      aria-pressed={star}
+                      onClick={() => toggle(file)}
+                    >
+                      <Star size={15} fill={star ? "currentColor" : "none"} />
+                    </button>
+                  </div>
+                );
+              })}
+              {end < results.length && (
+                <div
+                  aria-hidden="true"
+                  style={{ height: height * (results.length - end) }}
+                />
+              )}
+              {!results.length &&
+                (!remaining || failed) &&
+                (!detailed || !waiting || failed) && (
+                  <div className="empty-library">
+                    <ListFilter size={22} />
+                    <strong>
+                      {pairedWith && !eligible
+                        ? "No other map has matching axes"
+                        : options.scope === "stars" && !starCount
+                          ? "No starred maps yet"
+                          : "No maps match these filters"}
+                    </strong>
+                    <p>
+                      {pairedWith && !eligible
+                        ? "Choose another reference or add a file with the same three axes."
+                        : options.scope === "stars" && !starCount
+                          ? "Use the star beside a map to keep it here."
+                          : "Try a shorter name or remove a filter."}
+                    </p>
+                    {filtered && (
+                      <button className="text-button" onClick={clear}>
+                        Show all results
+                      </button>
+                    )}
+                  </div>
+                )}
+            </div>
+          </section>
+        </div>
+        <footer className="library-foot">
+          <span>
+            <kbd>↑</kbd>
+            <kbd>↓</kbd> Navigate
+          </span>
+          <span>
+            <kbd>Enter</kbd>
+            {pair ? "Select" : "Open"}
+          </span>
+          {pair && (
+            <span>
+              <kbd>Ctrl Enter</kbd> Compare
+            </span>
           )}
-          {!results.length && !remaining && <p>No maps match these filters.</p>}
-        </div>
-        <div className="library-foot">
-          {failed
-            ? "Preview unavailable. Open individual maps to verify them."
-            : remaining
-              ? "Reading " + remaining + " summaries…"
-              : "Select a row to open it. Use ↑ ↓ and Enter, or compare maps with identical axes."}
-        </div>
+          <span>
+            <kbd>Esc</kbd> Close
+          </span>
+          <span>
+            {loading
+              ? "Opening…"
+              : pair
+                ? "Matching axes required"
+                : "Select a row to open it"}
+          </span>
+        </footer>
       </section>
     </dialog>
   );

@@ -246,8 +246,9 @@ export function Guide({ close }: { close: () => void }) {
           </dl>
           <h4>Compare two maps</h4>
           <p>
-            Open multiple files together. Use the comparison menu for maps with
-            matching axes. Pin an answer to compare two points on one map.
+            In Library, choose Compare two. Set A, then choose a compatible B.
+            Use Ctrl+Enter to apply. Pin an answer to compare two points on one
+            map.
           </p>
         </div>
       </div>

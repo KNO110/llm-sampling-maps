@@ -62,7 +62,7 @@ async function blocksOf(data: Uint8Array, size: number) {
   return blocks;
 }
 
-async function describe(file: File) {
+async function previewDirectory(file: File) {
   const head = await file.slice(0, 44).arrayBuffer();
   check(head.byteLength === 44, "Invalid map header");
   const length = new DataView(head).getUint32(8, true);
@@ -72,8 +72,56 @@ async function describe(file: File) {
   );
   const data = new Uint8Array(await file.slice(0, 44 + length).arrayBuffer());
   const entries = await blocksOf(data, directorySize(data));
+  return { entries, offset: 44 + length };
+}
+
+// Index outcomes only on request. Check the answer blocks and discard all text and IDs.
+async function outcomes(file: File) {
+  const { entries, offset } = await previewDirectory(file);
+  const facts = { pass: 0, fail: 0, unrated: 0, capped: 0, longest: 0 };
+  let bytes = 0;
+  for (const entry of entries) {
+    if (entry.kind !== "answers") continue;
+    check(
+      [entry.offset, entry.size, entry.raw].every(Number.isSafeInteger) &&
+        entry.offset >= 0 &&
+        entry.size > 0 &&
+        entry.raw > 0 &&
+        offset + entry.offset + entry.size <= file.size &&
+        ["raw", "zstd"].includes(entry.codec),
+      "Invalid preview entry",
+    );
+    bytes += Math.max(entry.size, entry.raw);
+    check(bytes <= 32 * 1024 * 1024, "Answers too large for a preview");
+    const start = offset + entry.offset;
+    let data: Uint8Array = new Uint8Array(
+      await file.slice(start, start + entry.size).arrayBuffer(),
+    );
+    if (entry.codec === "zstd") data = inflate(data, entry.raw);
+    check(
+      data.length === entry.raw && (await sha(data)) === entry.sha256,
+      "Invalid answer block",
+    );
+    const answers = JSON.parse(utf8.decode(data));
+    check(Array.isArray(answers), "Invalid answers");
+    for (const answer of answers) {
+      check(
+        Array.isArray(answer.ids) && answer.ids.length > 0,
+        "Invalid token list",
+      );
+      facts.longest = Math.max(facts.longest, answer.ids.length);
+      if (answer.stop === "limit") facts.capped++;
+      if (answer.verdict === "pass") facts.pass++;
+      else if (answer.verdict === "fail") facts.fail++;
+      else facts.unrated++;
+    }
+  }
+  return facts;
+}
+
+async function describe(file: File) {
+  const { entries, offset } = await previewDirectory(file);
   const info = entries[0];
-  const offset = 44 + length;
   check(
     info.kind === "manifest" &&
       info.offset === 0 &&
@@ -115,6 +163,8 @@ async function describe(file: File) {
   return {
     model: text(meta.example?.alias) || text(meta.profile?.backend),
     task: text(meta.example?.task),
+    question: text(meta.example?.question),
+    prompt: text(meta.prompt_sha256),
     mode: meta.mode,
     seed: integer(meta.seed),
     limit: integer(meta.max_tokens),
@@ -323,9 +373,14 @@ self.onmessage = async (e) => {
   try {
     if (Array.isArray(e.data?.catalog)) {
       const files: File[] = e.data.catalog;
-      for (let i = 0; i < files.length; i += 8) {
+      const count = e.data.outcomes ? 2 : 8;
+      for (let i = 0; i < files.length; i += count) {
         const batch = await Promise.all(
-          files.slice(i, i + 8).map((f) => describe(f).catch(() => null)),
+          files
+            .slice(i, i + count)
+            .map((f) =>
+              (e.data.outcomes ? outcomes(f) : describe(f)).catch(() => null),
+            ),
         );
         self.postMessage({ offset: i, batch });
       }

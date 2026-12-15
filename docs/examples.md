@@ -34,7 +34,9 @@ The last lookup selects answer 11 with 8,213 sampled IDs. The short decimals in 
 
 ## Comparing two maps
 
-The active map is the first result. The comparison map is the second. In **Verdict** mode, blue indicates agreement, green a change from failure to pass, orange a change from pass to failure, and gray an unknown comparison. Swap the maps with the two-arrow button to reverse direction. Percentages refer to the full domain. Large overlays can show only the color key.
+Press **L**, choose **Compare two**, then select **A** and **B**. The second list only shows maps with matching axes. Use **Compare maps** to apply the pair. The [library guide](quickstart.md#library) covers search operators and filters.
+
+In **Verdict** mode, blue indicates agreement, green a change from failure to pass, orange a change from pass to failure, and gray an unknown comparison. Swap the maps with the two-arrow button to reverse direction. Percentages refer to the full domain. Large overlays can show only the color key.
 
 ~~~sh
 lsm compare demo:schedule demo:schedule-plain --cross-profile --field verdict --transitions

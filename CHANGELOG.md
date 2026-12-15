@@ -5,6 +5,7 @@
 ### Desktop viewer
 
 - Keep the chosen color mode, camera and compatible coordinates when changing maps. Browse collections in filtered order.
+- Choose both maps in one library dialog. Search with typo tolerance, filter by outcome, star maps and prioritize matching prompts.
 - Compare final outputs, full generations and token IDs side by side. Jump to the first difference, resize the inspector and step through point history.
 - Filter by verdict and sort by share, length or ID. Verdict overlays distinguish gains and losses.
 - Open eight guided experiments from twelve measured maps. The longest included response has 28,162 tokens.

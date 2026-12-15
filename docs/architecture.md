@@ -62,6 +62,8 @@ Single-device monitoring uses NVML when installed, otherwise a coarse pre/post l
 
 ## Viewer
 
+The library reads file previews in a worker and caches them by File identity. It normalizes searchable fields once per entry. A bounded edit distance allows transpositions while keeping numeric filters exact. The dialog renders a window of rows for collections larger than 80 maps. A separate on-demand pass checks answer-block hashes and extracts grade counts and the longest response. It discards text and IDs after counting. This pass skips maps whose answer blocks exceed 32 MiB in aggregate. Main and comparison selections are both read before either is applied.
+
 A worker decodes and hashes blocks, checks coverage with BigInt and builds a WebAssembly spatial index. Main-thread selection uses the full index even when rendering cannot resolve microscopic intervals. Three.js displays instanced axis-aligned volumes. CPU canvas code draws slices. The 1D table gives inclusive binary32 endpoints. A file can be viewed offline with no backend. Rebuild the generated WebAssembly module with Zig 0.14.1 by running `node scripts/wasm.mjs` in the viewer directory.
 
 The boundary inspector magnifies a slice around a reference and its closest observed change. It crops by cell indices while keeping distances normalized by the original domain. A third changed coordinate can place the two markers on different slices. Only the marker matching the current fixed coordinate is drawn. The reference and change buttons always select the complete original triples.

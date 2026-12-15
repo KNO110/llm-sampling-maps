@@ -6,8 +6,8 @@ Download the [viewer ZIP](https://github.com/KNO110/llm-sampling-maps/releases/d
 
 | Action | How |
 |---|---|
-| Open one or more files | Drop `.lsmap` files onto the workspace or use **Open map** |
-| Find a map | Press **L** in a collection. Filter by task, model, seed, study or coverage. Use ↑ / ↓ and Enter to open a result |
+| Open one or more files | Drop `.lsmap` files onto the workspace or use **Open files** (Ctrl+O). **Library → Add files** keeps the current collection |
+| Find a map | Press **L**. Search by name, task, model or seed. Use ↑ / ↓ and Enter to open a result |
 | Move through the collection | Use **[** and **]**. The arrows follow the library's current search and sort order |
 | Change color or dimension | **A** for answers, **V** for correctness, **1**, **2** or **3** for dimension |
 | Inspect a point | Drag to rotate, scroll to zoom, right-drag to pan and click a visible surface. Use **Clip** to expose an interior region |
@@ -21,7 +21,24 @@ Download the [viewer ZIP](https://github.com/KNO110/llm-sampling-maps/releases/d
 
 Changing maps keeps the color choice and camera orientation. A selected point carries over when the new map has identical axes. If the selection is still at the original reference, the new map opens at its own reference. The **Thinking** color mode falls back to **Answers** on maps without thinking and returns on a compatible map. The library stores its search and sorting for the current collection in memory.
 
-Use **Compare** for an external file, or choose another map from the collection. Matching axes are required. The left selector holds the active map. **Display → Compare by** switches between token IDs, final text and verdict. Token comparisons need matching model hashes or two built-in synthetic providers. Verdict comparisons need matching checker metadata. Large comparisons can omit aggregate percentages. For exact fractions use the CLI.
+### Library
+
+The same dialog opens a single map and sets up comparisons. Select a study on the left or use **Starred** and **Recent**. Stars and query settings stay in memory during the session. Press **Ctrl+F** to return to the search field. Use **Page Up** and **Page Down** to move through a long list.
+
+| Search | Matches |
+|---|---|
+| `qewn4 he154` | Qwen4, HumanEval 154, with an adjacent spelling error |
+| `nanbeige seed:71` | Names matching Nanbeige and an exact seed |
+| `task:he76 mode:strict` | Strict runs of the specified task |
+| `limit:>=16k answers:>5` | At least 16,384 allowed tokens and more than five answers |
+| `tokens:>14000` | A recorded answer longer than 14,000 tokens |
+| `"joint change"` | The literal phrase |
+
+Word matches tolerate small spelling errors. Close matches appear after exact results and carry an ≈ mark. Numeric filters support =, <, >, <= and >=. A k suffix means 1,024. Choose **Mixed verdicts** to locate maps with both passing and failing answers. Outcome filters and **Longest answer** use a background scan of answer blocks, only when requested. The preview omits oversized answer blocks and reports unavailable results. Opening a map performs the full check.
+
+For a pair, choose **Compare two**. **A** starts with the active map. Select A to replace it, then choose **B** from the compatible maps. Results with the same prompt or task get priority. Matching axes alone do not ensure the same prompt or checker. Select **Compare maps** or press **Ctrl+Enter** to apply the pair. Escape cancels the draft.
+
+**Display → Compare by** switches between token IDs, final text and verdict. Token comparisons need matching model hashes or two built-in synthetic providers. Verdict comparisons need matching checker metadata. Large comparisons can omit aggregate percentages. For exact fractions use the CLI.
 
 **Numeric** positions axes by actual value. **Bit index** assigns equal widths to consecutive recorded values. Neither changes the lookup. Shares use rounding-cell widths for dense axes and uniform weights on explicit grids. The bottom status shows the exact coordinate count. Unknown regions remain separate from finished answers without a verdict.
 
