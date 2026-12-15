@@ -12,6 +12,7 @@ import shutil
 import struct
 import subprocess
 import time
+from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 
 from .backends import Head, ModelBackend, file_hash
@@ -58,9 +59,16 @@ def model_files(path):
 
 def model_identity(path):
     files = model_files(path)
-    hashes = [digest(f) for f in files]
     if len(files) == 1:
-        return files[0], {"model_sha256": hashes[0]}
+        return files[0], {"model_sha256": digest(files[0])}
+    # Each shard has its own SHA-256 chain. Map preserves the file order
+    # used in the combined identity, even when the last part finishes first.
+    before = [(s.st_size, s.st_mtime_ns, s.st_ino) for s in map(os.stat, files)]
+    with ThreadPoolExecutor(max_workers=min(4, len(files))) as pool:
+        hashes = list(pool.map(digest, files))
+    after = [(s.st_size, s.st_mtime_ns, s.st_ino) for s in map(os.stat, files)]
+    if before != after:
+        raise ValueError("model shards changed during digest computation")
     key = hashlib.sha256(b"lsm-gguf-set-v1\x00" + b"".join(bytes.fromhex(h) for h in hashes))
     return files[0], {"model_sha256": key.hexdigest(), "shard_sha256": hashes}
 

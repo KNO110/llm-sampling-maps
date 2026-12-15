@@ -20,11 +20,14 @@ from stream_probe import mode_switch
 
 
 def measure(args, log):
-    task = CheckpointStore.read_manifest(Path("runs/longgrid/nanbeige-ledger.lsmwork"))["task"]
+    manifest = CheckpointStore.read_manifest(Path("runs/longgrid/nanbeige-ledger.lsmwork"))
+    task = manifest["task"]
     path = Path("runs/thinking/nanbeige-ledger.bin")
     control = path.read_bytes()
     limit = len(control) // 164
     width = max(args.widths)
+    total = manifest["identity"]["profile"]["prompt_token_count"] + task["max_tokens"]
+    options = {"reuse_prompt_slot": True} if args.reclaim else {}
     engine = LabModel(
         "models/nanbeige.gguf",
         context=18432,
@@ -32,6 +35,8 @@ def measure(args, log):
         stream_kv=True,
         stream_width=args.microbatch,
         guarded_top_k=True,
+        physical_rows=(total + 255) // 256 * 256 if args.compact else 0,
+        **options,
         flags=args.flags,
     )
     info = engine.prepare(task["prompt"], 20, task["max_tokens"])
@@ -101,6 +106,8 @@ if __name__ == "__main__":
     p.add_argument("--steps", type=int, default=32)
     p.add_argument("--until", type=int, required=True)
     p.add_argument("--microbatch", type=int)
+    p.add_argument("--compact", action="store_true")
+    p.add_argument("--reclaim", action="store_true")
     p.add_argument("--early", action="store_true")
     args = p.parse_args()
     with args.out.open("x") as f:

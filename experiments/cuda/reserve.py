@@ -41,7 +41,7 @@ SELECT = """
 """
 
 
-def patch(tree):
+def patch(tree, windows=False):
     def git(*args):
         return subprocess.check_output(["git", "-C", str(tree), *args]).decode("utf-8")
 
@@ -52,6 +52,8 @@ def patch(tree):
         base, "llama_kv_cache::llama_kv_cache(\n", CONFIG + "llama_kv_cache::llama_kv_cache(\n"
     )
     s = replace(s, "    v_cells(*v_cells_impl) {\n", "    v_cells(*v_cells_impl) {\n" + SELECT)
+    if windows:
+        s = s.replace('__attribute__((visibility("default")))', "__declspec(dllexport)")
     path = tree / FILE
     if (
         path.is_symlink()
@@ -67,4 +69,6 @@ def patch(tree):
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("tree", type=Path)
-    patch(p.parse_args().tree.resolve())
+    p.add_argument("--windows", action="store_true")
+    args = p.parse_args()
+    patch(args.tree.resolve(), args.windows)

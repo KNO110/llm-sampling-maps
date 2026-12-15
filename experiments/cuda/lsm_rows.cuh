@@ -73,7 +73,9 @@ static void lsm_launch_rows(const void * w, const block_q8_1 * x, float * out, i
         }
     }
     if constexpr(Pack <= 8) {
-        if ((flags & 8192) && rows % 4 == 0) {
+        const bool wider=(flags & 32768) && Pack>=6 &&
+            (T==GGML_TYPE_Q6_K || (T==GGML_TYPE_Q4_K && inner>=6144));
+        if (((flags & 8192) || wider) && rows % 4 == 0) {
             const dim3 shape(rows/4,(cols+Pack-1)/Pack);
             const ggml_cuda_kernel_launch_params args(shape, dim3(128), 0, stream);
             ggml_cuda_kernel_launch(lsm_pair_rows<T, Pack,4>, args, w, x, out, inner, rows, cols, ws, xs, os);
@@ -100,7 +102,19 @@ static void lsm_launch_rows(const void * w, const block_q8_1 * x, float * out, i
 template <ggml_type T>
 static void lsm_dense_rows(const void * w, const block_q8_1 * x, float * out, int inner,
                            int rows, int cols, int ws, int xs, int os, cudaStream_t stream) {
-    int pack = (lsm_flags() >> 8) & 31;
+    const int flags = lsm_flags();
+    int pack = (flags >> 8) & 31;
+    // At 9--12 columns a single 12-column tile avoids a second read of
+    // the weights. At 17--24 two such tiles often outperform three eights.
+    // Small K and long Q6_K reductions have different register pressure.
+    if (!pack && (flags & 32768)) {
+        if (cols >= 9 && cols <= 12)
+            pack=12;
+        if (cols >= 13 && cols <= 16 && (T==GGML_TYPE_Q8_0 || (T==GGML_TYPE_Q6_K && inner>=6144)))
+            pack=16;
+        if (cols>=17 && cols<=24)
+            pack=(T==GGML_TYPE_Q4_K && inner<=3072) ? (cols<=18 ? 6 : 8) : 12;
+    }
     if (!pack)
         pack = cols <= 4 ? cols : cols <= 6 ? 6 : 8;
     switch (pack) {

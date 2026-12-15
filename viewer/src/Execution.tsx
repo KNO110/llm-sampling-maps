@@ -51,6 +51,61 @@ function seconds(value: unknown) {
     : "—";
 }
 
+function Measurement({ meta }: { meta: Meta }) {
+  const m = meta.measurement;
+  if (
+    !m ||
+    typeof m.compared_prefixes !== "number" ||
+    m.compared_prefixes !== meta.stats?.nodes ||
+    typeof m.ordered_tree !== "string" ||
+    !/^[0-9a-f]{64}$/.test(m.ordered_tree)
+  )
+    return null;
+  const checked = (a: unknown): a is number =>
+    typeof a === "number" && Number.isFinite(a) && a > 0;
+  if (
+    !checked(m.reference_time) ||
+    !checked(m.map_s) ||
+    !checked(m.reference_total) ||
+    !checked(m.total_s)
+  )
+    return null;
+  const pairs = [
+    ["Build and save", m.reference_time, m.map_s],
+    ["With setup and reload", m.reference_total, m.total_s],
+  ] as const;
+  if (!pairs.every(([, a, b]) => Number.isFinite(a / b))) return null;
+  return (
+    <section className="exec-comparison" aria-label="Recorded comparison">
+      <h4>Recorded comparison</h4>
+      <table>
+        <thead>
+          <tr>
+            <th>Scope</th>
+            <th>Singleton</th>
+            <th>Trial</th>
+            <th>Ratio</th>
+          </tr>
+        </thead>
+        <tbody>
+          {pairs.map(([label, baseline, trial]) => (
+            <tr key={label}>
+              <th scope="row">{label}</th>
+              <td>{seconds(baseline)}</td>
+              <td>{seconds(trial)}</td>
+              <td>{(baseline / trial).toFixed(2)}×</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <small>
+        Matched prefixes reported by the producer ·{" "}
+        {number(m.compared_prefixes)}
+      </small>
+    </section>
+  );
+}
+
 export function Execution({ meta, partial }: { meta: Meta; partial: boolean }) {
   const series = useMemo(() => measured(meta), [meta]);
   const [cap, setCap] = useState(8);
@@ -219,6 +274,7 @@ export function Execution({ meta, partial }: { meta: Meta; partial: boolean }) {
         {widths.length > 640 &&
           " The chart preserves peak widths. The cursor reads individual depths."}
       </p>
+      {!partial && <Measurement meta={meta} />}
     </section>
   );
 }

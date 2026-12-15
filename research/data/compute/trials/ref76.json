@@ -1,0 +1,103 @@
+{
+  "case": "nan-he76",
+  "control": "c59b0d9e59e8babd113ff07cbfbeeda39be906552cf52a03f28108c37e588bb7",
+  "control_complete": false,
+  "control_labels": {
+    "same": "28596465021917084",
+    "different": "0",
+    "unknown": "63125105552214",
+    "graded": "0",
+    "verdict_different": "0"
+  },
+  "reference": null,
+  "profile": {
+    "backend": "llama.cpp",
+    "device_top_k": false,
+    "revision": "88405c1afe4557e6e90e078650d94d61a3a568aa",
+    "model_sha256": "13e6af49c47760a4f05cb438ca6d0828ff351f937e9f3fd78ae87a54b23c67d8",
+    "adapter": "a45466cc91f2f8b58cf896073912882f1355eb6d054188b29d3ec770ce12f6b5",
+    "system": {
+      "os": "Linux",
+      "machine": "x86_64",
+      "libc": [
+        "glibc",
+        "2.39"
+      ],
+      "cpu": "x86_64",
+      "cuda": "NVIDIA GeForce RTX 4090, 610.57.04, 8.9"
+    },
+    "context": 18432,
+    "threads": 4,
+    "parallel": 1,
+    "kv": "q4_0",
+    "gpu_layers": 99,
+    "add_special": false,
+    "batch": 64,
+    "flash_attention": true,
+    "libraries": {
+      "libm.so.6": "9f251faba7797b5ff70da47a84169d1d1d3f31516660f55cf301bb5647222416",
+      "libllama.so.1.1.1": "54f3742b94c80dd8b48255992f37135404a786e53f62c5f4e2907cffb3fe13f7",
+      "libggml-cpu.so.1.2.0": "21c078d6c9c05382fffbfe024511b38495ee633a807693e9114ef92f17851453",
+      "libggml.so.1.2.0": "d3fb054e87e0bd7083d0ae832debfa71d710d17ab23128673fcede6cbeb086c2",
+      "libggml-base.so.1.2.0": "caef335655095585590b8a788341e36c371fe6aefac56bfc676749afe6bd71b7",
+      "libggml-cuda.so.1.2.0": "34408c050a7ed5c03eb01873612634bb2cc938c91013bc6689720b9862dfad7e"
+    }
+  },
+  "mode": "strict",
+  "strategy": "dfs",
+  "flags": -1,
+  "points": "28659590127469298",
+  "seed": 71,
+  "limit": 16384,
+  "warmup": true,
+  "complete": true,
+  "reason": "complete",
+  "answers": 12,
+  "regions": 75,
+  "max_output": 11198,
+  "heads": {
+    "prefixes": 38836,
+    "reference_only": 0,
+    "trial_only": 11291,
+    "different_heads": 0,
+    "different_candidate_lists": 0
+  },
+  "labels": {
+    "same": "28596465021917084",
+    "different": "0",
+    "unknown": "63125105552214",
+    "graded": "0",
+    "verdict_different": "0"
+  },
+  "labels_equal": false,
+  "heads_equal": false,
+  "nodes": 50127,
+  "peak_rss": 1067421696,
+  "backend": {
+    "load_s": 3.5522850309789646,
+    "peak_device_bytes": 4359389184,
+    "device_budget_bytes": 23229235200,
+    "decode_calls": 50126.0,
+    "decode_s": 368.2582526080006,
+    "decode_tokens": 50126.0,
+    "incremental_steps": 50115.0,
+    "prefill_calls": 4.0,
+    "prefill_s": 0.054029247,
+    "prefill_tokens": 210.0,
+    "rollback_s": 0.006605780999999999,
+    "rollbacks": 11.0,
+    "top_k_s": 12.404208129000063
+  },
+  "split_s": 0.5147851636575069,
+  "calibration_s": 6.761395359993912,
+  "load_s": 3.646262132009724,
+  "setup_s": 0.2770938799949363,
+  "build_s": 384.38842597199255,
+  "write_s": 0.03170860101818107,
+  "read_s": 0.021971451002173126,
+  "map_s": 384.4201345730107,
+  "checked_map_s": 384.4421060240129,
+  "total_s": 395.1268573960115,
+  "bytes": 95966,
+  "digest": "624c103cfc0657e137f29324fb0c8d028c22f6f1b719f6cb9f5ca999cb6fef05"
+}

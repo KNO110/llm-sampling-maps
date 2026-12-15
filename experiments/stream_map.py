@@ -107,7 +107,14 @@ def trial(args):
         "different target",
     )
     require(task["seed"] == old.metadata["seed"], "different seed")
-    require(args.flags < 0 or not q4, "dense CUDA experiment does not cover the hybrid model")
+    require(
+        args.flags < 0 or not q4 or (args.hybrid and 1 <= args.width <= 8),
+        "use an explicit whole-state profile for the hybrid model",
+    )
+    require(
+        not args.hybrid or (q4 and args.flags >= 0 and not args.reclaim and not args.compact),
+        "invalid hybrid configuration",
+    )
     if args.reference:
         tree = args.reference / "run.lsmwork"
     elif not reusable_heads(tree):
@@ -147,6 +154,14 @@ def trial(args):
         else LlamaCpp(model_path, **options)
     )
     loaded = time.perf_counter()
+    if args.hybrid:
+        engine.id["hybrid_streams"] = True
+    if args.shortlist:
+        require(
+            args.flags >= 0 and args.guarded, "shortlist requires the experimental guarded adapter"
+        )
+        engine.engine.enable_shortlist()
+        engine.id["shortlist"] = True
     if args.flags < 0:
         require(
             engine.id["libraries"] == old.metadata["profile"]["libraries"],
@@ -344,6 +359,8 @@ if __name__ == "__main__":
     p.add_argument("--guarded", action="store_true")
     p.add_argument("--compact", action="store_true")
     p.add_argument("--reclaim", action="store_true")
+    p.add_argument("--shortlist", action="store_true")
+    p.add_argument("--hybrid", action="store_true")
     p.add_argument("--warmup", action="store_true")
     p.add_argument("--slots", type=int, default=0)
     p.add_argument("--seconds", type=int, default=1200)

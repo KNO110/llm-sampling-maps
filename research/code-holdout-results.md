@@ -71,3 +71,23 @@ HumanEval/96 had one sequence throughout the entire parent box at each seed. The
 ~~~sh
 python benchmarks/code_report.py --root research/data/code-qwen4 --check
 ~~~
+
+## Engineering follow-up on HumanEval/76
+
+We revisited the censored Nanbeige seed 71 run after closing the original analysis. A fresh singleton traversal took 384.42 s, covering all 28,659,590,127,469,298 settings. It reproduced every one of the 38,836 previously scored prefixes, matched the known labels and visited 11,291 additional prefixes. The corresponding accelerated traversal took 137.91 s and matched all 50,127 ordered heads and all 12 terminal labels. This fits the original 300 s time allowance on this input. The original observation remains censored.
+
+Ten programs passed the official tests. Two failed. We independently ran all programs in fresh, offline containers on 4,096 pairs of positive arguments, x from 1 through 256 and n from 1 through 16. The oracle enumerates exponents zero through eight. This suffices because the smallest base greater than one is two and 2 to the ninth power exceeds 256. The two failures also failed the isolated call `is_simple_power(1, 1)`, which should return true. All ten other programs passed the bounded suite. This does not certify the full input range.
+
+The confirmed nearest test change is at distance **15490045/21474836**, approximately **0.72131145**. All six one-sided axis searches through the anchor have constant passing verdicts. The nearest witness changes both temperature and min-p. At its fixed top-p and min-p, exhaustive offline lookup of 16,778 temperatures found 18 grade transitions, 4,840 failing points and five failing runs consisting of a single representable temperature. One such run contains this witness.
+
+| Temperature | Top-p | Min-p | Test | Native IDs |
+|---:|---:|---:|---|---:|
+| 0.5995346307754517 | 0.949999988079071 | 0.01442622859030962 | Pass | 4,989 |
+| 0.5995346903800964 | 0.949999988079071 | 0.01442622859030962 | Fail | 8,213 |
+| 0.5995347499847412 | 0.949999988079071 | 0.01442622859030962 | Pass | 4,989 |
+| 0.5995346903800964 | 0.949999988079071 | 0.014426227658987045 | Pass | 8,064 |
+| 0.5996418595314026 | 0.9499499797821045 | 0.01442622859030962 | Fail | 6,914 |
+
+Each row was regenerated with the unmodified model runner. All 33,169 sampled IDs, termination reasons and corresponding score payloads matched the map. The grid with 27 settings missed both failures. The 125- and 729-point grids detected a change at distance 3/4. The 729-point grid visited the same set of 50,127 prefixes as the full map, but the sampled coordinates still did not give the true minimum. One randomized 27-point search missed the grade change. The corresponding Sobol control returned a more distant one. No evaluated finite control certified the exact minimum.
+
+[All finite controls](data/compute/extensions/ref76.json) · [Native checks](data/compute/extensions/controls76.jsonl) · [Positive-integer tests](data/compute/extensions/power76.json) · [Independent checks](../benchmarks/program_followup.py)

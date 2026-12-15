@@ -6,6 +6,7 @@ from .audit import audit_heads
 from .backends import Head, ModelBackend, Recorded, Synthetic
 from .builder import MapBuilder
 from .cache import PrefixCache
+from .cuda_tree import CudaTree
 from .domain import Domain
 from .grading import Checker
 from .llama import LlamaCpp
@@ -18,6 +19,7 @@ from .transformers import Transformers
 
 __all__ = [
     "Checker",
+    "CudaTree",
     "Domain",
     "FinalChecker",
     "Head",

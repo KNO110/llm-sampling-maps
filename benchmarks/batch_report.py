@@ -225,7 +225,7 @@ def sm89():
     (serial,) = rows(ROOT / "sm89-serial.jsonl")
     result = {"stock": probe(base), "serial": probe(serial)}
     require(base["sha256"] == serial["sha256"] and ref["control_heads"] == 220, "SM89 coverage")
-    for label in ("lab", "packs", "tile"):
+    for label in ("lab", "packs", "tile", "keys"):
         path = ROOT / f"sm89-{label}.jsonl"
         if not path.exists():
             continue

@@ -17,6 +17,10 @@
 #include <string_view>
 #include <utility>
 namespace py = pybind11;
+#ifdef LSM_CUDA_SHORTLIST
+extern "C" int lsm_begin_scores(int, int32_t*, float*);
+extern "C" int lsm_end_scores();
+#endif
 namespace {
 using namespace lsm;
 using Tokens = std::vector<llama_token>;
@@ -110,6 +114,21 @@ class Model {
     std::map<std::string, double> counters;
     llama_backend::SequenceCache snapshots;
     Head root;
+#ifdef LSM_CUDA_SHORTLIST
+    bool candidates_only = false;
+    int compact_rows = 0;
+    std::array<int32_t, 64 * 20> selected_ids;
+    std::array<float, 64 * 20> selected_scores;
+    struct OutputRequest {
+        bool armed;
+        OutputRequest(bool request, int n, int32_t* ids, float* scores)
+            : armed(request && lsm_begin_scores(n, ids, scores)) {}
+        OutputRequest(const OutputRequest&) = delete;
+        OutputRequest& operator=(const OutputRequest&) = delete;
+        int finish() { return std::exchange(armed, false) ? lsm_end_scores() : 0; }
+        ~OutputRequest() { finish(); }
+    };
+#endif
     // Logical lane zero represents a prompt-only source. With reclamation
     // every physical lane starts at zero and the first also holds the prompt.
     int physical(int slot) const { return slot - int(reuse_prompt_slot && slot > 0); }
@@ -125,15 +144,51 @@ class Model {
     }
     void forward(int tokens, bool prefill = false) {
         auto t = Clock::now();
+#ifdef LSM_CUDA_SHORTLIST
+        compact_rows = 0;
+        OutputRequest request(candidates_only && !prefill && k == 20, tokens, selected_ids.data(),
+                              selected_scores.data());
+#endif
         if (llama_process(ctx.get(), LLAMA_PROCESS_TYPE_DECODE, batch.get()))
             throw std::runtime_error("llama_process failed (context or memory limit)");
         llama_synchronize(ctx.get());
+#ifdef LSM_CUDA_SHORTLIST
+        if (request.armed) {
+            const int result = request.finish();
+            if (result == 1) {
+                compact_rows = tokens;
+                counters["compact_score_rows"] += tokens;
+            } else {
+                counters["raw_score_rows"] += tokens;
+                counters[result == -3   ? "tie_batches"
+                         : result == -2 ? "overflow_batches"
+                                        : "other_raw_batches"]++;
+            }
+        }
+#endif
         counters[prefill ? "prefill_s" : "decode_s"] += elapsed(t);
         counters[prefill ? "prefill_tokens" : "decode_tokens"] += tokens;
         counters[prefill ? "prefill_calls" : "decode_calls"]++;
     }
     Head choose(int i) {
         auto t = Clock::now();
+#ifdef LSM_CUDA_SHORTLIST
+        if (compact_rows) {
+            check(i >= 0 && i < compact_rows && k == 20, "unexpected compact score row");
+            Head h;
+            for (int j = 0; j < 20; ++j) {
+                int idx = i * 20 + j;
+                check(selected_ids[idx] >= 0 && selected_ids[idx] < vocab_size &&
+                          std::isfinite(selected_scores[idx]) &&
+                          (!j || selected_scores[idx] < selected_scores[idx - 1]),
+                      "invalid compact output");
+                h.first.push_back(selected_ids[idx]);
+                h.second.push_back(selected_scores[idx]);
+            }
+            counters["top_k_s"] += elapsed(t);
+            return h;
+        }
+#endif
         if (chain) {
             auto c = ctx.get();
             auto* values = llama_get_sampled_logits_ith(c, i);
@@ -300,6 +355,10 @@ class Model {
                 if (llama_memory_seq_pos_max(mem, physical(s)) < 0)
                     continue;
                 const auto len = std::min(common(slots[s], ids), depth - 1);
+                // A recurrent layer can resume only a whole retained state.
+                // Slot zero remains a valid source of the original prompt.
+                if (recurrent && len != slots[s].size())
+                    continue;
                 if (len > lengths[i] || (len == lengths[i] && s == i + 1)) {
                     lengths[i] = len;
                     source[i] = s;
@@ -369,8 +428,15 @@ class Model {
         llama_vocab_get_suppress_tokens(vocab, &n_suppress);
         check(!n_suppress, "suppressed tokens require an explicit sampler profile");
         recurrent = llama_model_is_recurrent(model.get()) || llama_model_is_hybrid(model.get());
+#ifdef LSM_HYBRID_STREAMS
+        if (recurrent && capacity > 1)
+            check(stream_kv && !reclaim && capacity <= 8 && llama_model_is_hybrid(model.get()) &&
+                      vocab_size == 248320,
+                  "unsupported experimental hybrid stream geometry");
+#else
         check(!recurrent || capacity == 1,
               "recurrent and hybrid models require single-sequence mode");
+#endif
         check(branches >= 0 && branches <= 8 &&
                   (!branches || (capacity == 1 && recurrent && !device)),
               "extra branch slots require singleton hybrid or recurrent execution");
@@ -393,7 +459,7 @@ class Model {
         cp.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED;
         cp.type_k = cp.type_v = type;
         if (capacity > 1 || branches)
-            cp.kv_unified = !stream_kv;
+            cp.kv_unified = recurrent || !stream_kv;
         if (llama_model_n_swa(model.get()) > 0)
             cp.swa_full = true;
         ctx.reset(llama_init_from_model(model.get(), cp));
@@ -413,6 +479,18 @@ class Model {
               "invalid stream microbatch width");
         stream_width = width;
     }
+    void constrain_cache(int rows) {
+        check(stream_kv && prompt.empty() && rows >= 256 && rows <= window && rows % 256 == 0,
+              "invalid physical KV capacity");
+        window = rows;
+    }
+#ifdef LSM_CUDA_SHORTLIST
+    void enable_shortlist() {
+        check(prompt.empty() && guarded && !chain,
+              "compact scores require a fresh backend with the host tie guard");
+        candidates_only = true;
+    }
+#endif
     void retain_branch(const Tokens& prefix) {
         check(!branch_age.empty() && !prompt.empty() && slots[0] == prefix,
               "branch retention requires the exact active path");
@@ -643,6 +721,10 @@ PYBIND11_MODULE(_llama, m) {
                       const std::string&, bool, int, bool, bool, bool>())
         .def("advance_rows", &Model::advance_rows)
         .def("configure_streams", &Model::configure_streams)
+        .def("constrain_cache", &Model::constrain_cache)
+#ifdef LSM_CUDA_SHORTLIST
+        .def("enable_shortlist", &Model::enable_shortlist)
+#endif
         .def("retain_branch", &Model::retain_branch)
         .def("prepare", &Model::prepare)
         .def("configure_snapshots", &Model::configure_snapshots)

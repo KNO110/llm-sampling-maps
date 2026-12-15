@@ -15,6 +15,10 @@ MODE = """
 #include "lsm_mode.cuh"
 #include "lsm_routes.cuh"
 
+extern "C" __attribute__((visibility("default"))) int lsm_tree_features() {
+    return 0x101;
+}
+
 extern "C" __attribute__((visibility("default"))) int lsm_lab_mode(int value) {
     static thread_local int profile;
     const int previous = profile;
@@ -127,6 +131,7 @@ def apply(tree, windows_sm86=False, gqa=False):
         from grouped import patch
 
         patch(output)
+        output["ggml-cuda.cu"] = replace(output["ggml-cuda.cu"], "return 0x101;", "return 0x107;")
         output["lsm_key_reduce.cuh"] = (HERE / "lsm_key_reduce.cuh").read_text(encoding="utf-8")
     elif "fattn-vec.cuh" in previous:
         raise ValueError("use a separate clone or pass --gqa")

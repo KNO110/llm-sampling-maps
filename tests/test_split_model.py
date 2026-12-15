@@ -1,10 +1,30 @@
 from __future__ import annotations
 
 import hashlib
+import threading
 
 import pytest
 from sampling_maps.llama import model_identity
 from sampling_maps.thinking import render_template, thinking_opened
+
+
+def test_digest_publication_refuses_changes_during_parallel_reads(tmp_path, monkeypatch):
+    a = tmp_path / "model-00001-of-00002.gguf"
+    b = tmp_path / "model-00002-of-00002.gguf"
+    a.write_bytes(b"first")
+    b.write_bytes(b"second")
+    ready = threading.Barrier(2)
+
+    def source(path):
+        data = path.read_bytes()
+        ready.wait(timeout=10)
+        if path == b:
+            path.write_bytes(data + b"x")
+        return hashlib.sha256(data).hexdigest()
+
+    monkeypatch.setattr("sampling_maps.llama.digest", source)
+    with pytest.raises(ValueError, match="changed during"):
+        model_identity(a)
 
 
 def test_split_identity_requires_every_part(tmp_path):

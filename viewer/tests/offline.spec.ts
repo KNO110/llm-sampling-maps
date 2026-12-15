@@ -56,6 +56,30 @@ test("offline map collections switch files and compare compatible axes", async (
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(320);
 });
+test("paired execution evidence preserves the two timing scopes", async ({
+  page,
+}) => {
+  const file = resolve("../out/collections/he76-boundary.html");
+  test.skip(!existsSync(file), "Optional local paired trial");
+  await page.context().setOffline(true);
+  await page.goto(pathToFileURL(file).href);
+  await page.getByLabel("Run metadata").click();
+  const comparison = page.getByRole("region", { name: "Recorded comparison" });
+  await expect(comparison).toContainText("50,127");
+  await expect(comparison.getByText("2.79×")).toBeVisible();
+  await expect(comparison.getByText("2.66×")).toBeVisible();
+  const dialog = page.getByRole("dialog", { name: "Map metadata" });
+  await dialog.screenshot({ path: resolve(shots, "comparison.png") });
+  await page.setViewportSize({ width: 375, height: 720 });
+  expect(
+    await dialog.evaluate((el) => el.scrollWidth - el.clientWidth),
+  ).toBeLessThan(2);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByLabel("Close metadata").click();
+  await page.getByTitle("Next map").click();
+  await page.getByLabel("Run metadata").click();
+  await expect(comparison).toHaveCount(0);
+});
 test("Qwen4 programming collection tracks partial coverage and seed-dependent grades", async ({
   page,
 }) => {

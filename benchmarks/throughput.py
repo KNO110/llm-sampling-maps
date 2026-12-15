@@ -230,13 +230,75 @@ def compare(trials):
     return status
 
 
+def setup_checks():
+    platforms = json.loads((ROOT / "api.json").read_bytes())
+    for os_name, key in [("linux", "api28b"), ("windows", "win-cli")]:
+        r = platforms[os_name]
+        pair = json.loads((ROOT / "verified" / (key + ".json")).read_bytes())
+        check(
+            r["prior_nodes"] == r["resumed_at"] == 100 and r["attempts"] == 2, "CLI did not resume"
+        )
+        check(
+            r["profile"]["physical_kv_rows"] == 256 and r["profile"]["cuda_tree"] == "grouped",
+            "CLI profile changed",
+        )
+        check(
+            all(r[k] == pair[k] for k in ("trial", "reference", "points"))
+            and r["heads"] == pair["prefixes"]
+            and r["answers"] == pair["leaves"],
+            "recovery disagreement",
+        )
+    check(
+        platforms["windows"]["draws"] != platforms["linux"]["draws"], "unexpected draw comparison"
+    )
+    shards = records(ROOT / "q4-shards.jsonl")
+    check([s["threads"] for s in shards] == [1, 2, 2, 1], "hash trial order")
+    check(
+        all(s["hashes"] == shards[0]["hashes"] and s["bytes"] == 32036540704 for s in shards),
+        "hash workload changed",
+    )
+    ctrl, serial, parallel = records(ROOT / "q4-cpu-lanes.jsonl")
+    check(shards[0]["hashes"] == ctrl["profile"]["shard_sha256"], "wrong shard set")
+    check(
+        serial["rows"] == parallel["rows"] == 17
+        and serial["microbatch"] == 1
+        and parallel["microbatch"] == 2
+        and serial["different"] == 0
+        and parallel["different"] == 16,
+        "CPU hybrid control changed",
+    )
+    return {
+        "resume": {k: r["heads"] for k, r in platforms.items()},
+        "shard_seconds": {
+            str(w): statistics.median(s["elapsed"] for s in shards if s["threads"] == w)
+            for w in (1, 2)
+        },
+    }
+
+
 def report():
     trials = {p.stem: json.loads(p.read_bytes()) for p in sorted((ROOT / "trials").glob("*.json"))}
+    verified = compare(trials)
+    for key, item in verified.items():
+        if item["status"] != "matched":
+            continue
+        certificate = json.loads((ROOT / "verified" / (key + ".json")).read_bytes())
+        trial = trials[key]
+        check(
+            certificate["trial"] == trial["digest"]
+            and certificate["reference"] == trial["reference"]
+            and certificate["points"] == trial["points"]
+            and certificate["prefixes"] == trial["nodes"]
+            and certificate["leaves"] == trial["answers"],
+            "offline tree does not match timing input",
+        )
+        item["tree"] = certificate["ordered_tree"]
     return {
+        "setup": setup_checks(),
         "routing": routing(),
         "streams": {p.stem: widths(p) for p in sorted(ROOT.glob("width*.jsonl"))},
         "projections": {p.stem: projections(p) for p in sorted(ROOT.glob("proj*.jsonl"))},
-        "trials": compare(trials),
+        "trials": verified,
     }
 
 

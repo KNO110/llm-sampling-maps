@@ -82,6 +82,7 @@ def main():
         ("live", "13-live-search"),
         ("temperatures", "14-temperatures"),
         ("replayplain", "15-projected"),
+        ("speed", "16-throughput"),
     ]:
         if (
             folder == "wide"
@@ -94,6 +95,16 @@ def main():
     flagship = args.runs / "graded" / "arch" / "qwen4_35b-he129.lsmap"
     if flagship.exists():
         export(flagship, args.out / "qwen4-he129.html")
+    trials = args.runs / "graded" / "speed"
+    original = trials / "nan-he76-strict-ref76.lsmap"
+    accelerated = trials / "nan-he76-fast-fast76a.lsmap"
+    if original.is_file() and accelerated.is_file():
+        export(
+            accelerated,
+            args.out / "he76-boundary.html",
+            [original],
+            display_names=["HumanEval 76 · CUDA tree", "HumanEval 76 · Singleton"],
+        )
     library(args.out, groups)
     history = [
         p
@@ -116,6 +127,7 @@ def library(out, groups):
         "09-progressive": "Joint change",
         "09-complete-windows": "Complete window",
         "13-live-search": "Verdict search",
+        "16-throughput": "Throughput trials",
         "12-code-holdout": "Nanbeige programming",
         "12-qwen4-code": "Qwen4 programming",
         "07-thinking-grid": "Thinking grids",

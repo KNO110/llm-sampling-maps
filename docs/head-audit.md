@@ -24,7 +24,7 @@ print(result["status"], result["verified_heads"])
 
 The example checks orchestration on synthetic scores. For actual independent sampler verification, pass the original strict llama.cpp profile. The configuration provides only the model. The trusted checkpoint supplies the prompt, draw stream, limit and domain. The provider must match that profile and clear its execution state before each reference trajectory. Recorded providers, head caches and experimental providers are excluded.
 
-The checker compares sampled token IDs, termination on terminal paths, decoded text and every ordered head payload, including raw score bits. It also checks the profile and generated draws. A mismatch fails explicitly. Only a **verified** result covers every planned head. Use \`--max-probes\` or \`--max-seconds\` to obtain a partial check. Limits apply between trajectories. For a pending frontier the check ends at its known prefix when the provider declares that shorter lengths leave the arithmetic invariant. Finishing the audit says nothing about the unseen suffix.
+The checker compares sampled token IDs, termination on terminal paths, decoded text and every ordered head payload, including raw score bits. It also checks the profile and generated draws. A mismatch fails explicitly. Only a **verified** result covers every planned head. Use `--max-probes` or `--max-seconds` to obtain a partial check. Limits apply between trajectories. For a pending frontier the check ends at its known prefix when the provider declares that shorter lengths leave the arithmetic invariant. Finishing the audit says nothing about the unseen suffix.
 
 ## Minimum number of controls
 

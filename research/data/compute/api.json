@@ -1,0 +1,108 @@
+{
+  "linux": {
+    "prior_nodes": 100,
+    "attempts": 2,
+    "resumed_at": 100,
+    "profile": {
+      "adapter": "5798365ccea122646a8ed46e65930f09d5e92c569fd35319174df8584388c282",
+      "add_special": false,
+      "backend": "llama.cpp",
+      "batch": 64,
+      "context": 3072,
+      "cuda_lab_flags": 51,
+      "cuda_tree": "grouped",
+      "device_top_k": false,
+      "flash_attention": true,
+      "gpu_layers": 99,
+      "guarded_top_k": true,
+      "kv": "q4_0",
+      "libraries": {
+        "libggml-base.so.1.2.0": "459c999f1fea6ec3febdd9cae9a5d36c58ecee67e4c88d4785622e75144e16a3",
+        "libggml-cpu.so.1.2.0": "c52abe9c03ce8392fce2e845042300d8a83fac6ec04207b6307f2977345fdf52",
+        "libggml-cuda.so.1.2.0": "b3dcc281ef9d2bc51ec259adc86298238c50441a62516e206a3daa31b4c7adc4",
+        "libggml.so.1.2.0": "87d6cd6bad9ec024b8eb10b634b8e42500ba506c866fe5c46ff6bbf3d4b13939",
+        "libllama.so.1.1.1": "45ec6829c00864edb2dd8ba7ebfa99db8a19044351efc644e40e0bee758fbb5e",
+        "libm.so.6": "9f251faba7797b5ff70da47a84169d1d1d3f31516660f55cf301bb5647222416"
+      },
+      "model_sha256": "13e6af49c47760a4f05cb438ca6d0828ff351f937e9f3fd78ae87a54b23c67d8",
+      "parallel": 16,
+      "physical_kv_rows": 256,
+      "prompt_token_count": 58,
+      "prompt_token_sha256": "dc9d2552c0174230e179867573b00439c2f246d8494ca7edf524bc4b87cec6e2",
+      "reuse_prompt_slot": true,
+      "revision": "88405c1afe4557e6e90e078650d94d61a3a568aa",
+      "stream_kv": true,
+      "stream_width": 16,
+      "system": {
+        "cpu": "x86_64",
+        "cuda": "NVIDIA GeForce RTX 4090, 610.57.04, 8.9",
+        "libc": [
+          "glibc",
+          "2.39"
+        ],
+        "machine": "x86_64",
+        "os": "Linux"
+      },
+      "threads": 4
+    },
+    "draws": "13aad90e016e61255bf4ec52c1298b812c90492e082f7bd98aa9677acfa21334",
+    "reference": "5378785593a87b2b3adea68d0b2bb34ad018c80b0769caf45c2965cdb832d71f",
+    "trial": "fcc82ab958b54e10af40002258aed4894fbce1e49f479abcbff57da8bb8f6e7d",
+    "heads": 3014,
+    "answers": 1196,
+    "points": "102144874118459272011450"
+  },
+  "windows": {
+    "prior_nodes": 100,
+    "attempts": 2,
+    "resumed_at": 100,
+    "profile": {
+      "adapter": "58acf06e4da1c9295ee50e0a67509eed0b7b852ef1853fb223b8ff5d8c28d467",
+      "add_special": false,
+      "backend": "llama.cpp",
+      "batch": 64,
+      "context": 3072,
+      "cuda_lab_flags": 51,
+      "cuda_tree": "grouped",
+      "device_top_k": false,
+      "flash_attention": true,
+      "gpu_layers": 99,
+      "guarded_top_k": true,
+      "kv": "q4_0",
+      "libraries": {
+        "ggml-base.dll": "6a478508bc282d16cedd31f08db70867d476604adc6f412d20028a5553309efe",
+        "ggml-cpu.dll": "dc250074804805991bc60b5281c9b066f2015422a60f55d9781a9bb9ae5642ca",
+        "ggml-cuda.dll": "0abf5efea4cf8468c799a507b520d11d109040698a50ebe6fd2d81d646f014dc",
+        "ggml.dll": "562f9e54fbe5839dfe1d55cf2e43a5c2e9f28f37a4e5211fecaeb0fcd961a3a3",
+        "llama.dll": "a9aed820210ad8cf46a134ca6a55c7565b5f222032db2dbf66b2eac3ed9f77bb",
+        "ucrtbase.dll": "3c60056371f82e4744185b6f2fa0c69042b1e78804685944132974dd13f3b6d9"
+      },
+      "model_sha256": "13e6af49c47760a4f05cb438ca6d0828ff351f937e9f3fd78ae87a54b23c67d8",
+      "parallel": 4,
+      "physical_kv_rows": 256,
+      "prompt_token_count": 58,
+      "prompt_token_sha256": "dc9d2552c0174230e179867573b00439c2f246d8494ca7edf524bc4b87cec6e2",
+      "reuse_prompt_slot": true,
+      "revision": "88405c1afe4557e6e90e078650d94d61a3a568aa",
+      "stream_kv": true,
+      "stream_width": 4,
+      "system": {
+        "cpu": "Intel64 Family 6 Model 165 Stepping 2, GenuineIntel",
+        "cuda": "NVIDIA GeForce RTX 3050 Laptop GPU, 596.49, 8.6",
+        "libc": [
+          "",
+          ""
+        ],
+        "machine": "AMD64",
+        "os": "Windows"
+      },
+      "threads": 4
+    },
+    "draws": "7b524f53d9bede156d2d39496eda33a069647caf206b1099d04e5e22b9824720",
+    "reference": "6a1f153377b07653a911f9cf635da9bab6a12322fb0c4d6d459b2ea44d174b2f",
+    "trial": "89fd8b37b7b8e815f72cdb9ba62e77ddb8a1aafb0615afbcf9566f1383fb0b86",
+    "heads": 3425,
+    "answers": 1371,
+    "points": "102144874118459272011450"
+  }
+}

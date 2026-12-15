@@ -60,10 +60,13 @@ struct lsm_q4_frag {
         const int p = ggml_cuda_dp4a(lo_a, q.x, ggml_cuda_dp4a(lo_b, q.y, 0));
         const int r = ggml_cuda_dp4a(hi_a, q.z, ggml_cuda_dp4a(hi_b, q.w, 0));
         const float2 d = __half22float2(aux.d);
-        float val = d.x * float(p * sc0);
-        float correction = d.x * float(aux.sum.x * m0);
-        val += d.y * float(r * sc1);
-        correction += d.y * float(aux.sum.y * m1);
+        // The singleton loop accumulates the low component first. Express
+        // both FMAs explicitly, since contraction may otherwise round the
+        // high product first and change the final binary32 payload.
+        float val = __fmaf_rn(d.x, float(p * sc0), 0.0f);
+        float correction = __fmaf_rn(d.x, float(aux.sum.x * m0), 0.0f);
+        val = __fmaf_rn(d.y, float(r * sc1), val);
+        correction = __fmaf_rn(d.y, float(aux.sum.y * m1), correction);
         return dm.x * val - dm.y * correction;
     }
 };

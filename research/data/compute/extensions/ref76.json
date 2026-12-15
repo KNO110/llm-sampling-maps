@@ -1,0 +1,338 @@
+{
+  "anchor": "pass",
+  "details": [
+    {
+      "tokens": 6303,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "3666237353220702",
+      "final_sha": "5e13efadb7f6131fe3e633ddc8f5e25e8d31d4a36c5d81d06c752dd14c1e4ca6",
+      "program_sha": "e20980c2aeb1452905f02094983fea799bb28efa03f9f345172670e1c8b07d1a"
+    },
+    {
+      "tokens": 6786,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "6200604771487009",
+      "final_sha": "3c7b6518be2cb03be92f10a31c0c83490244d8687afea4f8ff88da79a034bf89",
+      "program_sha": "051c2a52961f43fae940da2e8120bdc786597941496f9bbccb1834ae32acd12e"
+    },
+    {
+      "tokens": 8064,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "17694616306444948",
+      "final_sha": "ed485f8f1b6ae2324828360329af8915e3f481c69d5958dd83b7eb4b4458531c",
+      "program_sha": "ecf0b21158e6314aefa19c70bb60c7f8098f4117265f2f129a16183719050426"
+    },
+    {
+      "tokens": 7124,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "11325736676925",
+      "final_sha": "4bebf1819b5be61b9dd1c8e86ce63681c3344a3718858cd97df0a1fbb94aab0b",
+      "program_sha": "e3a3a51d864661764364cd33f549398cc5768a497def0254fbde92b34212270c"
+    },
+    {
+      "tokens": 6865,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "1378606225977",
+      "final_sha": "4ded322264af97d35d8d243999ab15f09435fa66a71974acf41b0afdfd82229e",
+      "program_sha": "04476a0346131d97db2aeb345afdb52f2899cbcca282dcda0c405a58e25ca1d5"
+    },
+    {
+      "tokens": 11198,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "16304215965660",
+      "final_sha": "85f76a6c9f905d4dc73f22374bda5044f06ad3bbaee64c3d39f11faf890af1ae",
+      "program_sha": "1c655039d277cf580f4b1f091e9033e19b473bb512037faa91021dd5a9b9fe69"
+    },
+    {
+      "tokens": 10962,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "28797922795320",
+      "final_sha": "3ab72efa423506b014b18ab12b8d7e7d2ae99356a0e266d98be97c81a2d17e5c",
+      "program_sha": "40661f881f15d9a4c6a2c8e9c4b745f58be1f2f6defea370e2c7182d28e47f57"
+    },
+    {
+      "tokens": 6087,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "6182845269420",
+      "final_sha": "4b0cceea61810042eb350e612964b1b8f9dfbf57877b04b4cd1f92b592d60dab",
+      "program_sha": "b764b10ae20a231217af77180992b37feb765fa750c105a66d4a8b2497029d46"
+    },
+    {
+      "tokens": 7669,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "5318623888332",
+      "final_sha": "0136bbe001740bf2ce78d2c8a4085d7fd759f98a51ba6689e103bd0cb4525e72",
+      "program_sha": "a8e435d52e67c7013095fb2014a174791ac10a1c8201e2bf036412e17d535a65"
+    },
+    {
+      "tokens": 6914,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "fail",
+      "points": "18570843512676",
+      "final_sha": "43c7e840a91eae72145bf0630fdd8487bdee63d4a3023f55d2052c43fafc282f",
+      "program_sha": "3d1a9da954953c4c55b55ab75ddeb9ec19f71ddd82f1325b93c1d00e181d3298"
+    },
+    {
+      "tokens": 8213,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "fail",
+      "points": "10976455172844",
+      "final_sha": "bfcee12bae87b8e099cbac70ba17ab9e628a762a2693417926c4586cc52ff45f",
+      "program_sha": "4231f411031131737c5783f1186038aec549c52a540441cf9a8f0d37f126efb7"
+    },
+    {
+      "tokens": 4989,
+      "stop": "eog",
+      "state": "active",
+      "verdict": "pass",
+      "points": "999276446809485",
+      "final_sha": "25e7ffbbbf0e3c0e621bdc864d8d37234d410991e5c67ae6716407c55461a4aa",
+      "program_sha": "154e98e6dab2c75ea09fae6546b0772892e32e4a2d3f766e791d0a79a89e7134"
+    }
+  ],
+  "axes": [
+    [
+      [
+        0.6003698110580444,
+        0.9499499797821045,
+        0.0
+      ],
+      [
+        0.6003698706626892,
+        0.9499499797821045,
+        0.0
+      ]
+    ],
+    [
+      [
+        0.6002960205078125,
+        0.9500280022621155,
+        0.01442622859030962
+      ],
+      [
+        0.6002960205078125,
+        0.9500280618667603,
+        0.01442622859030962
+      ]
+    ],
+    [
+      [
+        0.6003698110580444,
+        0.9500280618667603,
+        0.014426227658987045
+      ],
+      [
+        0.6003698110580444,
+        0.9500280618667603,
+        0.01442622859030962
+      ]
+    ]
+  ],
+  "controls": [
+    {
+      "method": "grid",
+      "width": 3,
+      "points": 27,
+      "distinct": 27,
+      "prefixes": 30700,
+      "direct": 189153,
+      "token": {
+        "distance": "8388/16777",
+        "status": "farther"
+      },
+      "verdict": {
+        "distance": null,
+        "status": "miss"
+      }
+    },
+    {
+      "method": "random",
+      "width": 3,
+      "points": 27,
+      "distinct": 27,
+      "prefixes": 42789,
+      "direct": 205779,
+      "token": {
+        "distance": "12721367/42949672",
+        "status": "farther"
+      },
+      "verdict": {
+        "distance": null,
+        "status": "miss"
+      }
+    },
+    {
+      "method": "sobol",
+      "width": 3,
+      "points": 27,
+      "distinct": 27,
+      "prefixes": 40883,
+      "direct": 219402,
+      "token": {
+        "distance": "3728/16777",
+        "status": "farther"
+      },
+      "verdict": {
+        "distance": "16065505/21474836",
+        "status": "farther"
+      }
+    },
+    {
+      "method": "grid",
+      "width": 5,
+      "points": 125,
+      "distinct": 125,
+      "prefixes": 39382,
+      "direct": 939063,
+      "token": {
+        "distance": "4194/16777",
+        "status": "farther"
+      },
+      "verdict": {
+        "distance": "3/4",
+        "status": "farther"
+      }
+    },
+    {
+      "method": "random",
+      "width": 5,
+      "points": 125,
+      "distinct": 125,
+      "prefixes": 50127,
+      "direct": 982329,
+      "token": {
+        "distance": "177/839",
+        "status": "farther"
+      },
+      "verdict": {
+        "distance": "16534317/21474836",
+        "status": "farther"
+      }
+    },
+    {
+      "method": "sobol",
+      "width": 5,
+      "points": 125,
+      "distinct": 125,
+      "prefixes": 47027,
+      "direct": 979591,
+      "token": {
+        "distance": "3105/16777",
+        "status": "farther"
+      },
+      "verdict": {
+        "distance": "15563017/21474836",
+        "status": "farther"
+      }
+    },
+    {
+      "method": "grid",
+      "width": 9,
+      "points": 729,
+      "distinct": 729,
+      "prefixes": 50127,
+      "direct": 5601863,
+      "token": {
+        "distance": "4194/16777",
+        "status": "farther"
+      },
+      "verdict": {
+        "distance": "3/4",
+        "status": "farther"
+      }
+    },
+    {
+      "method": "random",
+      "width": 9,
+      "points": 729,
+      "distinct": 729,
+      "prefixes": 50127,
+      "direct": 5731716,
+      "token": {
+        "distance": "3053/16777",
+        "status": "farther"
+      },
+      "verdict": {
+        "distance": "15564599/21474836",
+        "status": "farther"
+      }
+    },
+    {
+      "method": "sobol",
+      "width": 9,
+      "points": 729,
+      "distinct": 729,
+      "prefixes": 50127,
+      "direct": 5716241,
+      "token": {
+        "distance": "2875/16777",
+        "status": "farther"
+      },
+      "verdict": {
+        "distance": "15563017/21474836",
+        "status": "farther"
+      }
+    }
+  ],
+  "grades": {
+    "pass": 10,
+    "fail": 2
+  },
+  "stability": {
+    "token": {
+      "status": "exact",
+      "first_difference": 1869,
+      "lower_exact": "2589/16777",
+      "upper_exact": "2589/16777",
+      "point": [
+        0.6001543402671814,
+        0.949999988079071,
+        0.0
+      ]
+    },
+    "final_text": {
+      "status": "exact",
+      "first_difference": 1869,
+      "lower_exact": "2589/16777",
+      "upper_exact": "2589/16777",
+      "point": [
+        0.6001543402671814,
+        0.949999988079071,
+        0.0
+      ]
+    },
+    "verdict": {
+      "status": "exact",
+      "first_difference": 1421,
+      "lower_exact": "15490045/21474836",
+      "upper_exact": "15490045/21474836",
+      "point": [
+        0.5995346903800964,
+        0.949999988079071,
+        0.01442622859030962
+      ]
+    }
+  },
+  "measured": "624c103cfc0657e137f29324fb0c8d028c22f6f1b719f6cb9f5ca999cb6fef05",
+  "control": "c59b0d9e59e8babd113ff07cbfbeeda39be906552cf52a03f28108c37e588bb7"
+}

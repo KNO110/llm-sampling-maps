@@ -4,7 +4,7 @@ This prospective extension follows discovery of the HumanEval 129 interaction. I
 
 ## Cohort and budget
 
-Exclude HumanEval indices 53, 88, 112, 115, 129 and 146 from the pinned 164-task file, covering the earlier programming runs. For each remaining index $n$, hash the ASCII string consisting of the prefix \`lsm-code-v1/\` and the decimal spelling of $n$ without leading zeros. Sort by increasing SHA-256 digest. The first eight tasks in order are **96, 37, 76, 104, 4, 154, 38 and 117**.
+Exclude HumanEval indices 53, 88, 112, 115, 129 and 146 from the pinned 164-task file, covering the earlier programming runs. For each remaining index $n$, hash the ASCII string consisting of the prefix `lsm-code-v1/` and the decimal spelling of $n$ without leading zeros. Sort by increasing SHA-256 digest. The first eight tasks in order are **96, 37, 76, 104, 4, 154, 38 and 117**.
 
 - Primary cohort consists of these eight tasks at seeds 71 and 137. Run the entire first seed before starting the second.
 - If the remaining allocation permits, extend tasks 96 and 37 to eight seeds with 42, 2027, 8191, 65537, 409013 and 104729. Keep these exploratory observations separate.

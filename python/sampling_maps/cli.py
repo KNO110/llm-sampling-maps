@@ -71,8 +71,12 @@ def create_model(spec):
     kind = args.pop("backend", "llama.cpp")
     if kind == "synthetic":
         return Synthetic(**args)
-    if kind == "llama.cpp":
+    if kind in ("llama.cpp", "cuda-tree"):
         require("library_dir" not in args, "use LSM_LLAMA_LIB for trusted native libraries")
+        if kind == "cuda-tree":
+            from .cuda_tree import CudaTree
+
+            return CudaTree(**args)
         return LlamaCpp(**args)
     if kind == "transformers":
         from .transformers import Transformers

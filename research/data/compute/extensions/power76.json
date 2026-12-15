@@ -1,0 +1,195 @@
+{
+  "source": "624c103cfc0657e137f29324fb0c8d028c22f6f1b719f6cb9f5ca999cb6fef05",
+  "image": "python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016",
+  "anchor": [
+    0.6000000238418579,
+    0.949999988079071,
+    0.0
+  ],
+  "point": [
+    0.5995346903800964,
+    0.949999988079071,
+    0.01442622859030962
+  ],
+  "index": 582,
+  "axes": [
+    [
+      "unchanged",
+      "unchanged"
+    ],
+    [
+      "unchanged",
+      "unchanged"
+    ],
+    [
+      "unchanged",
+      "unchanged"
+    ]
+  ],
+  "temperature_runs": [
+    [
+      "pass",
+      582
+    ],
+    [
+      "fail",
+      1
+    ],
+    [
+      "pass",
+      1
+    ],
+    [
+      "fail",
+      2
+    ],
+    [
+      "pass",
+      1
+    ],
+    [
+      "fail",
+      1
+    ],
+    [
+      "pass",
+      1
+    ],
+    [
+      "fail",
+      4827
+    ],
+    [
+      "pass",
+      2
+    ],
+    [
+      "fail",
+      3
+    ],
+    [
+      "pass",
+      3
+    ],
+    [
+      "fail",
+      3
+    ],
+    [
+      "pass",
+      4
+    ],
+    [
+      "fail",
+      1
+    ],
+    [
+      "pass",
+      5
+    ],
+    [
+      "fail",
+      1
+    ],
+    [
+      "pass",
+      5
+    ],
+    [
+      "fail",
+      1
+    ],
+    [
+      "pass",
+      11334
+    ]
+  ],
+  "changing_edges": 18,
+  "failed_temperatures": 4840,
+  "cases": [
+    {
+      "label": 1,
+      "program": "e20980c2aeb1452905f02094983fea799bb28efa03f9f345172670e1c8b07d1a",
+      "official": "pass",
+      "result": "pass"
+    },
+    {
+      "label": 2,
+      "program": "051c2a52961f43fae940da2e8120bdc786597941496f9bbccb1834ae32acd12e",
+      "official": "pass",
+      "result": "pass"
+    },
+    {
+      "label": 3,
+      "program": "ecf0b21158e6314aefa19c70bb60c7f8098f4117265f2f129a16183719050426",
+      "official": "pass",
+      "result": "pass"
+    },
+    {
+      "label": 4,
+      "program": "e3a3a51d864661764364cd33f549398cc5768a497def0254fbde92b34212270c",
+      "official": "pass",
+      "result": "pass"
+    },
+    {
+      "label": 5,
+      "program": "04476a0346131d97db2aeb345afdb52f2899cbcca282dcda0c405a58e25ca1d5",
+      "official": "pass",
+      "result": "pass"
+    },
+    {
+      "label": 6,
+      "program": "1c655039d277cf580f4b1f091e9033e19b473bb512037faa91021dd5a9b9fe69",
+      "official": "pass",
+      "result": "pass"
+    },
+    {
+      "label": 7,
+      "program": "40661f881f15d9a4c6a2c8e9c4b745f58be1f2f6defea370e2c7182d28e47f57",
+      "official": "pass",
+      "result": "pass"
+    },
+    {
+      "label": 8,
+      "program": "b764b10ae20a231217af77180992b37feb765fa750c105a66d4a8b2497029d46",
+      "official": "pass",
+      "result": "pass"
+    },
+    {
+      "label": 9,
+      "program": "a8e435d52e67c7013095fb2014a174791ac10a1c8201e2bf036412e17d535a65",
+      "official": "pass",
+      "result": "pass"
+    },
+    {
+      "label": 10,
+      "program": "3d1a9da954953c4c55b55ab75ddeb9ec19f71ddd82f1325b93c1d00e181d3298",
+      "official": "fail",
+      "result": "fail",
+      "first": [
+        1,
+        1
+      ],
+      "alone": "fail",
+      "expected": true
+    },
+    {
+      "label": 11,
+      "program": "4231f411031131737c5783f1186038aec549c52a540441cf9a8f0d37f126efb7",
+      "official": "fail",
+      "result": "fail",
+      "first": [
+        1,
+        1
+      ],
+      "alone": "fail",
+      "expected": true
+    },
+    {
+      "label": 12,
+      "program": "154e98e6dab2c75ea09fae6546b0772892e32e4a2d3f766e791d0a79a89e7134",
+      "official": "pass",
+      "result": "pass"
+    }
+  ]
+}

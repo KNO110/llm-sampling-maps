@@ -107,3 +107,38 @@ In [the first width scan](data/compute/width20.jsonl) each stream consumed the s
 The two initial projection sweeps use synthetic quantized blocks with fixed seeds. Device events time warmed projections. They omit input quantization, full attention, selection, branching and export. The first and second sweeps compared respectively 139,984,896 and 269,033,472 output values from the experimental kernels to per-column execution. No differences were observed. These numbers include multiple variants and are not counts of independent trials. Directly invoking the engine's multi-column matvec at widths up to eight changed 3,495,514 of 7,290,880 and 5,001,054 of 9,113,600 compared values respectively. This tests that operator specifically. The full engine can also dispatch other algorithms at the same width.
 
 The peak observed isolated ratio in the second sweep was 7.63×. It does not describe the model or the complete map. Some matrices fit in device cache. Larger working sets and fresh full builds are needed to judge throughput. [First sweep](data/compute/proj20.jsonl) · [Second sweep](data/compute/proj23.jsonl) · [Recomputation](../benchmarks/throughput.py)
+
+## First complete map pairs
+
+All timings here are from fresh live builds on the same rented RTX 4090. They include every branch, checkpoint writes, score recording, solver work and final portable export. The second timing scope also includes arithmetic calibration, loading, warm-up and reopening the file. The timing harness excludes the subsequent cross-check and separate program execution. The clock starts inside the application. Importing modules and starting the Python process are outside the measurement.
+
+Each row below is one paired observation. A control may be shared between rows. These engineering comparisons do not support independent estimates of average speed. CUDA compilation and isolated CPU work overlapped some runs. All listed pairs completed with the same input IDs, weights, full requested domain, draw sequence, terminal labels, stop reasons and score bits on every nonterminal prefix. The experimental mode remains separate.
+
+| Task and profile | Prefixes | Answers | Singleton → trial, s | Ratio | With setup and reload, s | Ratio | Trial GPU GiB |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Nanbeige 4, local binary32 box, first kernel | 9,634 | 9 | 65.83 → 27.02 | 2.44 | 76.28 → 37.38 | 2.04 | 10.64 |
+| Nanbeige 115, 27 points, paired rows | 44,940 | 18 | 314.89 → 82.82 | 3.80 | 325.41 → 93.23 | 3.49 | 20.99 |
+| Nanbeige 115, same task, folded attention | 44,940 | 18 | 314.89 → 73.14 | 4.31 | 325.41 → 84.31 | 3.86 | 20.99 |
+| Nanbeige 129, local binary32 box, paired rows | 47,792 | 14 | 357.93 → 127.99 | 2.80 | 368.26 → 138.15 | 2.67 | 14.41 |
+| Nanbeige 76, local binary32 box, grouped attention | 50,127 | 12 | 384.42 → 137.91 | 2.79 | 395.13 → 148.72 | 2.66 | 13.31 |
+| Qwen4 76, local binary32 box, two retained states | 4,102 | 3 | 44.38 → 26.95 | 1.65 | 81.15 → 63.46 | 1.28 | 19.84 |
+| Nanbeige extended temperature, 16 lanes | 3,014 | 1,196 | 20.08 → 11.23 | 1.79 | 32.71 → 23.37 | 1.40 | 3.34 |
+| Nanbeige extended temperature, 32 lanes | 3,014 | 1,196 | 20.08 → 10.08 | 1.99 | 32.71 → 22.17 | 1.48 | 3.53 |
+
+The programming cases use the 16,384-token cap. The temperature example has a 16-token limit. The hardware column gives the maximum sampled device occupancy including other allocations. In particular the 18-way 115 test used about 21 GiB, compared with about 4 GiB for its original singleton. On the high-fanout temperature workload the maximum number of active histories at one depth reached 956. With 16 and 32 lanes, replay added 2,929 and 4,039 steps respectively. The 48.15 s progressive traversal would make the apparent gain much larger than the depth-first comparison.
+
+On Qwen4 task 76, retaining two hybrid states removed all 2,595 replay steps. The trial also used guarded host selection. The control matched the three answers of the earlier protocol. In the 115 experiment, for comparison, the strict depth-first control already incurred zero replay. That paired speedup required faster computation of new prefixes.
+
+[Trial records](data/compute/trials/) · [Second offline verification](data/compute/verified/) · [Paired totals](data/compute/throughput.json) · [Independent verifier](../benchmarks/verify_tree_pair.py)
+
+### Numerical verification and recovery
+
+The remote comparator aligned each prefix with its exact parent by indexed database queries. A separate local check read the two private SQLite trees independently, verified internal checksums, compared every sorted token edge and payload in lockstep DFS, and checked both portable exports against their full-length checkpoints. Each pair's canonical digest is calculated after direct comparison.
+
+With the [CUDA tree CLI](../docs/cuda-tree.md), a deliberate interruption at 100 prefixes followed by the same build command restored both the Linux and Windows jobs. The Linux SM89 tree matched all 3,014 singleton heads and 1,196 answers. The SM86 laptop tree matched its own 3,425 singleton heads and 1,371 answers with four stream slots. Both covered 102,144,874,118,459,272,011,450 triples. The two environments produced different native draw digests for seed 42. Comparisons across them are not an invariance test at fixed random input. [Platform records](data/compute/api.json)
+
+### Width is a separate measurement
+
+The [folded kernel diagnostic](data/compute/widthkey.jsonl) checked 16,382 score heads without disagreement. At width 16 the throughput ratios in the first, second and third windows were 5.92×, 5.07× and 3.82×. With a separate capacity test we fit 21 active lanes and verified 20,372 heads using the grouped kernel, retaining the 18,432-position logical context. All 16,384 generated positions plus 360 input tokens fit in 16,896 physical rows per stream. The throughput ratios at width 21 were 6.07×, 4.87× and 3.37× respectively. The repeated-path diagnostic does not establish those ratios for a complete map. [Capacity record](data/compute/widthcap.jsonl)
+
+The [first Q4_K repacking variant](data/compute/proj24.jsonl) was excluded after a contraction-order failure. We explicitly accumulated the low component before the high component using rounded FMAs. The [same size and seed sweep](data/compute/proj27.jsonl) then produced no observed differences in those variants. The [shape sweep](data/compute/proj28.jsonl) shows why the preferable number of columns per tile varies with input size and batch width.

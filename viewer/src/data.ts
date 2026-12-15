@@ -42,6 +42,14 @@ export type Meta = {
   prompt_sha256?: string;
   window?: unknown;
   source_domain?: unknown;
+  measurement?: {
+    map_s?: number;
+    total_s?: number;
+    reference_time?: number;
+    reference_total?: number;
+    ordered_tree?: string;
+    compared_prefixes?: number;
+  };
   stats?: {
     attempts?: number;
     nodes?: number;

@@ -1,0 +1,46 @@
+[model]
+backend = "cuda-tree"
+model = "../models/nanbeige.gguf"
+parallel = 16
+kernel = "grouped"
+reuse_prompt_slot = true
+physical_kv_rows = 256
+gpu_layers = 99
+threads = 4
+context = 3072
+kv = "q4_0"
+
+[domain]
+temperature.range = [0.03125, 4.0]
+top_p.range = [0.9, 1.0]
+min_p.range = [0.0, 0.1]
+
+[generation]
+prompt = """<|im_start|>system
+Reply with the final answer as one integer. No units, punctuation or explanation.<|im_end|>
+<|im_start|>user
+A shop offers three notebooks for 14 dollars. What is the price of 18 notebooks in dollars?<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+
+"""
+seed = 42
+max_tokens = 16
+top_k = 20
+mode = "fast"
+anchor = [1.0, 0.95, 0.05]
+record_heads = true
+
+[checker]
+kind = "integer"
+expected = 84
+
+[limits]
+max_seconds = 180
+max_ram_gib = 48
+
+[output]
+map = "../out/nanbeige-tree.lsmap"
+checkpoint = "../out/nanbeige-tree.lsmwork"

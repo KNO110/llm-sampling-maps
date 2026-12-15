@@ -26,3 +26,7 @@ Warm the model and interleave paired methods in seeded order. Report raw counts,
 ## Limits
 
 The initial rented GPU allocation is capped at 12 elapsed hours, including setup while allocated. Start with 0.5 h reproduction and 1.5 h growth measurements. Re-estimate feasible comparisons after the pilot. Allocate up to 2.5 h each to compute optimization, model variation and long runs, 1.5 h to independent controls and 1 h to contingencies. Preserve incomplete runs. No automatic extension. Distinguish wall time under allocation from device utilization. Local development data are outside this allocation.
+
+## Allocation amendment
+
+A separate four-hour final allowance was authorized after approximately 9 h 23 min of the original allocation. It replaced the remaining time. It did not restart or discard any per-task timeouts. The original task cohorts, negative results and failed controls remain in the reports. The extended allocation prioritizes the Qwen4 hybrid executor and the full wall time of identical long workloads. Reserve part of the final allowance for transferring and verifying private records.

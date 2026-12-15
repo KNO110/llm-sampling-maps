@@ -1,0 +1,112 @@
+{
+  "case": "q4-he76",
+  "control": "e26fc1d46f66e0d58b4a4a55c023f97086ee47fbe6457022a6c34483ed615a9a",
+  "control_complete": true,
+  "control_labels": {
+    "same": "28659590127469298",
+    "different": "0",
+    "unknown": "0",
+    "graded": "0",
+    "verdict_different": "0"
+  },
+  "reference": "5ca0eb0dd0850086b52acc3bb091288e69faf1d7e031cdede0e8d27a10d4f7a1",
+  "profile": {
+    "backend": "llama.cpp",
+    "device_top_k": false,
+    "revision": "88405c1afe4557e6e90e078650d94d61a3a568aa",
+    "model_sha256": "cf8fe0c3fb35b8c461d2640a230c87e0412869c27ae537f344cf508bf3b54790",
+    "shard_sha256": [
+      "9ac1d6d207656af457571f7acd06896f0af1a71c40cd14ea1c99d2c1d2bd1832",
+      "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+    ],
+    "adapter": "a45466cc91f2f8b58cf896073912882f1355eb6d054188b29d3ec770ce12f6b5",
+    "system": {
+      "os": "Linux",
+      "machine": "x86_64",
+      "libc": [
+        "glibc",
+        "2.39"
+      ],
+      "cpu": "x86_64",
+      "cuda": "NVIDIA GeForce RTX 4090, 610.57.04, 8.9"
+    },
+    "context": 18432,
+    "threads": 4,
+    "parallel": 1,
+    "kv": "q4_0",
+    "gpu_layers": 99,
+    "add_special": false,
+    "batch": 64,
+    "flash_attention": true,
+    "guarded_top_k": true,
+    "branch_slots": 2,
+    "libraries": {
+      "libggml-base.so.1.2.0": "caef335655095585590b8a788341e36c371fe6aefac56bfc676749afe6bd71b7",
+      "libm.so.6": "9f251faba7797b5ff70da47a84169d1d1d3f31516660f55cf301bb5647222416",
+      "libggml-cuda.so.1.2.0": "34408c050a7ed5c03eb01873612634bb2cc938c91013bc6689720b9862dfad7e",
+      "libggml.so.1.2.0": "d3fb054e87e0bd7083d0ae832debfa71d710d17ab23128673fcede6cbeb086c2",
+      "libllama.so.1.1.1": "54f3742b94c80dd8b48255992f37135404a786e53f62c5f4e2907cffb3fe13f7",
+      "libggml-cpu.so.1.2.0": "21c078d6c9c05382fffbfe024511b38495ee633a807693e9114ef92f17851453"
+    }
+  },
+  "mode": "fast",
+  "strategy": "dfs",
+  "flags": -1,
+  "points": "28659590127469298",
+  "seed": 137,
+  "limit": 16384,
+  "warmup": true,
+  "complete": true,
+  "reason": "complete",
+  "answers": 3,
+  "regions": 5,
+  "max_output": 2351,
+  "heads": {
+    "prefixes": 4102,
+    "reference_only": 0,
+    "trial_only": 0,
+    "different_heads": 0,
+    "different_candidate_lists": 0
+  },
+  "labels": {
+    "same": "28659590127469298",
+    "different": "0",
+    "unknown": "0",
+    "graded": "0",
+    "verdict_different": "0"
+  },
+  "labels_equal": true,
+  "heads_equal": true,
+  "nodes": 4102,
+  "peak_rss": 3142787072,
+  "backend": {
+    "load_s": 28.817284055025084,
+    "peak_device_bytes": 21298085888,
+    "device_budget_bytes": 23229235200,
+    "branch_hits": 2.0,
+    "branch_restored_tokens": 2595.0,
+    "branch_saves": 2.0,
+    "branch_transfer_s": 0.00215817,
+    "decode_calls": 4101.0,
+    "decode_s": 26.2834727050001,
+    "decode_tokens": 4101.0,
+    "guarded_heads": 4102.0,
+    "incremental_steps": 4099.0,
+    "prefill_calls": 4.0,
+    "prefill_s": 0.09682506799999999,
+    "prefill_tokens": 206.0,
+    "top_k_s": 0.28454196899999934
+  },
+  "split_s": 0.03708520016516559,
+  "calibration_s": 7.008687123976415,
+  "load_s": 28.912426925002364,
+  "setup_s": 0.5845398759993259,
+  "build_s": 26.94206806900911,
+  "write_s": 0.004584401001920924,
+  "read_s": 0.0026514609926380217,
+  "map_s": 26.94665247001103,
+  "checked_map_s": 26.94930393100367,
+  "total_s": 63.454957855981775,
+  "bytes": 13027,
+  "digest": "e33e175cde8260c86891782fe0c234966977782b7ce8799df10d908919fac112"
+}
