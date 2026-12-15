@@ -1,19 +1,19 @@
 {
-  "ratio-71": {
-    "sha256": "0228ac1e6d586cc99fab4a2055c0a6728f5d69b709abf9237fb002b613a4b193",
-    "task": "ratio",
+  "power": {
+    "sha256": "d6035b0808d5312da7f783136609e736dd8e82d255ccb31f08eb6d42fab076ce",
+    "task": "he76",
     "model": "nanbeige",
     "seed": 71,
-    "answers": 11,
-    "max_length": 16
+    "answers": 12,
+    "max_length": 11198
   },
-  "ratio-42": {
-    "sha256": "821799b356c8c425767a4cd764aa4cb5f85a46e7658e458b99b2e9f935db5ad7",
-    "task": "ratio",
+  "power-fast": {
+    "sha256": "40bb005f3a81b444790aafc6bdb477d42e38289fee37ab262ab704214f7a6242",
+    "task": "he76",
     "model": "nanbeige",
-    "seed": 42,
-    "answers": 14,
-    "max_length": 16
+    "seed": 71,
+    "answers": 12,
+    "max_length": 11198
   },
   "joint-change": {
     "sha256": "0eb20e591288b45a2ee48927b23d6774cb3f32d519df6717972cb6d138b697a1",
@@ -22,14 +22,6 @@
     "seed": 42,
     "answers": 14,
     "max_length": 8845
-  },
-  "power": {
-    "sha256": "d6035b0808d5312da7f783136609e736dd8e82d255ccb31f08eb6d42fab076ce",
-    "task": "he76",
-    "model": "nanbeige",
-    "seed": 71,
-    "answers": 12,
-    "max_length": 11198
   },
   "rotation": {
     "sha256": "e2e775b6ad319f7dfd3c656ade6cbdf86dd252cbddcca8535bb2190f90f83e7a",
@@ -55,14 +47,6 @@
     "answers": 12,
     "max_length": 2267
   },
-  "ledger": {
-    "sha256": "8af490f4ec43c6aa36830e11040b82e08e7da4879121936d79337c3ee1dc03c7",
-    "task": "ledger",
-    "model": "nanbeige",
-    "seed": 42,
-    "answers": 2,
-    "max_length": 28162
-  },
   "primes-71": {
     "sha256": "24a6193bb1c90a095c1cbbd08e2db6b2a6c1cb13b8b50abc3ef51e6db0080cfa",
     "task": "he96",
@@ -79,13 +63,13 @@
     "answers": 1,
     "max_length": 1091
   },
-  "power-fast": {
-    "sha256": "40bb005f3a81b444790aafc6bdb477d42e38289fee37ab262ab704214f7a6242",
-    "task": "he76",
+  "ledger": {
+    "sha256": "8af490f4ec43c6aa36830e11040b82e08e7da4879121936d79337c3ee1dc03c7",
+    "task": "ledger",
     "model": "nanbeige",
-    "seed": 71,
-    "answers": 12,
-    "max_length": 11198
+    "seed": 42,
+    "answers": 2,
+    "max_length": 28162
   },
   "decode-fast": {
     "sha256": "a630cda2252ac1b29fd3f17eb2d3e93b7629db78c1648bc46828dcdfd989f0d2",
@@ -94,5 +78,21 @@
     "seed": 137,
     "answers": 71,
     "max_length": 2865
+  },
+  "ratio-71": {
+    "sha256": "0228ac1e6d586cc99fab4a2055c0a6728f5d69b709abf9237fb002b613a4b193",
+    "task": "ratio",
+    "model": "nanbeige",
+    "seed": 71,
+    "answers": 11,
+    "max_length": 16
+  },
+  "ratio-42": {
+    "sha256": "821799b356c8c425767a4cd764aa4cb5f85a46e7658e458b99b2e9f935db5ad7",
+    "task": "ratio",
+    "model": "nanbeige",
+    "seed": 42,
+    "answers": 14,
+    "max_length": 16
   }
 }

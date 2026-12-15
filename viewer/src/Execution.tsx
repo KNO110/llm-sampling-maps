@@ -51,7 +51,7 @@ function seconds(value: unknown) {
     : "—";
 }
 
-function Measurement({ meta }: { meta: Meta }) {
+export function timingPairs(meta: Meta) {
   const m = meta.measurement;
   if (
     !m ||
@@ -74,7 +74,15 @@ function Measurement({ meta }: { meta: Meta }) {
     ["Build and save", m.reference_time, m.map_s],
     ["With setup and reload", m.reference_total, m.total_s],
   ] as const;
-  if (!pairs.every(([, a, b]) => Number.isFinite(a / b))) return null;
+  return pairs.every(([, a, b]) => Number.isFinite(a / b))
+    ? { pairs, prefixes: m.compared_prefixes }
+    : null;
+}
+
+function Measurement({ meta }: { meta: Meta }) {
+  const timing = timingPairs(meta);
+  if (!timing) return null;
+  const { pairs, prefixes } = timing;
   return (
     <section className="exec-comparison" aria-label="Recorded comparison">
       <h4>Recorded comparison</h4>
@@ -82,7 +90,7 @@ function Measurement({ meta }: { meta: Meta }) {
         <thead>
           <tr>
             <th>Scope</th>
-            <th>Singleton</th>
+            <th>Single sequence</th>
             <th>Trial</th>
             <th>Ratio</th>
           </tr>
@@ -99,8 +107,7 @@ function Measurement({ meta }: { meta: Meta }) {
         </tbody>
       </table>
       <small>
-        Matched prefixes reported by the producer ·{" "}
-        {number(m.compared_prefixes)}
+        Matched prefixes reported by the producer · {number(prefixes)}
       </small>
     </section>
   );

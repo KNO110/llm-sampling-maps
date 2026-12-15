@@ -204,17 +204,23 @@ export function Guide({ close }: { close: () => void }) {
             In the inspector, select a distance to jump to the nearest change.
             Use the magnifier to compare the original point and its neighbor. A
             distance of 5% means the largest parameter movement is 5% of its
-            recorded range.
+            recorded range. A ≤ sign marks an upper bound.
           </p>
           <h4>Interpret a percentage</h4>
           <p>
             Share measures how much of the map gives each answer. Each grid
             point has equal weight. On continuous ranges, wider intervals count
-            more. This says nothing about other prompts or seeds.
+            more. Shares apply to this prompt and seed.
+          </p>
+          <h4>Read the labels</h4>
+          <p>
+            <strong>Complete</strong> means every setting has a recorded output.
+            Unknown regions still need computation. <strong>EOG</strong> means
+            the model emitted an end token. Limit means it reached the token cap.
           </p>
           <p>
-            Unknown regions still need computation. An unrated response has no
-            pass or fail result. A ≤ sign marks an upper bound.
+            <strong>Pass / Fail</strong> grades the model’s answer against the
+            recorded checker. Unrated means there is no verdict.
           </p>
         </div>
         <div>

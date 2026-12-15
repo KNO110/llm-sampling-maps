@@ -12,7 +12,7 @@ import { createRoot } from "react-dom/client";
 import { Detail } from "./Detail";
 import { Slider } from "./Slider";
 import { Legend } from "./Legend";
-import { pct, format, gradeOf, asText } from "./format";
+import { pct, format, gradeOf, asText, coverageHint } from "./format";
 import { Execution } from "./Execution";
 import {
   Box,
@@ -96,7 +96,7 @@ import { Volume } from "./Volume";
 import { Slice } from "./Slice";
 import { Library } from "./Library";
 import { useCatalog } from "./useCatalog";
-import { displayName } from "./catalog";
+import { displayName, taskSummaries } from "./catalog";
 import { Dialog, Guide, Splitter, useSelection } from "./Navigation";
 import {
   type Boundary,
@@ -505,7 +505,7 @@ function App() {
       panel(null);
     }
   }
-  function showStory(story: Story, maps: MapData[], label?: number) {
+  function showStory(story: Story, maps: MapData[], target?: number | Point) {
     if (!back && map && collection.some((f) => !sampleFiles.includes(f))) {
       saveReturn(() => () => {
         setMap(map);
@@ -563,8 +563,8 @@ function App() {
     } else if (story.view === "length") {
       setMode("Length");
       sortAnswers("Longest");
-      if (label) {
-        const row = labelWeights(data).centers[label] * 7;
+      if (typeof target === "number") {
+        const row = labelWeights(data).centers[target] * 7;
         selection.start(
           dims.map(
             (j) =>
@@ -575,10 +575,17 @@ function App() {
           ) as Point,
         );
         if (window.innerWidth <= 950) panel("answer");
+      } else {
+        const next = nearest(data, origin)?.best;
+        if (next?.label) {
+          pin(origin);
+          selection.start(next.q);
+        }
       }
     } else if (story.view === "timing") {
       showInfo(true);
     } else if (story.view === "compare" || story.view === "thinking") {
+      if (Array.isArray(target)) selection.start(target);
       compare(maps[1]);
       setCompared(files.findIndex((f) => f.name === maps[1].name));
       showOverlay(true);
@@ -713,6 +720,7 @@ function App() {
   const answer = map?.answers[selected - 1];
   const meta = map?.metadata;
   const example = meta?.example;
+  const task = example?.question || (example && taskSummaries.get(example.task));
   const label = displayName(
     example?.alias ||
       meta?.profile?.source?.id ||
@@ -1517,9 +1525,7 @@ function App() {
                     <FileJson size={16} />
                   </button>
                 </div>
-                {example?.question && (
-                  <div className="question">{example.question}</div>
-                )}
+                {task && <div className="question">{task}</div>}
                 <Detail
                   map={map}
                   pinned={pinned}
@@ -1805,7 +1811,10 @@ function App() {
             </aside>
           </div>
           <footer>
-            <span className={map.counts[0] ? "incomplete" : "ok"}>
+            <span
+              className={map.counts[0] ? "incomplete" : "ok"}
+              title={coverageHint(!map.counts[0])}
+            >
               <i />
               {map.counts[0] ? "Partial map" : "Complete map"}
             </span>

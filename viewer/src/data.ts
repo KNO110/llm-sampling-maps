@@ -40,7 +40,7 @@ export type Meta = {
     parallel?: number;
     source?: { id?: string };
   };
-  example?: { alias: string; question: string; task: string; target?: number };
+  example?: { alias: string; question?: string; task: string; target?: number };
   prompt_sha256?: string;
   window?: unknown;
   source_domain?: unknown;

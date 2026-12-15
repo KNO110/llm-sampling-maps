@@ -101,7 +101,7 @@
       <h2 id="task"></h2>
       <div id="scope"></div>
       <div class="metric" aria-live="polite">
-        <strong id="ratio"></strong><div><b id="times"></b><span>Singleton → CUDA tree</span></div>
+        <strong id="ratio"></strong><div><b id="times"></b><span>Single sequence → Batched CUDA</span></div>
       </div>
       <dl class="facts">
         <div><dt>Visited prefixes</dt><dd id="nodes"></dd></div>
@@ -119,11 +119,11 @@
       <div class="actions"><a class="primary" id="map">Explore map <span aria-hidden="true">↗</span></a><a id="proof">Verification record</a></div>
     </section>
   </div>
-  <p class="explain"><strong>Selected complete runs.</strong> The ratio divides the time for the original single-sequence engine by the time for the experimental run. Each comparison covers the same prompt, draws, domain and token limit. Both trees were checked at every prefix. The dashed rule marks equal time. A complete map can include answers that reached the token limit.</p>
+  <p class="explain"><strong>Time to build the same map.</strong> Divide single-sequence time by batched time for the same prompt, draws, domain and token limit. The dashed line marks equal time. Candidate IDs and scores matched at every prefix in these pairs. Output lengths show where generation stopped. Answer grades are separate.</p>
 </main>
 <footer class="wrap">
   <span>Nikita Kotelevskyi · LLM Sampling Maps</span>
-  <nav aria-label="Evidence"><a href="../../research/throughput-extension.md">Study notes</a><a href="../../research/run-table.md">All trials and failures ↗</a></nav>
+  <nav aria-label="Timing records"><a href="../../research/throughput-extension.md">Timing method</a><a href="../../research/run-table.md">All timing trials ↗</a></nav>
 </footer>
 <script type="application/json" id="data"><!--TRIALS--></script>
 <script type="text/plain" id="licenses"><!--LICENSES--></script>
@@ -145,7 +145,7 @@ function details(){
   set("ratio",ratio(r).toFixed(2)+"×");set("times",r.times[scope].map(t=>t.toFixed(2)+" s").join(" → "));
   set("nodes",fmt(r.prefixes));set("peak",fmt(peak));set("length",fmt(r.max)+" tokens");
   set("memory",r.gpu.toFixed(2)+" GiB");set("points",fmt(BigInt(r.points)));
-  set("stops",r.answers+" distinct answers · "+r.ended+" EOG · "+(r.answers-r.ended)+" at token limit");
+  set("stops",r.answers+" distinct answers · "+r.ended+" ended naturally · "+(r.answers-r.ended)+" at token limit");
   el("stops").classList.toggle("warning",r.ended<r.answers);
   set("end",fmt(h.length-1));el("depth").max=h.length-1;el("depth").value=h.indexOf(peak);inspect();
   const bins=Array(Math.min(600,h.length)).fill(0);

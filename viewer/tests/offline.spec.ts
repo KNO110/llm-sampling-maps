@@ -281,13 +281,14 @@ async function ready(page: Page) {
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Inspector" })).toBeAttached();
 }
-test("standalone viewer works offline at desktop and mobile widths", async ({
+test("standalone viewer opens the long HumanEval example offline", async ({
   page,
 }) => {
   await ready(page);
   await expect(page.getByTestId("volume").locator("canvas")).toBeVisible();
-  await expect(page.getByText("5.38%").first()).toBeVisible();
-  await expect(page.getByText("8.52%").first()).toBeVisible();
+  await expect(page.locator(".question")).toContainText("HumanEval/76");
+  await expect(page.getByText("15.43%").first()).toBeVisible();
+  await expect(page.getByText("72.13%").first()).toBeVisible();
   for (const [width, height] of [
     [1440, 900],
     [1280, 720],
@@ -315,6 +316,12 @@ test("exact point, camera, cut planes, slices, bounds and comparison", async ({
     if (/^https?:/.test(r.url())) external.push(r.url());
   });
   await ready(page);
+  await page.getByLabel("Select map file").setInputFiles([
+    resolve("../examples/ratio-71.lsmap"),
+    resolve("../examples/ratio-42.lsmap"),
+  ]);
+  await expect(page.getByText("5.38%").first()).toBeVisible();
+  await expect(page.getByText("8.52%").first()).toBeVisible();
   await expect(page.getByText("540", { exact: true }).first()).toBeVisible();
   await page.getByTitle("Pin answer for comparison").click();
   await page.getByRole("button", { name: /Verdict 8.52%/ }).click();
@@ -459,10 +466,10 @@ test("boundary magnification preserves the parent coordinates", async ({
   await expect(boundary).toContainText("Verdict change");
   await expect(page.locator("canvas.slice")).toBeVisible();
   await boundary.getByRole("button", { name: /B · Change/ }).click();
-  await expect(page.locator(".badge").first()).toHaveText("pass");
+  await expect(page.locator(".badge").first()).toHaveText("fail");
   await boundary.getByRole("button", { name: /A · Reference/ }).click();
   await expect(temperature).toHaveValue(previous);
-  await expect(page.locator(".badge").first()).toHaveText("fail");
+  await expect(page.locator(".badge").first()).toHaveText("pass");
   await page.getByTitle("Return to full slice").click();
   await expect(boundary).toHaveCount(0);
 });

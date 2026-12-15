@@ -23,6 +23,7 @@ import {
   type Row,
 } from "./catalog";
 import { type Catalog, isFiltered } from "./useCatalog";
+import { coverageHint } from "./format";
 
 const format = (n?: number) => (n === undefined ? "—" : n.toLocaleString("en"));
 const title = (r: Row) => r.name.replace(/\.lsmap$/i, "");
@@ -532,14 +533,14 @@ export function Library({
                 </select>
                 <select
                   aria-label="Filter by outcome"
-                  title="Index outcomes locally when selected"
+                  title="Filter by model answer grades or token limits. The viewer reads these locally on demand."
                   value={options.outcome}
                   onChange={(e) => change({ outcome: e.target.value })}
                 >
                   <option value="">All outcomes</option>
                   {[
                     "Mixed verdicts",
-                    "Has a failure",
+                    "Failed answer",
                     "All pass",
                     "Has unrated",
                     "Hit token limit",
@@ -686,7 +687,8 @@ export function Library({
                                 ? "Thinking off"
                                 : "",
                             detailed && row.outcomes
-                              ? row.outcomes.pass +
+                              ? "Answers " +
+                                row.outcomes.pass +
                                 " pass · " +
                                 row.outcomes.fail +
                                 " fail" +
@@ -709,7 +711,13 @@ export function Library({
                       </span>
                       <span
                         className="library-state"
-                        title={s ? s.points + " parameter triples" : ""}
+                        title={
+                          s
+                            ? s.points +
+                              " parameter triples. " +
+                              coverageHint(s.complete)
+                            : ""
+                        }
                       >
                         {s ? (
                           <>

@@ -10,7 +10,15 @@ import {
 } from "./plot";
 import { answerText } from "./data";
 import { distancePercent } from "./Boundary";
-import { pct, format, gradeOf, asText } from "./format";
+import { pct, format, gradeOf, gradeHint, stopHint, asText } from "./format";
+
+const meaning: Record<string, string> = {
+  ...gradeHint,
+  EOG: stopHint.eog,
+  "Token limit": stopHint.limit,
+  Computed: "A model output was recorded for these settings",
+  Unknown: "These settings have no recorded output",
+};
 export function Legend({
   plot,
   ordered,
@@ -106,10 +114,11 @@ export function Legend({
               key={key}
               disabled={!row.top}
               title={
-                row.top
-                  ? "Go to the largest matching answer · " +
+                meaning[key] +
+                (row.top
+                  ? ". Go to the largest matching answer · " +
                     distancePercent(row.weight)
-                  : "Uncomputed share"
+                  : "")
               }
               onClick={() => select(row.top)}
             >

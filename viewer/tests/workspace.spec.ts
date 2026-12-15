@@ -8,7 +8,7 @@ const maps = (...names: string[]) =>
 test.beforeEach(async ({ page }) => {
   await page.context().setOffline(true);
   await page.goto(pathToFileURL(resolve("dist/index.html")).href);
-  await expect(page.locator(".filename span")).toHaveText("ratio-71.lsmap");
+  await expect(page.locator(".filename span")).toHaveText("power.lsmap");
 });
 
 test("retain color, viewpoint and answer filters across maps and comparison", async ({
@@ -90,6 +90,8 @@ test("the library keeps its search and sort, and navigation follows those result
 test("key navigation, resizable inspector and precise controls", async ({
   page,
 }) => {
+  await page.getByLabel("Select map file").setInputFiles(maps("ratio-71"));
+  await expect(page.locator(".filename span")).toHaveText("ratio-71.lsmap");
   const t = page.getByRole("textbox", { name: "Temperature" });
   await page.keyboard.press("v");
   await expect(page.getByLabel("Color by")).toHaveValue("Correctness");
@@ -117,13 +119,14 @@ test("key navigation, resizable inspector and precise controls", async ({
   await expect(page.locator(".response").first()).toHaveText("126");
 });
 
-test("desktop examples expose the measured failure, full outputs and both token differences", async ({
+test("the grid example compares graded programs and both token differences", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.getByRole("button", { name: "Examples", exact: true }).click();
   await expect(page.locator(".example-bars button")).toHaveCount(12);
-  await page.getByRole("button", { name: "Inspect the failure" }).click();
+  await expect(page.locator(".example-key")).toContainText("Model answer");
+  await page.getByRole("button", { name: "Compare the programs" }).click();
   await expect(page.locator(".badge").first()).toHaveText("fail");
   await expect(page.locator(".measured-legend")).toContainText("8.04%");
   await page.getByTitle("Expand response").click();
@@ -157,6 +160,45 @@ test("all built-in studies can open offline, including comparisons and timings",
     await page.getByRole("button", { name: "Examples", exact: true }).click();
     const modal = page.getByRole("dialog", { name: "Recorded examples" });
     await modal.locator("nav button").nth(index).click();
+    if (index === 3) {
+      const grid = modal.getByLabel("Answer grades by setting");
+      await expect(grid.getByRole("button")).toHaveCount(27);
+      const tiles = grid.locator("button i");
+      await expect(tiles).toHaveCount(54);
+      expect(
+        await tiles.evaluateAll((elements) =>
+          elements.every(
+            (tile) => tile.clientWidth >= 8 && tile.clientHeight >= 16,
+          ),
+        ),
+      ).toBe(true);
+      await expect(
+        grid.getByRole("button", { name: /On Pass · Off Fail/ }),
+      ).toHaveCount(17);
+      await expect(
+        grid.getByRole("button", { name: /On Unrated · Off Fail/ }),
+      ).toHaveCount(2);
+    }
+    if (index === 5) {
+      const paths = modal.getByLabel("Shared and distinct tokens");
+      await expect(paths).toContainText("Run limit 65,536");
+      await expect(paths).toContainText("2,248 shared tokens");
+      const widths = await paths
+        .locator(".path-track")
+        .evaluateAll((rows) => rows.map((row) => row.clientWidth));
+      expect(widths[0]).toBeGreaterThan(300);
+      expect(widths[1]).toBe(widths[0]);
+      await expect(paths.getByRole("button")).toHaveText([
+        /22,930 · End token/,
+        /28,162 · End token/,
+      ]);
+    }
+    if (index === 6) {
+      const times = modal.getByLabel("Map build times");
+      await expect(times).toContainText("6.46×");
+      await expect(times).toContainText("5.87×");
+      await expect(times).toContainText("81,185 matched prefixes");
+    }
     await modal.locator(".example-detail .primary").click();
     await expect(page.locator(".filename span")).toHaveText(name + ".lsmap");
     if (index < 3) await expect(page.locator(".boundary")).toBeVisible();
@@ -169,6 +211,11 @@ test("all built-in studies can open offline, including comparisons and timings",
         "schedule-plain.lsmap",
       );
       await expect(page.locator(".legend")).toContainText("Fail → Pass62.96%");
+    }
+    if (index === 5) {
+      await expect(page.locator(".versus")).toContainText(
+        "First difference at token 2248",
+      );
     }
     if (index === 6) {
       await expect(page.getByLabel("Recorded comparison")).toContainText(
@@ -183,9 +230,52 @@ test("all built-in studies can open offline, including comparisons and timings",
   await expect(page.locator(".library-row")).toHaveCount(12);
 });
 
+test("the guided examples open the exact setting, response and map status shown", async ({
+  page,
+}) => {
+  const examples = page.getByRole("button", { name: "Examples", exact: true });
+  const modal = page.getByRole("dialog", { name: "Recorded examples" });
+  await examples.click();
+  await modal.getByRole("button", { name: /Thinking on and off/ }).click();
+  const cell = modal.getByRole("button", {
+    name: /T 0.65 · Top-p 0.97 · Min-p 0.03/,
+  });
+  await cell.focus();
+  await expect(modal.locator(".example-point")).toContainText(
+    "T 0.65 · Top-p 0.97 · Min-p 0.03",
+  );
+  await cell.click();
+  await expect(page.getByLabel("Compare by")).toHaveValue("Verdict");
+  for (const [axis, value] of [
+    ["Temperature", "0.65"],
+    ["Top-p", "0.97"],
+    ["Min-p", "0.03"],
+  ]) {
+    await expect(
+      page.getByRole("textbox", { name: axis, exact: true }),
+    ).toHaveValue(value);
+  }
+  await examples.click();
+  await modal.getByRole("button", { name: /Trace long responses/ }).click();
+  await modal.getByRole("button", { name: /Alternative.*28,162/ }).click();
+  await expect(page.locator(".details .tiny").first()).toContainText(
+    "28,162 tokens",
+  );
+  await expect(page.locator(".details .badge").first()).toHaveAttribute(
+    "title",
+    /model answer failed/,
+  );
+  await expect(page.locator("footer .ok")).toHaveAttribute(
+    "title",
+    /Every setting/,
+  );
+});
+
 test("selection exports omit the transcript unless explicitly included", async ({
   page,
 }) => {
+  await page.getByLabel("Select map file").setInputFiles(maps("ratio-71"));
+  await expect(page.locator(".filename span")).toHaveText("ratio-71.lsmap");
   await page.keyboard.press("p");
   await page.getByRole("button", { name: /Verdict 8.52%/ }).click();
   for (const include of [false, true]) {
@@ -237,6 +327,8 @@ test("find typos, keyboard layout, task IDs and exact seeds without loading answ
   await query.fill("йцут4 154");
   await expect(rows).toHaveCount(1);
   await query.fill("nanbegie task:he76 seed:71");
+  await expect(rows).toHaveCount(2);
+  await query.fill("integer power");
   await expect(rows).toHaveCount(2);
   await query.fill("nanbeige he76 seed:72");
   await expect(rows).toHaveCount(0);

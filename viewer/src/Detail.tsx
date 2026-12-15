@@ -14,7 +14,23 @@ import {
 import { id, sameVocabulary } from "./plot";
 import { Dialog } from "./Navigation";
 
-import { asText } from "./format";
+import { asText, gradeHint, gradeOf, stopHint } from "./format";
+
+function AnswerGrade({ item }: { item: Answer }) {
+  if (!item.verdict) return null;
+  const text =
+    item.verdict === "error"
+      ? "The answer checker reported an error"
+      : item.verdict === "timeout"
+        ? "The answer checker timed out"
+        : gradeHint[gradeOf(item)];
+  return (
+    <span className={"badge " + item.verdict} title={text} aria-label={text}>
+      {item.verdict}
+    </span>
+  );
+}
+
 function textDifference(a: string, b: string) {
   if (a === b) return -1;
   let i = 0;
@@ -142,9 +158,7 @@ export function Detail({
           <span style={{ background: colors[label] }} className="dot" />
           Answer {id(label)}
         </div>
-        {answer?.verdict && (
-          <span className={"badge " + answer.verdict}>{answer.verdict}</span>
-        )}
+        {answer && <AnswerGrade item={answer} />}
       </div>
       <div key={label} className={"response " + (showTokens ? "mono" : "")}>
         {answer ? (
@@ -169,7 +183,7 @@ export function Detail({
       )}
       {answer && (
         <div className="between tiny">
-          <span>
+          <span title={stopHint[answer.stop]}>
             {answer.ids.length.toLocaleString("en")} tokens <i />{" "}
             {answer.stop === "eog" ? "EOG" : "Limit"}
           </span>
@@ -205,10 +219,12 @@ export function Detail({
       {(other || pinned) && (
         <div className="versus">
           {other ? (
-            <strong>
-              {other.name} · {other.metadata.mode}
-              {alt?.verdict && <> · {alt.verdict}</>}
-            </strong>
+            <div className="between">
+              <strong>
+                {other.name} · {other.metadata.mode}
+              </strong>
+              {alt && <AnswerGrade item={alt} />}
+            </div>
           ) : (
             pinned && (
               <div className="between">
@@ -217,9 +233,7 @@ export function Detail({
                   {coord(map, pinned).map(number).join(" / ")}
                   <ArrowUpRight size={13} />
                 </button>
-                {alt?.verdict && (
-                  <span className={"badge " + alt.verdict}>{alt.verdict}</span>
-                )}
+                {alt && <AnswerGrade item={alt} />}
               </div>
             )
           )}
@@ -319,13 +333,11 @@ export function Detail({
                       />
                     </div>
                     <div className="reader-facts">
-                      {item.verdict && (
-                        <span className={"badge " + item.verdict}>
-                          {item.verdict}
-                        </span>
-                      )}
+                      <AnswerGrade item={item} />
                       {item.ids.length.toLocaleString("en")} tokens ·{" "}
-                      {item.stop === "limit" ? "Limit" : "EOG"}
+                      <span title={stopHint[item.stop]}>
+                        {item.stop === "limit" ? "Token limit" : "End token"}
+                      </span>
                     </div>
                     <div className="reader-coords">
                       {coord(data, point).map(number).join(" / ")}

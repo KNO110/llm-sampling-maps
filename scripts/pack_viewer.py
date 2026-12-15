@@ -21,8 +21,8 @@ Open index.html in a current desktop browser. All 12 measured maps are
 embedded in this file. You can move the HTML alone to another computer.
 No network connection, model files or server are required.
 
-1. Choose Examples. Start with the two failures missed by the grid.
-   The inspector shows the selected program and the pinned reference.
+1. Choose Examples, then Beyond a 27-point grid and Compare the programs.
+   Switch between A and B to see where the generated code changes verdict.
 2. Select a region or type a parameter value. Arrow keys move one recorded
    value at a time. Use the scan icon next to Verdict to inspect a boundary.
 3. Switch between 3D, 2D and 1D. A browser without WebGL2 can use the slice
@@ -32,7 +32,10 @@ No network connection, model files or server are required.
 
 Use [ and ] to switch maps, A or V for answers or correctness, and ? for
 the full keyboard guide. Drag the divider to widen the inspector.
-Results are conditional on the recorded model and numerical profile.
+Complete means every setting has a recorded response. EOG means the model
+emitted an end token. Limit means generation stopped at the token cap.
+Pass and Fail refer to the model answer under the recorded checker.
+Results are specific to the recorded prompt, seed and numerical profile.
 These runs include full model outputs. Treat generated code as untrusted text.
 
 Nikita Kotelevskyi (Kno110)

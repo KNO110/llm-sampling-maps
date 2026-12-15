@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import struct
 from collections import Counter
 from pathlib import Path
 
@@ -47,6 +48,33 @@ def check_details(m, details):
     require(actual == expected, "token lengths, stops, grades or coordinate counts differ")
 
 
+def check_ledger(m, record):
+    """Recompute the two response lengths and the shorter study's token digests."""
+    earlier = record["shorter_run"]
+    limit = earlier["limit"]
+    longest = max(len(a["ids"]) for a in m.answers)
+    prefixes = [
+        hashlib.sha256(struct.pack(f"<{limit}I", *a["ids"][:limit])).hexdigest() for a in m.answers
+    ]
+    require(
+        m.metadata["max_tokens"] == record["limit"] == 65536
+        and limit == 16384
+        and [len(a["ids"]) for a in m.answers] == [22930, 28162]
+        and all(a["stop"] == "eog" for a in m.answers)
+        and str(m.domain.count) == earlier["matched_points"]
+        and sorted(prefixes) == sorted(earlier["old_prefix_hashes"]),
+        "ledger outputs differ from the recorded short and long runs",
+    )
+    growth = m.growth([limit, longest])
+    changes = m.stability()
+    require(
+        [(r["prefixes"], r["continuing"]) for r in growth] == [(30519, 2), (48843, 0)]
+        and changes["token"]["first_difference"] == record["earliest"]["token"]["first"] == 2248
+        and changes["verdict"]["status"] == "unchanged",
+        "ledger cutoff or first difference changed",
+    )
+
+
 def check():
     catalog = json.loads((DEMOS / "catalog.json").read_bytes())
     models = json.loads((ROOT / "benchmarks/models.json").read_bytes())
@@ -87,6 +115,8 @@ def check():
                 "wrong traversal",
             )
             check_details(m, record["details"])
+            if key == "ledger":
+                check_ledger(m, record)
         elif key in TRIALS:
             trial, ref = TRIALS[key]
             record = read("compute/trials/" + trial + ".json")
@@ -97,11 +127,17 @@ def check():
             )
             if trial != ref:
                 proof = read("compute/verified/" + trial + ".json")
+                baseline = read("compute/trials/" + ref + ".json")
+                measured = meta["measurement"]
                 require(
                     proof["ordered_tree"] == meta["measurement"]["ordered_tree"]
                     and proof["trial"] == record["digest"]
-                    and proof["reference"] == record["reference"]
-                    and proof["prefixes"] == record["nodes"],
+                    and proof["reference"] == record["reference"] == baseline["digest"]
+                    and proof["prefixes"] == record["nodes"] == measured["compared_prefixes"]
+                    and measured["map_s"] == record["map_s"]
+                    and measured["total_s"] == record["total_s"]
+                    and measured["reference_time"] == baseline["map_s"]
+                    and measured["reference_total"] == baseline["total_s"],
                     "wrong comparison receipt",
                 )
             check_details(m, read("compute/extensions/" + ref + ".json")["details"])

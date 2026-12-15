@@ -40,6 +40,15 @@ const aliases = new Map(
   }),
 );
 export const displayName = (alias: string) => aliases.get(alias) ?? alias;
+export const taskSummaries = new Map([
+  ["he76", "HumanEval/76 · Is x an integer power of n?"],
+  ["he129", "HumanEval/129 · Find the smallest path in a grid"],
+  ["he154", "HumanEval/154 · Match a string or one of its rotations"],
+  ["he96", "HumanEval/96 · List the primes below n"],
+  ["he38", "HumanEval/38 · Decode a cyclic string transformation"],
+  ["schedule", "Choose non-overlapping jobs for maximum total weight"],
+  ["ledger", "Track range sums across versions of a ledger"],
+]);
 export type Row = {
   i: number;
   file: File;
@@ -110,6 +119,7 @@ export function indexRow(file: File, i: number, summary?: Preview | null): Row {
     summary?.limit,
     summary?.mode,
     summary?.question,
+    taskSummaries.get(task),
     he ? "HumanEval human eval he" + he + " humaneval" + he + " " + he : "",
     summary?.thinking === true
       ? "thinking on"
@@ -344,7 +354,7 @@ export function searchRows(
       if (!counts) continue;
       if (filters.outcome === "Mixed verdicts" && !(counts.pass && counts.fail))
         continue;
-      if (filters.outcome === "Has a failure" && !counts.fail) continue;
+      if (filters.outcome === "Failed answer" && !counts.fail) continue;
       if (
         filters.outcome === "All pass" &&
         !(s?.complete && counts.pass && !counts.fail && !counts.unrated)
