@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="360" viewBox="0 0 920 360" role="img" aria-labelledby="title description">
+<title id="title">What the 27-point grid missed</title><desc id="description">HumanEval/76, Nanbeige, seed 71. Each dot represents three top-p values. All dots pass. The orange region between them produces code that fails to compile.</desc>
+<rect x=".5" y=".5" width="919" height="359" rx="15" fill="#fff" stroke="#dbe4ef"/>
+<g font-family="system-ui,Arial,sans-serif">
+<text x="28" y="36" text-anchor="start" font-size="19" font-weight="700" fill="#162e4b">HumanEval/76   ·   Nanbeige4.3-3B   ·   Seed 71</text>
+<text x="890" y="36" text-anchor="end" font-size="15" font-weight="550" fill="#49617c">3 top-p values per dot   ·   0.94995 – 0.95005</text>
+<rect x="28" y="52" width="864" height="1" rx="0" fill="#dae4ef"/>
+<text x="27" y="79" text-anchor="start" font-size="15" font-weight="650" fill="#49617c">Min-p</text>
+<rect x="91" y="94" width="455" height="180" rx="0" fill="#e1f4ee"/>
+<rect x="155.53314060916733" y="94.0" width="0.24408416284198609" height="50.163943976103006" rx="0" fill="#ffbf9f"/>
+<rect x="155.8585861596233" y="94.0" width="82.01227871490731" height="50.163943976103006" rx="0" fill="#ffbf9f"/>
+<rect x="237.9251057996066" y="94.0" width="0.08136138761399535" height="50.163943976103006" rx="0" fill="#ffbf9f"/>
+<rect x="238.0878285748346" y="94.0" width="0.08136138761399535" height="50.163943976103006" rx="0" fill="#ffbf9f"/>
+<rect x="238.2776718126006" y="94.0" width="0.02712046253799845" height="50.163943976103006" rx="0" fill="#ffbf9f"/>
+<rect x="238.4403945878286" y="94.0" width="0.02712046253799845" height="50.163943976103006" rx="0" fill="#ffbf9f"/>
+<rect x="238.60311736305658" y="94.0" width="0.02712046253799845" height="50.163943976103006" rx="0" fill="#ffbf9f"/>
+<rect x="106.7705489658461" y="94.0" width="0.02712046253799845" height="50.163943976103006" rx="0" fill="#ffbf9f"/>
+<rect x="106.82478989092209" y="94.0" width="0.0542409250759969" height="50.163943976103006" rx="0" fill="#ffbf9f"/>
+<rect x="106.90615127853609" y="94.0" width="0.02712046253799845" height="50.163943976103006" rx="0" fill="#ffbf9f"/>
+<rect x="106.96039220361209" y="94.0" width="48.57274840555523" height="50.163943976103006" rx="0" fill="#ffbf9f"/>
+<rect x="155.77722477200928" y="94.0" width="0.08136138761399535" height="50.163943976103006" rx="0" fill="#ffbf9f"/>
+<rect x="90.5" y="94" width="1" height="180" rx="0" fill="#adcac7"/>
+<rect x="91" y="273.5" width="455" height="1" rx="0" fill="#adcac7"/>
+<text x="91.0" y="300" text-anchor="middle" font-size="15" font-weight="500" fill="#49617c">0.5995</text>
+<text x="75" y="279.0" text-anchor="end" font-size="15" font-weight="500" fill="#49617c">0</text>
+<rect x="318.0" y="94" width="1" height="180" rx="0" fill="#adcac7"/>
+<rect x="91" y="183.5" width="455" height="1" rx="0" fill="#adcac7"/>
+<text x="318.5" y="300" text-anchor="middle" font-size="15" font-weight="500" fill="#49617c">0.6</text>
+<text x="75" y="189.0" text-anchor="end" font-size="15" font-weight="500" fill="#49617c">0.01</text>
+<rect x="545.5" y="94" width="1" height="180" rx="0" fill="#adcac7"/>
+<rect x="91" y="93.5" width="455" height="1" rx="0" fill="#adcac7"/>
+<text x="546.0" y="300" text-anchor="middle" font-size="15" font-weight="500" fill="#49617c">0.6005</text>
+<text x="75" y="99.0" text-anchor="end" font-size="15" font-weight="500" fill="#49617c">0.02</text>
+<circle cx="91.0" cy="274.0" r="6.5" fill="#162e4b" stroke="#fff" stroke-width="2"/>
+<circle cx="91.0" cy="184.0" r="6.5" fill="#162e4b" stroke="#fff" stroke-width="2"/>
+<circle cx="91.0" cy="94.0" r="6.5" fill="#162e4b" stroke="#fff" stroke-width="2"/>
+<circle cx="318.5" cy="274.0" r="6.5" fill="#162e4b" stroke="#fff" stroke-width="2"/>
+<circle cx="318.5" cy="184.0" r="6.5" fill="#162e4b" stroke="#fff" stroke-width="2"/>
+<circle cx="318.5" cy="94.0" r="6.5" fill="#162e4b" stroke="#fff" stroke-width="2"/>
+<circle cx="546.0" cy="274.0" r="6.5" fill="#162e4b" stroke="#fff" stroke-width="2"/>
+<circle cx="546.0" cy="184.0" r="6.5" fill="#162e4b" stroke="#fff" stroke-width="2"/>
+<circle cx="546.0" cy="94.0" r="6.5" fill="#162e4b" stroke="#fff" stroke-width="2"/>
+<text x="173" y="126" text-anchor="middle" font-size="17" font-weight="700" fill="#8a310f">Fail</text>
+<text x="434" y="236" text-anchor="middle" font-size="17" font-weight="700" fill="#087664">Pass</text>
+<text x="318.5" y="330" text-anchor="middle" font-size="16" font-weight="650" fill="#162e4b">Temperature</text>
+<rect x="592" y="76" width="1" height="249" rx="0" fill="#dae4ef"/>
+<text x="629" y="113" text-anchor="start" font-size="36" font-weight="750" fill="#af422a">8.04%</text>
+<text x="629" y="141" text-anchor="start" font-size="15" font-weight="500" fill="#162e4b">of the parameter range produces</text>
+<text x="629" y="163" text-anchor="start" font-size="15" font-weight="500" fill="#162e4b">invalid Python syntax.</text>
+<text x="629" y="209" text-anchor="start" font-size="15" font-weight="650" fill="#49617c">Grid size</text>
+<text x="889" y="209" text-anchor="end" font-size="15" font-weight="650" fill="#49617c">Failing settings</text>
+<rect x="629" y="219" width="260" height="1" rx="0" fill="#dae4ef"/>
+<text x="629" y="242" text-anchor="start" font-size="16" font-weight="500" fill="#162e4b">3 × 3 × 3</text>
+<text x="889" y="242" text-anchor="end" font-size="16" font-weight="700" fill="#087664">0 / 27</text>
+<rect x="629" y="255" width="260" height="1" rx="0" fill="#dae4ef"/>
+<text x="629" y="278" text-anchor="start" font-size="16" font-weight="500" fill="#162e4b">5 × 5 × 5</text>
+<text x="889" y="278" text-anchor="end" font-size="16" font-weight="700" fill="#af422a">10 / 125</text>
+<rect x="629" y="291" width="260" height="1" rx="0" fill="#dae4ef"/>
+<text x="629" y="314" text-anchor="start" font-size="16" font-weight="500" fill="#162e4b">9 × 9 × 9</text>
+<text x="889" y="314" text-anchor="end" font-size="16" font-weight="700" fill="#af422a">54 / 729</text>
+</g></svg>

@@ -4,9 +4,9 @@
 
 ## Open a map
 
-1. Download the [offline viewer ZIP](https://github.com/KNO110/llm-sampling-maps/releases/download/v0.2.0/llm-sampling-maps-0.2.0-viewer.zip), extract it and open **index.html** in a desktop browser. The 12 maps work without Python or a GPU.
+1. [Open the interactive demo](https://kno110.github.io/llm-sampling-maps/) in a browser. For offline use, download the [viewer ZIP](https://github.com/KNO110/llm-sampling-maps/releases/download/v0.2.0/llm-sampling-maps-0.2.0-viewer.zip), extract it and open **index.html**. Both include 12 recorded maps and work without Python or a GPU.
 2. On the first map, click a color to read a generated answer. Press **V** to color by test verdict.
-3. Choose **Examples → Beyond a 27-point grid → Compare the programs**. Select **A** and **B**, then **T only** and **Min-p only**. Only the joint change produces code that fails the tests at these settings.
+3. Choose **Examples → Beyond a 27-point grid → Compare the programs** or [open the comparison directly](https://kno110.github.io/llm-sampling-maps/?example=power). Select **A** and **B**, then **T only** and **Min-p only**. Only the joint change produces code that fails the tests at these settings.
 
 **Complete map** means every setting has a recorded output. **EOG** means the model emitted its end token. **Pass** means the generated program passed the task’s tests. [More examples](examples.md)
 

@@ -104,16 +104,17 @@ Start at the reference and measure how far each parameter moves as a fraction of
 | Reference | 0.600000024 | 0.949999988 | 0 | #5 · Pass |
 | One closest grid point | 0.599749982 | 0.949949980 | 0 | #6 · Fail |
 | One closest point on the map | 0.599701881 | 0.949955046 | 0 | #6 · Fail |
+| Equally close, top-p alone | 0.600000024 | 0.949955046 | 0 | #6 · Fail |
 
-Both rows with output #6 generate the **same 7,775-token sequence**. On the grid, top-p reaches the lower endpoint of its range, halfway across the full span from the reference. Between grid points, the same output appears with a smaller top-p change.
+All three settings with output #6 give the **same 7,775-token sequence** on the [recorded map](https://kno110.github.io/llm-sampling-maps/?example=rotation). On the grid, top-p reaches the lower endpoint of its range, halfway across the full span from the reference. Between grid points, the same output appears with a smaller top-p change, even at the reference temperature.
 
-| Axis | Configured range | Grid movement | Map movement |
-|---|---|---:|---:|
-| Temperature | 0.5995–0.6005 | 25.00% | 29.81% |
-| Top-p | 0.94995–0.95005 | 50.00% | 44.93% |
-| Min-p | 0–0.02 | 0% | 0% |
+| Axis | Configured range | Grid | Map, two parameters | Map, top-p alone |
+|---|---|---:|---:|---:|
+| Temperature | 0.5995–0.6005 | 25.00% | 29.81% | 0% |
+| Top-p | 0.94995–0.95005 | 50.00% | 44.93% | 44.93% |
+| Min-p | 0–0.02 | 0% | 0% | 0% |
 
-Top-p sets the distance in both cases. With the exact float32 endpoints, its change on the map is 754 of 1,678 representable steps, or $377/839$. The table rounds the displayed coordinates. The grid overestimates the distance by 5.07 percentage points.
+Top-p sets the distance in all three cases. With the exact float32 endpoints, its change on the map is 754 of 1,678 representable steps, or $377/839$. The table rounds the displayed coordinates. The grid overestimates the distance by 5.07 percentage points.
 
 The grid rows count unique prefixes by grouping recorded outputs at the sampled points. This comparison measures distance resolution. It does not time an independent grid implementation. [Raw grid controls](data/compute/extensions/refq154.json) · [Proof of the distance rule](proofs.md#4-nearest-changes-and-a-bounded-representation-for-one-trajectory)
 

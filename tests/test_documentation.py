@@ -42,11 +42,14 @@ def test_readme_distance_example():
     def movements(point):
         return [Fraction(metric.delta(i, x), metric.denominator) for i, x in enumerate(point)]
 
+    top_p_only = (anchor["point"][0], change["point"][1], anchor["point"][2])
+    assert m.lookup(*top_p_only)["label"] == change["label"]
     sampled, full = movements(closest_grid), movements(closest_map)
+    single = movements(domain.index(*top_p_only))
     assert max(sampled) == Fraction(1, 2)
-    assert max(full) == Fraction(377, 839)
+    assert max(full) == max(single) == Fraction(377, 839)
     text = (ROOT / "README.md").read_text(encoding="utf-8")
-    for row in [sampled, full]:
+    for row in [sampled, full, single]:
         formatted = [f"{float(x):.2%}" if x else "0%" for x in row]
         assert " | ".join(formatted) in text
     assert f"{100 * float(max(sampled) - max(full)):.2f} percentage points" in text

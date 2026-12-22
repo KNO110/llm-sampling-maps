@@ -3,6 +3,7 @@
 import argparse
 import html
 import json
+from itertools import product
 from pathlib import Path
 
 from sampling_maps import SamplingMap
@@ -51,6 +52,80 @@ class Figure:
             require(out.read_text(encoding="utf-8") == body, f"Regenerate {name}")
         else:
             out.write_text(body, encoding="utf-8", newline="\n")
+
+
+def grid_failures(check):
+    """Project the full HumanEval/76 follow-up only where top-p cannot change a grade."""
+    m = SamplingMap.open(ROOT / "examples/power.lsmap")
+    require(m.complete and len(m.answers) == 12, "expected the complete /76 map")
+    temperature, top_p, min_p = m.domain.axes
+    failed = []
+    for box in m.regions:
+        grade = m.answers[box[-1] - 1]["verdict"]
+        require(grade in ("pass", "fail"), "missing verdict")
+        if grade == "fail":
+            require(box[2:4] == (0, top_p.size), "cannot project away top-p")
+            failed.append(box)
+    share = sum(m.domain.measure(box) for box in failed)
+    require(f"{float(share):.2%}" == "8.04%", "unexpected failure volume")
+    counts = []
+    for width in (3, 5, 9):
+        axes = [
+            [a + (b - a) * i / (width - 1) for i in range(width)]
+            for a, b in ((0.5995, 0.6005), (0.94995, 0.95005), (0, 0.02))
+        ]
+        counts.append(sum(m.lookup(*p)["verdict"] == "fail" for p in product(*axes)))
+    require(counts == [0, 10, 54], "grid result changed")
+    fig = Figure(
+        360,
+        "What the 27-point grid missed",
+        "HumanEval/76, Nanbeige, seed 71. Each dot represents three top-p values. "
+        "All dots pass. The orange region between them produces code that fails to compile.",
+    )
+    fig.text(28, 36, "HumanEval/76   ·   Nanbeige4.3-3B   ·   Seed 71", 19, INK, 700)
+    fig.text(890, 36, "3 top-p values per dot   ·   0.94995 – 0.95005", 15, MUTED, 550, "end")
+    fig.rect(28, 52, 864, 1, "#dae4ef", 0)
+    left, bottom, w, h = 91, 274, 455, 180
+    fig.text(27, 79, "Min-p", 15, MUTED, 650)
+    fig.rect(left, bottom - h, w, h, "#e1f4ee", 0)
+    for t0, t1, _, _, m0, m1, _ in failed:
+        # Map the clipped rounding cells, not the number of float encodings.
+        x = left + w * float(temperature.measure(0, t0))
+        y = bottom - h * float(min_p.measure(0, m1))
+        fig.rect(
+            x,
+            y,
+            w * float(temperature.measure(t0, t1)),
+            h * float(min_p.measure(m0, m1)),
+            "#ffbf9f",
+            0,
+        )
+    for i, (t, m_val) in enumerate(zip(("0.5995", "0.6", "0.6005"), ("0", "0.01", "0.02"))):
+        x, y = left + i * w / 2, bottom - i * h / 2
+        fig.rect(x - 0.5, bottom - h, 1, h, "#adcac7", 0)
+        fig.rect(left, y - 0.5, w, 1, "#adcac7", 0)
+        fig.text(x, bottom + 26, t, 15, MUTED, 500, "middle")
+        fig.text(left - 16, y + 5, m_val, 15, MUTED, 500, "end")
+    for i, j in product(range(3), repeat=2):
+        fig.body.append(
+            f'<circle cx="{left + i * w / 2}" cy="{bottom - j * h / 2}" r="6.5" '
+            f'fill="{INK}" stroke="#fff" stroke-width="2"/>'
+        )
+    fig.text(173, 126, "Fail", 17, "#8a310f", 700, "middle")
+    fig.text(434, 236, "Pass", 17, GREEN, 700, "middle")
+    fig.text(left + w / 2, 330, "Temperature", 16, INK, 650, "middle")
+    fig.rect(592, 76, 1, 249, "#dae4ef", 0)
+    fig.text(629, 113, f"{float(share):.2%}", 36, RED, 750)
+    fig.text(629, 141, "of the parameter range produces", 15, INK)
+    fig.text(629, 163, "invalid Python syntax.", 15, INK)
+    fig.text(629, 209, "Grid size", 15, MUTED, 650)
+    fig.text(889, 209, "Failing settings", 15, MUTED, 650, "end")
+    for i, (side, count) in enumerate(zip((3, 5, 9), counts)):
+        y = 242 + 36 * i
+        fig.rect(629, y - 23, 260, 1, "#dae4ef", 0)
+        fig.text(629, y, f"{side} × {side} × {side}", 16)
+        fig.text(889, y, f"{count} / {side**3}", 16, RED if count else GREEN, 700, "end")
+    fig.save("grid-failures.svg", check)
 
 
 def branch(check):
@@ -172,5 +247,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
     options = parser.parse_args()
+    grid_failures(options.check)
     branch(options.check)
     timings(options.check)

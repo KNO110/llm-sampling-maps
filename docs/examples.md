@@ -1,6 +1,6 @@
 # Explore the recorded maps
 
-Open the [offline viewer](https://github.com/KNO110/llm-sampling-maps/releases/download/v0.2.0/llm-sampling-maps-0.2.0-viewer.zip) or run `lsm view`. The first map shows a programming task with 12 distinct responses. Press **E** for eight guided experiments. Pick a bar to open a response, or use the blue button to compare results.
+Open the [interactive demo](https://kno110.github.io/llm-sampling-maps/), download the [offline viewer](https://github.com/KNO110/llm-sampling-maps/releases/download/v0.2.0/llm-sampling-maps-0.2.0-viewer.zip) or run `lsm view`. The first map shows a programming task with 12 distinct responses. Press **E** for eight guided experiments. Pick a bar to open a response, or use the blue button to compare results.
 
 | Label | What it describes |
 |---|---|
@@ -14,7 +14,7 @@ The model’s code passed the HumanEval/76 tests at all 27 grid settings. LLM Sa
 
 Independent generations at five selected settings reproduced all 33,169 sampled tokens. See the [program checks and map verification](../research/code-holdout-results.md#engineering-follow-up-on-humaneval76).
 
-Select **Compare the programs**. Point **A** pins the reference at temperature 0.6, top-p 0.95 and min-p 0. Point **B** is a nearest setting with a different verdict for these ranges and seed 71. The two outputs share their first 1,421 tokens.
+Select [**Compare the programs**](https://kno110.github.io/llm-sampling-maps/?example=power). Point **A** pins the reference at temperature 0.6, top-p 0.95 and min-p 0. Point **B** is a nearest setting with a different verdict for these ranges and seed 71. The two outputs share their first 1,421 tokens.
 
 ![Two recorded programs on either side of the nearest known change on HumanEval 76](power.png)
 
@@ -33,7 +33,7 @@ The last lookup selects answer 11 with 8,213 sampled IDs. The short decimals in 
 
 ## Trace long responses
 
-In **Examples → Trace long responses**, the dark part of each bar marks the same 2,248 tokens. The model then took two different paths. Choose **Compare both responses**, expand the inspector and switch to **Token IDs** to jump to the first difference.
+In **Examples → Trace long responses**, the dark part of each bar marks the same 2,248 tokens. The model then took two different paths. Choose [**Compare both responses**](https://kno110.github.io/llm-sampling-maps/?example=ledger), expand the inspector and switch to **Token IDs** to jump to the first difference.
 
 The [Ledger study](../research/thinking-results.md#longer-ledger-control) used a narrow range and a 65,536-token generation cap. Both paths reached an end token. The reference used 22,930 tokens and the alternative used 28,162.
 
