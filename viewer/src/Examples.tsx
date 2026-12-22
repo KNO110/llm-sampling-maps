@@ -113,6 +113,25 @@ const stories: Story[] = [
   },
 ];
 
+// Only bundled examples may be opened by a link. Never use a URL as a file source.
+export function linkedStory(name: string | null) {
+  return stories.find((story) => story.files[0] === name);
+}
+
+export function readStory(
+  story: Story,
+  files: File[],
+  load: (file: File) => Promise<MapData>,
+) {
+  return Promise.all(
+    story.files.map((name) => {
+      const file = files.find((f) => f.name === name + ".lsmap");
+      if (!file) return Promise.reject(new Error("Missing example file."));
+      return load(file);
+    }),
+  );
+}
+
 const format = (n: number) => n.toLocaleString("en");
 function byVerdict(a: Answer) {
   return a.verdict === "pass" ? valid : a.verdict === "fail" ? bad : grey;
@@ -310,14 +329,7 @@ export function Examples({
   useEffect(() => {
     let active = true;
     setError("");
-    Promise.all(
-      story.files.map((name) => {
-        const file = files.find((f) => f.name === name + ".lsmap");
-        return file
-          ? load(file)
-          : Promise.reject(Error("Missing example file."));
-      }),
-    )
+    readStory(story, files, load)
       .then((maps) => {
         if (active) store({ index, maps });
       })

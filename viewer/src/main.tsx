@@ -100,7 +100,7 @@ import {
   zoomBoundary,
 } from "./Boundary";
 import Reader from "./reader.worker?worker&inline";
-import { Examples, type Story } from "./Examples";
+import { Examples, linkedStory, readStory, type Story } from "./Examples";
 import "./style.css";
 import "./controls.css";
 import "./examples.css";
@@ -608,6 +608,21 @@ function App() {
     setError("");
     openLibrary(false);
   }
+  async function openExamples() {
+    const story = linkedStory(
+      new URLSearchParams(location.search).get("example"),
+    );
+    if (!story) return pickFiles(sampleFiles);
+    const request = ++ticket.current;
+    try {
+      const maps = await readStory(story, sampleFiles, readFile);
+      if (request === ticket.current) showStory(story, maps);
+    } catch (e) {
+      if (request === ticket.current) setError((e as Error).message);
+    } finally {
+      if (request === ticket.current) setLoading(false);
+    }
+  }
   useEffect(() => {
     const bundle = document
       .querySelector("#embedded-collection")
@@ -624,7 +639,7 @@ function App() {
       }
     } else if (embedded)
       pickFiles([new File([fromBase64(embedded)], "Embedded map")]);
-    else if (sampleFiles.length) pickFiles(sampleFiles);
+    else if (sampleFiles.length) void openExamples();
     else {
       setError("No map attached. Open a local .lsmap file.");
       setLoading(false);
@@ -716,7 +731,8 @@ function App() {
   const answer = map?.answers[selected - 1];
   const meta = map?.metadata;
   const example = meta?.example;
-  const task = example?.question || (example && taskSummaries.get(example.task));
+  const task =
+    example?.question || (example && taskSummaries.get(example.task));
   const label = displayName(
     example?.alias ||
       meta?.profile?.source?.id ||
@@ -980,7 +996,9 @@ function App() {
                     <Info size={15} />
                   </button>
                 </div>
-                <div className="model-name" title={label}>{label}</div>
+                <div className="model-name" title={label}>
+                  {label}
+                </div>
                 <div className="tags">
                   <span>{meta.mode}</span>
                   {meta.profile?.kv && (
@@ -1713,7 +1731,19 @@ function App() {
             {map.counts[0] > 0n && (
               <span className="remaining">{format(map.counts[0])} unknown</span>
             )}
-            <span className="local">Offline viewer</span>
+            {collection === sampleFiles &&
+            location.protocol.startsWith("http") ? (
+              <a
+                className="local"
+                href="https://github.com/KNO110/llm-sampling-maps"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span>Project on</span> GitHub <ArrowUpRight size={13} />
+              </a>
+            ) : (
+              <span className="local">Offline viewer</span>
+            )}
           </footer>
           {info && (
             <Dialog

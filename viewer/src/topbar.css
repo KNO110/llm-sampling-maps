@@ -326,10 +326,17 @@
     grid-template-columns: 0 minmax(0, 1fr) auto max-content;
   }
   .topbar .brand,
-  .filename,
+  .filename svg,
   .library-trigger span,
   .file-actions:not(:empty)::after {
     display: none;
+  }
+  .filename {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 5px 8px;
+  }
+  .filename span {
+    font-size: 11px;
   }
   .actions,
   .file-actions,
@@ -351,6 +358,7 @@
     justify-self: start;
   }
   .active-document {
+    grid-column: 2;
     padding: 0;
   }
   .reset-filters {
@@ -358,6 +366,11 @@
     padding-inline: 3px;
   }
   .reset-filters svg:first-child {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  .filename {
     display: none;
   }
 }

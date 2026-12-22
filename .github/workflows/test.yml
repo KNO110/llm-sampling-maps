@@ -82,6 +82,14 @@ jobs:
           path: |
             dist/wheel/*.whl
             dist/llm-sampling-maps-*-viewer.zip
+      - name: Stage the tested standalone viewer
+        if: runner.os == 'Linux' && github.ref == 'refs/heads/main' && github.repository == 'KNO110/llm-sampling-maps'
+        run: install -Dm644 viewer/dist/index.html "$RUNNER_TEMP/pages/index.html"
+      - name: Upload the Pages site
+        if: runner.os == 'Linux' && github.ref == 'refs/heads/main' && github.repository == 'KNO110/llm-sampling-maps'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: ${{ runner.temp }}/pages
   sanitizers:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -90,3 +98,18 @@ jobs:
       - run: cmake -S . -B build -DLSM_PYTHON=OFF -DLSM_TESTS=ON -DLSM_SANITIZE=ON -DCMAKE_BUILD_TYPE=Debug
       - run: cmake --build build --parallel 3
       - run: ctest --test-dir build --output-on-failure
+  deploy-pages:
+    if: github.ref == 'refs/heads/main' && github.repository == 'KNO110/llm-sampling-maps'
+    needs: [package, sanitizers]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy the viewer to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
